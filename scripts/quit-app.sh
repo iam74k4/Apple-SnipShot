@@ -1,12 +1,9 @@
 #!/bin/bash
 # 渡した場所の .app だけを終了させ、終わるのを待つ。ほかの場所にある同じ名前のアプリは止めない。
 #
-#   scripts/quit-app.sh <.app>        終了させて待つ
-#   scripts/quit-app.sh -n <.app>     探すだけ。止めずに番号を出す
+#   scripts/quit-app.sh <.app>
 set -uo pipefail
 
-list=
-[ "${1:-}" = -n ] && { list=1; shift; }
 app=${1:?.app を渡してください}
 folder=$(cd "$(dirname "$app")" 2>/dev/null && pwd -P) || exit 0
 export BINARY="$folder/$(basename "$app")/Contents/MacOS/$(basename "$app" .app)"
@@ -16,7 +13,6 @@ export BINARY="$folder/$(basename "$app")/Contents/MacOS/$(basename "$app" .app)
 running() { ps -xww -U "$(id -u)" -o pid=,comm= | awk '{ pid = $1; sub(/^ *[0-9]+ +/, "") } $0 == ENVIRON["BINARY"] { print pid }'; }
 
 pids=$(running)
-[ -n "$list" ] && { [ -z "$pids" ] || echo "$pids"; exit 0; }
 [ -n "$pids" ] || exit 0
 
 echo "動いている $app を終了させる"
