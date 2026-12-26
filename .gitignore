@@ -1,0 +1,11 @@
+.build/
+.swiftpm/
+dist/
+DerivedData/
+.DS_Store
+# make icon が scripts/make-icon.swift から作る
+bundle/icon/
+# 署名の材料は入れない
+*.provisionprofile
+*.p12
+*.p8
