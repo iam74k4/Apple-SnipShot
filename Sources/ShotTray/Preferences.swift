@@ -1,0 +1,44 @@
+import Foundation
+import Observation
+
+/// トレイを置く隅
+enum ShelfCorner: String, CaseIterable, Sendable {
+    case left, right
+}
+
+/// 設定。変えたらすぐに保存する
+@MainActor
+@Observable
+final class Preferences {
+    /// トレイに残す数の選択肢
+    static let limits = [3, 5]
+
+    /// 撮ったものをトレイに残す
+    var keepsShots: Bool { didSet { save(keepsShots, "keepsShots", oldValue) } }
+    /// 画面の収録も残す
+    var includesVideos: Bool { didSet { save(includesVideos, "includesVideos", oldValue) } }
+    var corner: ShelfCorner { didSet { save(corner.rawValue, "corner", oldValue.rawValue) } }
+    /// トレイに残す数
+    var limit: Int { didSet { save(limit, "limit", oldValue) } }
+    /// 初回の設定を終えた
+    var hasFinishedWelcome: Bool { didSet { save(hasFinishedWelcome, "hasFinishedWelcome", oldValue) } }
+
+    @ObservationIgnored var onChange: (() -> Void)?
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        keepsShots = defaults.object(forKey: "keepsShots") as? Bool ?? true
+        includesVideos = defaults.object(forKey: "includesVideos") as? Bool ?? true
+        corner = defaults.string(forKey: "corner").flatMap(ShelfCorner.init) ?? .right
+        let limit = defaults.integer(forKey: "limit")
+        self.limit = Self.limits.contains(limit) ? limit : 5
+        hasFinishedWelcome = defaults.bool(forKey: "hasFinishedWelcome")
+    }
+
+    private func save<Value: Equatable>(_ value: Value, _ key: String, _ oldValue: Value) {
+        guard value != oldValue else { return }
+        defaults.set(value, forKey: key)
+        onChange?()
+    }
+}

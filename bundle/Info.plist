@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 画面は日本語と英語。どちらでもない言語の Mac では英語を出す -->
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleName</key>
+    <string>ShotTray</string>
+    <key>CFBundleDisplayName</key>
+    <string>ShotTray</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.iam74k4.ShotTray</string>
+    <key>CFBundleExecutable</key>
+    <string>ShotTray</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <!-- Makefile が CFBundleShortVersionString から導いて上書きする（1.2.3 → 10203） -->
+    <key>CFBundleVersion</key>
+    <string>100</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.productivity</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 iam74k4. All Rights Reserved.</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>

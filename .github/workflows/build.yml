@@ -1,0 +1,26 @@
+name: build
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift --version
+      - name: テスト
+        run: make test
+      - name: .app を組み立てて署名する（ad-hoc）
+        run: make sign CONFIG=release

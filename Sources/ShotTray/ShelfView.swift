@@ -1,0 +1,322 @@
+import SwiftUI
+
+/// トレイの中の操作
+struct ShelfActions {
+    var copy: (ScreenshotItem) -> Void = { _ in }
+    var remove: (ScreenshotItem) -> Void = { _ in }
+    var reveal: (ScreenshotItem) -> Void = { _ in }
+    var trash: (ScreenshotItem) -> Void = { _ in }
+    var clearAll: () -> Void = {}
+    var chooseFolder: () -> Void = {}
+    var turnOff: () -> Void = {}
+}
+
+struct ShelfView: View {
+    let store: ShelfStore
+    let actions: ShelfActions
+
+    @Namespace private var cards
+    /// 広げたときの、1枚ずつの画像と「すべて消す」の枠（ポインタがどれに乗っているかを見る）
+    @State private var frames: [AnyHashable: CGRect] = [:]
+
+    typealias Layout = ShelfLayout
+    static let cardRadius: CGFloat = 10
+    static let space = "shelf"
+    static let clearAllKey = "clearAll"
+    /// 広げるときに、1枚ずつずらして出す間
+    static let stagger: TimeInterval = 0.045
+
+    private var edge: HorizontalAlignment { store.corner == .right ? .trailing : .leading }
+
+    var body: some View {
+        Group {
+            if store.hasProblem {
+                problem
+            } else if store.showsList {
+                list
+            } else {
+                pile
+            }
+        }
+        .padding(Layout.outer)
+        // パネルは下の端を動かさずに上へ伸び縮みするので、下に寄せる
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: edge, vertical: .bottom))
+        .coordinateSpace(name: Self.space)
+        .onPreferenceChange(ShelfFrames.self) { value in MainActor.assumeIsolated { frames = value } }
+        .animation(.snappy(duration: 0.22), value: store.showsList)
+        .animation(.snappy(duration: 0.22), value: store.items)
+    }
+
+    /// ポインタが乗っているもの（✕ にも届くように、少し広めに見る）
+    private var hovered: AnyHashable? {
+        guard store.showsList, let pointer = store.pointer else { return nil }
+        return frames.first { $0.value.insetBy(dx: -8, dy: -8).contains(pointer) }?.key
+    }
+
+    // MARK: 束
+
+    private var pile: some View {
+        let shown = Array(store.items.prefix(Layout.peekingCount + 1).enumerated())
+        return ZStack(alignment: .bottom) {
+            ForEach(shown.reversed(), id: \.element.id) { depth, item in
+                Group {
+                    if depth == 0 {
+                        card(item, isHovered: false)
+                    } else {
+                        thumbnail(item).accessibilityHidden(true)
+                    }
+                }
+                .matchedGeometryEffect(id: item.id, in: cards)
+                .scaleEffect(1 - 0.05 * CGFloat(depth), anchor: .top)
+                .offset(y: -Layout.peek * CGFloat(depth))
+                .shadow(color: .black.opacity(depth == 0 ? 0.32 : 0.18), radius: depth == 0 ? 6 : 3, y: depth == 0 ? 3 : 1)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if store.items.count > 1 {
+                Text(verbatim: "\(store.items.count)")
+                    .font(.system(size: 11, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Style.onAccent)
+                    .frame(width: 20, height: 20)
+                    .background(Style.accent, in: Circle())
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                    .offset(x: 7, y: -7)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.top, Layout.peek * CGFloat(max(shown.count - 1, 0)))
+        .padding(Layout.padding)
+    }
+
+    // MARK: 広げたところ
+
+    /// 面を敷かず、1枚ずつ浮かせて並べる。新しいものを下（束の1枚目の近く）に、いちばん上に「すべて消す」
+    private var list: some View {
+        let shown = Array(store.items.prefix(store.visibleCount))
+        return VStack(alignment: edge, spacing: Layout.itemSpacing) {
+            clearAllButton
+            ForEach(Array(shown.enumerated()).reversed(), id: \.element.id) { index, item in
+                VStack(spacing: Layout.captionGap) {
+                    card(item, isHovered: hovered == AnyHashable(item.id))
+                        .matchedGeometryEffect(id: item.id, in: cards)
+                        .shadow(color: .black.opacity(0.32), radius: 6, y: 3)
+                    caption(item)
+                        .transition(.opacity)
+                }
+                // 新しい1枚から順に、少しずつずらして出す
+                .animation(.snappy(duration: 0.3, extraBounce: 0.12).delay(store.isExpanded ? Double(index) * Self.stagger : 0), value: store.showsList)
+            }
+        }
+        .padding(Layout.padding)
+    }
+
+    private var clearAllButton: some View {
+        Button(action: actions.clearAll) {
+            HStack(spacing: 5) {
+                Image(systemName: "xmark").font(.system(size: 8.5, weight: .bold))
+                Text(tr("すべて消す")).font(.system(size: 11, weight: .medium))
+            }
+            .padding(.horizontal, 11)
+            .frame(height: Layout.clearButtonHeight)
+        }
+        .buttonStyle(ShelfChipButtonStyle(isHovered: hovered == AnyHashable(Self.clearAllKey)))
+        .help(tr("トレイを空にします（ファイルは消しません）"))
+        .background(ShelfFrameReader(key: Self.clearAllKey))
+        .transition(.opacity)
+    }
+
+    private func caption(_ item: ScreenshotItem) -> some View {
+        Text(ScreenshotLabel.text(for: item, now: store.now))
+            .font(.system(size: 11, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(.white.opacity(0.88))
+            .lineLimit(1)
+            .padding(.horizontal, 9)
+            .frame(height: Layout.captionHeight)
+            .background(Style.chip, in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+            .accessibilityHidden(true)
+    }
+
+    // MARK: 読めないとき
+
+    private var problem: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(tr("保存先のフォルダを開けません")).font(.system(size: 14, weight: .semibold))
+            Text(tr("フォルダを動かしたか、名前を変えたようです。もう一度選んでください。"))
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle(height: 28))
+                Button(tr("オフにする"), action: actions.turnOff)
+            }
+        }
+        .padding(16)
+        .frame(width: Layout.problemSize.width, height: Layout.problemSize.height, alignment: .topLeading)
+        .background(ShelfMaterial().clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.28), radius: 7, y: 3)
+    }
+
+    // MARK: カード
+
+    /// 1枚。クリックでコピー、ドラッグで添付、右クリックでほかの操作。
+    /// ポインタを乗せた1枚は、少し大きくして縁に差し色を付け、左上に ✕、下に「クリックでコピー」を出す
+    private func card(_ item: ScreenshotItem, isHovered: Bool) -> some View {
+        Button {
+            actions.copy(item)
+        } label: {
+            thumbnail(item)
+                .overlay {
+                    if isHovered {
+                        RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous).strokeBorder(Style.accent, lineWidth: 2)
+                    }
+                }
+                .overlay(alignment: .bottom) {
+                    if isHovered {
+                        Text(tr("クリックでコピー"))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(.black.opacity(0.78), in: Capsule())
+                            .padding(.bottom, 7)
+                            .transition(.opacity)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
+        .contextMenu {
+            Button(tr("コピー")) { actions.copy(item) }
+            Button(tr("Finder で表示")) { actions.reveal(item) }
+            Button(tr("トレイから外す")) { actions.remove(item) }
+            Divider()
+            Button(tr("ゴミ箱に入れる"), role: .destructive) { actions.trash(item) }
+        }
+        .help(item.url.lastPathComponent)
+        .accessibilityLabel(ScreenshotLabel.text(for: item, now: store.now))
+        .accessibilityHint(tr("クリックでコピー、ドラッグで添付"))
+        .accessibilityAction(named: tr("トレイから外す")) { actions.remove(item) }
+        .overlay(alignment: .topLeading) {
+            if isHovered {
+                Button {
+                    actions.remove(item)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                        .background(Color(white: 0.24), in: Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 0.5))
+                        .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .offset(x: -7, y: -7)
+                .help(tr("トレイから外します（ファイルは消しません）"))
+                .transition(.opacity)
+                .accessibilityHidden(true)
+            }
+        }
+        .background(ShelfFrameReader(key: item.id))
+        .scaleEffect(isHovered ? 1.04 : 1)
+        .animation(.snappy(duration: 0.18), value: isHovered)
+    }
+
+    private func thumbnail(_ item: ScreenshotItem) -> some View {
+        ShotThumbnail(image: store.thumbnails[item.url], isVideo: item.isVideo, size: Layout.thumbnailSize, radius: Self.cardRadius)
+    }
+}
+
+/// 画像を枠いっぱいに見せる。縦横の比が違う画像は、余りを同じ画像をぼかしたもので埋める（空いた帯を作らない）
+struct ShotThumbnail: View {
+    let image: NSImage?
+    let isVideo: Bool
+    let size: CGSize
+    let radius: CGFloat
+
+    var body: some View {
+        Color(white: 0.16)
+            .frame(width: size.width, height: size.height)
+            .overlay {
+                if let image {
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size.width, height: size.height)
+                        .blur(radius: 12, opaque: true)
+                        .opacity(0.55)
+                        .clipped()
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: size.width, height: size.height)
+                }
+            }
+            .overlay {
+                if isVideo {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: size.height * 0.2))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .black.opacity(0.55))
+                        .accessibilityHidden(true)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
+    }
+}
+
+/// 広げたときの、画像と「すべて消す」の枠（トレイの左上が原点）
+struct ShelfFrames: PreferenceKey {
+    static let defaultValue: [AnyHashable: CGRect] = [:]
+    static func reduce(value: inout [AnyHashable: CGRect], nextValue: () -> [AnyHashable: CGRect]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// 自分の枠を ShelfFrames に書く（大きくする前の枠。乗せた・外したで枠が揺れないように）
+struct ShelfFrameReader: View {
+    let key: AnyHashable
+
+    var body: some View {
+        GeometryReader { proxy in
+            Color.clear.preference(key: ShelfFrames.self, value: [key: proxy.frame(in: .named(ShelfView.space))])
+        }
+    }
+}
+
+/// 暗い地の札の形のボタン（「すべて消す」）
+struct ShelfChipButtonStyle: ButtonStyle {
+    var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.white.opacity(configuration.isPressed ? 0.65 : 0.92))
+            .background(Capsule().fill(isHovered ? Color(white: 0.22) : Style.chip))
+            .overlay(Capsule().strokeBorder(.white.opacity(isHovered ? 0.24 : 0.14), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
+            .contentShape(Capsule())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: isHovered)
+    }
+}
+
+/// 知らせの面。アプリが前面でなくても、くすまずに透ける
+struct ShelfMaterial: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .popover
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
+}
