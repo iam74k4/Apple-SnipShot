@@ -1,0 +1,163 @@
+import AppKit
+import Observation
+import SwiftUI
+
+/// メニューバーから開く「最近のスクショ」の中身。開くたびに探し直す
+@MainActor
+@Observable
+final class RecentShots {
+    nonisolated static let limit = 6
+    private(set) var items: [ScreenshotItem] = []
+    private(set) var thumbnails: [URL: NSImage] = [:]
+    /// 一度は探し終えた（探している間に「まだありません」を出さない）
+    private(set) var hasLoaded = false
+    private(set) var now = Date()
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    func load(from folder: URL?, includesVideos: Bool) {
+        task?.cancel()
+        now = Date()
+        guard let folder else {
+            items = []
+            hasLoaded = false
+            return
+        }
+        task = Task { [weak self] in
+            let listing = await Task.detached(priority: .userInitiated) {
+                ScreenshotFolder.recent(in: folder, limit: Self.limit, includesVideos: includesVideos)
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            if case .found(let found) = listing { self.items = found } else { self.items = [] }
+            self.hasLoaded = true
+            self.thumbnails = self.thumbnails.filter { entry in self.items.contains { $0.url == entry.key } }
+            for item in self.items where self.thumbnails[item.url] == nil {
+                let box = await ShotFiles.thumbnail(of: item)
+                guard !Task.isCancelled else { return }
+                if let image = box.image { self.thumbnails[item.url] = NSImage(cgImage: image, size: .zero) }
+            }
+        }
+    }
+
+    #if DEBUG
+    /// 見た目の確認用
+    func preview(items: [ScreenshotItem], thumbnails: [URL: NSImage], now: Date) {
+        (self.items, self.thumbnails, self.now, hasLoaded) = (items, thumbnails, now, true)
+    }
+    #endif
+}
+
+struct RecentMenuActions {
+    var copy: (ScreenshotItem) -> Void = { _ in }
+    var place: () -> Void = {}
+    var chooseFolder: () -> Void = {}
+    var openFolder: () -> Void = {}
+    var openSettings: () -> Void = {}
+    var quit: () -> Void = {}
+}
+
+struct RecentMenuView: View {
+    let recent: RecentShots
+    let access: FolderAccess
+    @Bindable var preferences: Preferences
+    let actions: RecentMenuActions
+
+    static let width: CGFloat = 348
+    private static let cell = CGSize(width: 101, height: 63)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(tr("最近のスクショ")).font(.system(size: 13, weight: .semibold))
+                Spacer()
+                if let name = access.folderName {
+                    Text(name).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            content
+            Divider()
+            Toggle(isOn: $preferences.keepsShots) {
+                Text(tr("撮ったスクショをトレイに残す")).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toggleStyle(.switch)
+            .tint(Style.accent)
+            Divider()
+            VStack(spacing: 0) {
+                if access.folder != nil {
+                    MenuRow(title: tr("フォルダを開く"), action: actions.openFolder)
+                }
+                MenuRow(title: tr("設定…"), shortcut: "⌘,", action: actions.openSettings).keyboardShortcut(",")
+                MenuRow(title: tr("ShotTray を終了"), shortcut: "⌘Q", action: actions.quit).keyboardShortcut("q")
+            }
+            .padding(.horizontal, -8)
+            .padding(.vertical, -4)
+        }
+        .font(.system(size: 13))
+        .padding(14)
+        .frame(width: Self.width)
+    }
+
+    @ViewBuilder private var content: some View {
+        if access.folder == nil {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(access.isLost
+                    ? tr("フォルダを動かしたか、名前を変えたようです。もう一度選んでください。")
+                    : tr("スクショの保存先を選ぶと、ここに並びます。"))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle())
+            }
+        } else if recent.items.isEmpty {
+            Text(recent.hasLoaded ? tr("スクリーンショットはまだありません") : tr("探しています…"))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 63)
+        } else {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.cell.width), spacing: 8), count: 3), alignment: .leading, spacing: 8) {
+                ForEach(recent.items) { item in
+                    Button {
+                        actions.copy(item)
+                    } label: {
+                        VStack(spacing: 4) {
+                            ShotThumbnail(image: recent.thumbnails[item.url], isVideo: item.isVideo, size: Self.cell, radius: 7)
+                            Text(ScreenshotLabel.text(for: item, now: recent.now))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
+                    .help(item.url.lastPathComponent)
+                    .accessibilityHint(tr("クリックでコピー、ドラッグで添付"))
+                }
+            }
+            Button(action: actions.place) {
+                Text(tr("トレイに出す")).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(AccentButtonStyle())
+        }
+    }
+}
+
+private struct MenuRow: View {
+    let title: String
+    var shortcut = ""
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(verbatim: shortcut).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background(isHovered ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+}
