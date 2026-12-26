@@ -3,6 +3,7 @@ import SwiftUI
 /// 初回の設定。フォルダを選んでもらい、macOS のサムネールの切り方を見せる
 struct WelcomeView: View {
     let access: FolderAccess
+    let recent: RecentShots
     let onChooseFolder: () -> Void
     let onStart: () -> Void
 
@@ -23,11 +24,19 @@ struct WelcomeView: View {
             .padding(.top, 12)
             .padding(.bottom, 22)
             Divider()
-            step(1, title: tr("スクショの保存先を選ぶ"), detail: tr("読むのは、選んだフォルダだけです。変えていなければデスクトップです。")) {
+            step(1, title: tr("スクショの保存先を選ぶ"), detail: recent.looksWrong(access)
+                ? RecentShots.wrongFolderNote
+                : tr("読むのは、選んだフォルダだけです。変えていなければデスクトップです。")) {
                 VStack(alignment: .trailing, spacing: 8) {
                     if let name = access.folderName {
-                        Label(name, systemImage: "checkmark.circle.fill").font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                        Button(tr("変更…"), action: onChooseFolder)
+                        Label(name, systemImage: recent.looksWrong(access) ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .lineLimit(1)
+                        if recent.looksWrong(access) {
+                            Button(tr("フォルダを選び直す…"), action: onChooseFolder).buttonStyle(AccentButtonStyle(height: 34))
+                        } else {
+                            Button(tr("変更…"), action: onChooseFolder)
+                        }
                     } else {
                         Button(tr("フォルダを選ぶ…"), action: onChooseFolder).buttonStyle(AccentButtonStyle(height: 34))
                     }

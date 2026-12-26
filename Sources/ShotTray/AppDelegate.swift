@@ -73,10 +73,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             applyToShelf?()
             self?.folderChanged()
         }
+        shelf.onArrived = { [weak self] in
+            guard let self, self.popover.isShown || self.recent.items.isEmpty else { return }
+            self.loadRecent()
+        }
         shelf.onCopied = { [weak self] in self?.toast.show($0.isVideo ? tr("画面の収録をコピーしました") : tr("スクリーンショットをコピーしました")) }
         shelf.onCopyFailed = { [weak self] _ in self?.toast.show(tr("ファイルを読めませんでした")) }
         shelf.onTrashFailed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れられませんでした")) }
-        shelf.onChooseFolder = { [weak self] in self?.access.choose() }
+        shelf.onChooseFolder = { [weak self] in self?.chooseFolder() }
         shelf.onTurnOff = { [weak self] in self?.preferences.keepsShots = false }
     }
 
@@ -90,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func folderChanged() {
-        if popover.isShown { loadRecent() }
+        loadRecent()
         retryTimer?.invalidate()
         retryTimer = nil
         guard access.isLost else { return }
@@ -99,6 +103,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         RunLoop.main.add(timer, forMode: .common)
         retryTimer = timer
+    }
+
+    /// 選んであるフォルダが保存先ではなさそうなら、デスクトップから選び直してもらう
+    private func chooseFolder() {
+        access.choose(startingAt: recent.looksWrong(access) ? FolderAccess.desktop : nil)
     }
 
     // MARK: - メニューバー
@@ -120,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                     self.closePopover()
                     self.shelf.place(self.recent.items)
                 },
-                chooseFolder: { [weak self] in self?.closePopover(); self?.access.choose() },
+                chooseFolder: { [weak self] in self?.closePopover(); self?.chooseFolder() },
                 openFolder: { [weak self] in
                     self?.closePopover()
                     if let folder = self?.access.folder { NSWorkspace.shared.open(folder) }
@@ -150,8 +159,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     @objc private func showSettings() {
         launchAtLogin.refresh()
+        loadRecent()
         let window = settingsWindow ?? makeWindow(title: tr("ShotTray の設定"), content: SettingsView(
-            preferences: preferences, access: access, launchAtLogin: launchAtLogin, onChooseFolder: { [weak self] in self?.access.choose() }
+            preferences: preferences, access: access, recent: recent, launchAtLogin: launchAtLogin, onChooseFolder: { [weak self] in self?.chooseFolder() }
         ))
         settingsWindow = window
         present(window)
@@ -160,7 +170,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func showWelcome() {
         let window = welcomeWindow ?? makeWindow(title: tr("ShotTray へようこそ"), content: WelcomeView(
             access: access,
-            onChooseFolder: { [weak self] in self?.access.choose() },
+            recent: recent,
+            onChooseFolder: { [weak self] in self?.chooseFolder() },
             onStart: { [weak self] in
                 self?.preferences.hasFinishedWelcome = true
                 self?.welcomeWindow?.close()

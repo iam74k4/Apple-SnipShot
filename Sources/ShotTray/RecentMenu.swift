@@ -13,15 +13,27 @@ final class RecentShots {
     private(set) var hasLoaded = false
     private(set) var now = Date()
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var loadedFolder: URL?
+
+    /// 選んだフォルダが、スクショの保存先ではなさそう（1枚も無く、既定の保存先でもない）。
+    /// 本当の保存先はサンドボックスの中から読めないので、これで気づいてもらう
+    func looksWrong(_ access: FolderAccess) -> Bool {
+        access.folder != nil && hasLoaded && items.isEmpty && !access.isDesktop
+    }
+
+    static var wrongFolderNote: String {
+        tr("このフォルダに、スクショはありません。保存先を変えていなければ、デスクトップを選んでください。")
+    }
 
     func load(from folder: URL?, includesVideos: Bool) {
         task?.cancel()
         now = Date()
-        guard let folder else {
+        if folder != loadedFolder {
+            loadedFolder = folder
             items = []
             hasLoaded = false
-            return
         }
+        guard let folder else { return }
         task = Task { [weak self] in
             let listing = await Task.detached(priority: .userInitiated) {
                 ScreenshotFolder.recent(in: folder, limit: Self.limit, includesVideos: includesVideos)
@@ -105,6 +117,11 @@ struct RecentMenuView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle())
+            }
+        } else if recent.looksWrong(access) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(RecentShots.wrongFolderNote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button(tr("フォルダを選び直す…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle())
             }
         } else if recent.items.isEmpty {
             Text(recent.hasLoaded ? tr("スクリーンショットはまだありません") : tr("探しています…"))

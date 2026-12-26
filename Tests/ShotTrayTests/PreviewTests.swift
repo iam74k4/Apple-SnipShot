@@ -82,10 +82,22 @@ import Testing
     }
 
     @Test func windows() async throws {
-        try await save("welcome", WelcomeView(access: access(chosen: false), onChooseFolder: {}, onStart: {}))
-        try await save("welcome-light", WelcomeView(access: access(chosen: true), onChooseFolder: {}, onStart: {}), dark: false)
+        try await save("welcome", WelcomeView(access: access(chosen: false), recent: RecentShots(), onChooseFolder: {}, onStart: {}))
+        try await save("welcome-light", WelcomeView(access: access(chosen: true), recent: RecentShots(), onChooseFolder: {}, onStart: {}), dark: false)
         let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: "ShotTrayPreview")))
-        try await save("settings", SettingsView(preferences: preferences, access: access(chosen: true), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
+        try await save("settings", SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
         try await save("toast", ToastView(text: "スクリーンショットをコピーしました"))
+    }
+
+    /// スクショが1枚も無いフォルダを選んだとき
+    @Test func wrongFolder() async throws {
+        let recent = RecentShots()
+        recent.preview(items: [], thumbnails: [:], now: now)
+        let access = try access(chosen: false)
+        access.adopt(URL(filePath: "/Users/Shared", directoryHint: .isDirectory))
+        let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: "ShotTrayPreview")))
+        try await save("wrong-menu", RecentMenuView(recent: recent, access: access, preferences: preferences, actions: .init()))
+        try await save("wrong-welcome", WelcomeView(access: access, recent: recent, onChooseFolder: {}, onStart: {}))
+        try await save("wrong-settings", SettingsView(preferences: preferences, access: access, recent: recent, launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
     }
 }

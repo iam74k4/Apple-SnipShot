@@ -41,7 +41,7 @@ final class ShelfController {
     }
 
     let store = ShelfStore()
-    private var panel: ShelfPanel?
+    private(set) var panel: ShelfPanel?
     private let watcher = FolderWatcher()
     private var arrivals: ScreenshotArrivals?
     private(set) var folder: URL?
@@ -88,6 +88,8 @@ final class ShelfController {
     var isMouseDown: () -> Bool = { NSEvent.pressedMouseButtons != 0 }
     var isVoiceOverOn: () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled }
 
+    /// 新しく撮ったものを積んだ
+    var onArrived: (() -> Void)?
     var onCopied: ((ScreenshotItem) -> Void)?
     var onCopyFailed: ((ScreenshotItem) -> Void)?
     var onTrashFailed: ((ScreenshotItem) -> Void)?
@@ -163,6 +165,7 @@ final class ShelfController {
             return
         }
         arrivals = ScreenshotArrivals(existing: items, since: since)
+        Log.shelf.debug("見張り始める もうあるスクショ=\(items.count)件")
         pruneMissing()
         layOut()
         guard watchesFolder else { return }
@@ -223,6 +226,7 @@ final class ShelfController {
             store.items.insert(contentsOf: arrived.reversed(), at: 0)
             trim()
             loadThumbnails()
+            onArrived?()
             announce(arrived.count == 1 ? tr("スクリーンショットをトレイに置きました") : tr("スクリーンショット %lld 枚をトレイに置きました", arrived.count))
         }
         layOut()
@@ -395,6 +399,9 @@ final class ShelfController {
         refreshTimer = nil
     }
 
+    /// ドラッグで渡すもの（テストで差し替える）
+    var dragItem: (ScreenshotItem) -> NSItemProvider = { NSItemProvider(contentsOf: $0.url) ?? NSItemProvider() }
+
     private func makePanel() -> ShelfPanel {
         let panel = ShelfPanel()
         let hosting = ShelfHostingView(rootView: ShelfView(store: store, actions: ShelfActions(
@@ -402,6 +409,7 @@ final class ShelfController {
             remove: { [weak self] in self?.remove($0) },
             reveal: { [weak self] in self?.reveal($0) },
             trash: { [weak self] item in Task { await self?.trash(item) } },
+            dragItem: { [weak self] in self?.dragItem($0) ?? NSItemProvider() },
             clearAll: { [weak self] in self?.clearAll() },
             chooseFolder: { [weak self] in self?.onChooseFolder?() },
             turnOff: { [weak self] in self?.onTurnOff?() }

@@ -6,6 +6,7 @@ struct ShelfActions {
     var remove: (ScreenshotItem) -> Void = { _ in }
     var reveal: (ScreenshotItem) -> Void = { _ in }
     var trash: (ScreenshotItem) -> Void = { _ in }
+    var dragItem: (ScreenshotItem) -> NSItemProvider = { _ in NSItemProvider() }
     var clearAll: () -> Void = {}
     var chooseFolder: () -> Void = {}
     var turnOff: () -> Void = {}
@@ -191,7 +192,7 @@ struct ShelfView: View {
                 .contentShape(RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
-        .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
+        .onDrag { actions.dragItem(item) }
         .contextMenu {
             Button(tr("コピー")) { actions.copy(item) }
             Button(tr("Finder で表示")) { actions.reveal(item) }

@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var preferences: Preferences
     let access: FolderAccess
+    let recent: RecentShots
     let launchAtLogin: LaunchAtLogin
     let onChooseFolder: () -> Void
     @State private var showsThumbnailHint = false
@@ -30,6 +31,7 @@ struct SettingsView: View {
                     Button(access.folder == nil ? tr("フォルダを選ぶ…") : tr("変更…"), action: onChooseFolder)
                 } label: {
                     Text(access.folderName ?? (access.isLost ? tr("保存先のフォルダを開けません") : tr("まだ選んでいません")))
+                    if recent.looksWrong(access) { Text(RecentShots.wrongFolderNote) }
                 }
                 LabeledContent {
                     Button(tr("切り方を見る")) { showsThumbnailHint = true }
