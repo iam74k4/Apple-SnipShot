@@ -85,7 +85,7 @@ import Testing
     @Test func staysLostUntilTheFolderCanBeListed() throws {
         try withDefaults { defaults in
             var canList = false, changes = 0
-            let folder = URL(filePath: "/tmp/shots", directoryHint: .isDirectory)
+            let folder = URL(filePath: "/ShotTrayTests/shots", directoryHint: .isDirectory)
             let access = FolderAccess(defaults: defaults, makeBookmark: { _ in Data([1]) }, resolveBookmark: { _ in (folder, false) },
                                       isReadable: { _ in true }, canList: { _ in canList }, disconnectedVolume: { _ in nil })
             access.adopt(folder)
@@ -126,7 +126,7 @@ import Testing
             let first = makeAccess(defaults)
             first.restore()
             #expect(first.folder == nil && !first.isLost && !first.hasChosen)
-            let folder = URL(filePath: "/tmp/shots", directoryHint: .isDirectory)
+            let folder = URL(filePath: "/ShotTrayTests/shots", directoryHint: .isDirectory)
             #expect(first.adopt(folder))
             let second = makeAccess(defaults)
             second.restore()
@@ -141,7 +141,7 @@ import Testing
             let access = makeAccess(defaults, isReadable: { _ in isReadable })
             var changes = 0
             access.onChange = { changes += 1 }
-            access.adopt(URL(filePath: "/tmp/shots", directoryHint: .isDirectory))
+            access.adopt(URL(filePath: "/ShotTrayTests/shots", directoryHint: .isDirectory))
             isReadable = false
             access.markLost()
             #expect(access.isLost && access.folder == nil && access.hasChosen)

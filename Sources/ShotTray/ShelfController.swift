@@ -62,6 +62,8 @@ final class ShelfController {
     private(set) var panel: ShelfPanel?
     private let watcher = FolderWatcher()
     private var arrivals: ScreenshotArrivals?
+    /// 見張っているフォルダの番号
+    private var folderNumber: UInt64?
     private(set) var folder: URL?
     /// 最後に開けていたフォルダ（積んだものがある場所）
     private var trayFolder: URL?
@@ -94,14 +96,18 @@ final class ShelfController {
     static let removeGuard: TimeInterval = 0.2
     /// 束に戻す動きの長さ（見せ終えてからパネルを小さくする）
     nonisolated static let collapseAnimation: TimeInterval = 0.22
+    /// 見張っている間に、一度に読む数（新しい順）。見張り始めの1回だけは全部を読む
+    /// （全部を「もう見たもの」にしないと、奥にあった古いものを書き換えたときに、新しいものに見える）
+    nonisolated static let scanLimit = 30
+
     // 差し替えられるもの（テスト）
     var screens: () -> [ScreenGeometry] = { ScreenGeometry.current() }
     var mouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
     var now: () -> Date = { Date() }
     /// 間を測るための時計（時刻を合わせ直しても、戻ったり飛んだりしない）
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
-    /// 数を絞らずに読む（絞ると、奥にあった古いものを書き換えたときに、新しいものに見える）
-    var list: @Sendable (URL, Bool) -> ScreenshotListing = { ScreenshotFolder.recent(in: $0, limit: .max, includesVideos: $1) }
+    /// フォルダ、収録も含めるか、読む数
+    var list: @Sendable (URL, Bool, Int) -> ScreenshotListing = { ScreenshotFolder.recent(in: $0, limit: $2, includesVideos: $1) }
     /// フォルダを見張る（テストでは false にし、receive を直に呼ぶ）
     var watchesFolder = true
     var fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
@@ -176,8 +182,11 @@ final class ShelfController {
         }
         trim()
         if needsRestart {
+            // フォルダが動いただけなら、もう見たものを引き継ぐ（動いたことに気づくきっかけになった1枚を、見落とさない）
+            let isMoved = old.isEnabled && old.includesVideos == options.includesVideos && folderNumber != nil && folderNumber == folder.flatMap(Self.number)
+            let known = isMoved ? arrivals : nil
             stopWatching()
-            if options.isEnabled, let folder { startWatching(folder) }
+            if options.isEnabled, let folder { startWatching(folder, known: known) }
         }
         itemsChanged()
     }
@@ -233,26 +242,30 @@ final class ShelfController {
     // MARK: - 見張る
 
     /// 今の一覧を読み、そこにあるものを「もう見たもの」として見張り始める
-    private func startWatching(_ folder: URL) {
+    private func startWatching(_ folder: URL, known: ScreenshotArrivals?) {
         let current = generation
         let since = now()
         let list = self.list
         let includesVideos = options.includesVideos
         startTask = Task { [weak self] in
-            let listing = await Task.detached(priority: .utility) { list(folder, includesVideos) }.value
+            let listing = await Task.detached(priority: .utility) { list(folder, includesVideos, .max) }.value
             guard let self, self.generation == current else { return }
-            self.begin(with: listing, folder: folder, since: since)
+            self.begin(with: listing, folder: folder, since: since, known: known)
         }
     }
 
-    private func begin(with listing: ScreenshotListing, folder: URL, since: Date) {
+    /// フォルダの番号（名前を変えても、動かしても変わらない）
+    private static func number(of folder: URL) -> UInt64? { try? folder.resourceValues(forKeys: [.fileIdentifierKey]).fileIdentifier }
+
+    private func begin(with listing: ScreenshotListing, folder: URL, since: Date, known: ScreenshotArrivals?) {
         guard case .found(let items) = listing else {
             onFolderLost?()
             return
         }
         // 一覧を読んでいる間に撮ったものは、「もう見たもの」に入れない（すぐ後の scan で積む）
         let taken = since...max(since, now())
-        arrivals = ScreenshotArrivals(existing: items.filter { !taken.contains($0.created) }, since: since)
+        arrivals = known ?? ScreenshotArrivals(existing: items.filter { !taken.contains($0.created) }, since: since)
+        folderNumber = Self.number(of: folder)
         Log.shelf.debug("見張り始める もうあるスクショ=\(items.count)件")
         pruneMissing()
         itemsChanged()
@@ -275,6 +288,7 @@ final class ShelfController {
         rescanPending = false
         watcher.stop()
         arrivals = nil
+        folderNumber = nil
     }
 
     /// フォルダの中身が変わったので、もう一度読む
@@ -289,7 +303,7 @@ final class ShelfController {
         let includesVideos = options.includesVideos
         isScanning = true
         scanTask = Task { [weak self] in
-            let listing = await Task.detached(priority: .userInitiated) { list(folder, includesVideos) }.value
+            let listing = await Task.detached(priority: .userInitiated) { list(folder, includesVideos, Self.scanLimit) }.value
             guard let self, self.generation == current else { return }
             self.isScanning = false
             self.receive(listing)

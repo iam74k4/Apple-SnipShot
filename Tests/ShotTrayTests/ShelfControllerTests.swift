@@ -33,7 +33,7 @@ import Testing
         shelf.screens = { [screen] }
         shelf.mouseLocation = { CGPoint(x: screen.frame.midX, y: 400) }
         shelf.now = { start }
-        shelf.list = { _, _ in log.listing }
+        shelf.list = { _, _, _ in log.listing }
         shelf.watchesFolder = false
         shelf.loadsThumbnails = false
         shelf.fileExists = { !log.missing.contains($0) }
@@ -497,6 +497,24 @@ import Testing
         }
     }
 
+    /// 見張っている間に読むのは新しい30件だけでも、奥にあった古いものの上書きを、新しいとはみなさない
+    @Test func ignoresOldShotsBeyondTheScanLimit() async throws {
+        try await withShelf { folder, access, shelf in
+            let other = folder.deletingLastPathComponent().appending(path: "many", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+            for number in 0..<(ShelfController.scanLimit + 5) {
+                let url = other.appending(path: "Screenshot \(number).png")
+                try Data().write(to: url)
+                try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -3600 + Double(number))], ofItemAtPath: url.path(percentEncoded: false))
+            }
+            #expect(access.adopt(other))
+            await shelf.waitUntilStarted()
+            try Data([1]).write(to: other.appending(path: "Screenshot 0.png"), options: .atomic)
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(shelf.items.isEmpty)
+        }
+    }
+
     /// 1枚を別の1枚の名前へ上書きで移しても、同じファイルを2つ並べない
     @Test func movingOneShotOverAnotherLeavesOne() async throws {
         try await withShelf { folder, _, shelf in
@@ -522,10 +540,10 @@ import Testing
             try FileManager.default.moveItem(at: parent, to: moved)
             let after = moved.appending(path: folder.lastPathComponent, directoryHint: .isDirectory)
             try Data().write(to: after.appending(path: "Screenshot 1.png"))
-            try await eventually { access.folder?.deletingLastPathComponent().lastPathComponent == moved.lastPathComponent }
-            await shelf.waitUntilStarted()
+            try await eventually("気づくきっかけの1枚も積む") { names(shelf) == ["Screenshot 1.png"] }
+            #expect(access.folder?.deletingLastPathComponent().lastPathComponent == moved.lastPathComponent)
             try Data().write(to: after.appending(path: "Screenshot 2.png"))
-            try await eventually { names(shelf).first == "Screenshot 2.png" }
+            try await eventually { names(shelf) == ["Screenshot 2.png", "Screenshot 1.png"] }
             #expect(losses == 0)
         }
     }

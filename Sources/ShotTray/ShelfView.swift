@@ -190,40 +190,40 @@ struct ShelfView: View {
     /// ポインタを乗せた1枚は、少し大きくして縁に差し色を付け、左上に ✕、下に「クリックでコピー」を出す。
     /// 広げたときは時刻の札も付け、札まで押せるようにする（束の下のほうを押す途中で広がると、ポインタの下は札になる）
     private func card(_ item: ScreenshotItem, isListed: Bool = false, isHovered: Bool = false, size: CGSize = Layout.thumbnailSize) -> some View {
-        Button {
-            actions.copy(item)
-        } label: {
-            VStack(spacing: Layout.captionGap) {
-                thumbnail(item, size: size)
-                    .overlay {
-                        if isHovered {
-                            RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous).strokeBorder(Style.accent, lineWidth: 2)
-                        }
+        VStack(spacing: Layout.captionGap) {
+            thumbnail(item, size: size)
+                .overlay {
+                    if isHovered {
+                        RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous).strokeBorder(Style.accent, lineWidth: 2)
                     }
-                    .overlay(alignment: .bottom) {
-                        if isHovered {
-                            Text(tr("クリックでコピー"))
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 3)
-                                .background(.black.opacity(0.78), in: Capsule())
-                                .padding(.bottom, 7)
-                                .transition(.opacity)
-                                .accessibilityHidden(true)
-                        }
+                }
+                .overlay(alignment: .bottom) {
+                    if isHovered {
+                        Text(tr("クリックでコピー"))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(.black.opacity(0.78), in: Capsule())
+                            .padding(.bottom, 7)
+                            .transition(.opacity)
+                            .accessibilityHidden(true)
                     }
-                    .scaleEffect(isHovered && !reducesMotion ? 1.04 : 1)
-                    .matchedGeometryEffect(id: item.id, in: cards)
-                    .shadow(color: .black.opacity(isListed ? 0.32 : 0), radius: 6, y: 3)
-                if isListed { caption(item).transition(.opacity) }
-            }
-            .contentShape(Rectangle())
+                }
+                .scaleEffect(isHovered && !reducesMotion ? 1.04 : 1)
+                .matchedGeometryEffect(id: item.id, in: cards)
+                .shadow(color: .black.opacity(isListed ? 0.32 : 0), radius: 6, y: 3)
+            if isListed { caption(item).transition(.opacity) }
         }
-        .buttonStyle(.plain)
-        .onDrag { actions.dragItem(item) } preview: { thumbnail(item, size: size) }
+        .clickOrDrag(label: ScreenshotLabel.spoken(for: item, now: store.now)) {
+            actions.copy(item)
+        } provider: {
+            actions.dragItem(item)
+        } preview: {
+            thumbnail(item, size: size)
+        }
         .contextMenu {
             Button(tr("コピー")) { actions.copy(item) }
             Button(tr("開く")) { actions.open(item) }
@@ -235,7 +235,6 @@ struct ShelfView: View {
             Button(tr("ゴミ箱に入れる"), role: .destructive) { actions.trash(item) }
         }
         .help(item.url.lastPathComponent)
-        .accessibilityLabel(ScreenshotLabel.spoken(for: item, now: store.now))
         .accessibilityAction(named: tr("トレイから外す")) { actions.remove(item) }
         .accessibilityActions {
             if store.trashesOnClose { Button(tr("ゴミ箱に入れる")) { actions.trash(item) } }

@@ -141,22 +141,23 @@ struct RecentMenuView: View {
         } else {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.cell.width), spacing: 8), count: 3), alignment: .leading, spacing: 8) {
                 ForEach(recent.items) { item in
-                    Button {
-                        actions.copy(item)
-                    } label: {
-                        VStack(spacing: 4) {
-                            ShotThumbnail(image: recent.thumbnails.images[item.url], isVideo: item.isVideo, size: Self.cell, radius: 7)
-                            Text(ScreenshotLabel.text(for: item, now: recent.now))
-                                .font(.system(size: 11))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
+                    let thumbnail = ShotThumbnail(image: recent.thumbnails.images[item.url], isVideo: item.isVideo, size: Self.cell, radius: 7)
+                    VStack(spacing: 4) {
+                        thumbnail
+                        Text(ScreenshotLabel.text(for: item, now: recent.now))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .buttonStyle(.plain)
-                    .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
+                    .clickOrDrag(label: ScreenshotLabel.spoken(for: item, now: recent.now)) {
+                        actions.copy(item)
+                    } provider: {
+                        NSItemProvider(contentsOf: item.url) ?? NSItemProvider()
+                    } preview: {
+                        thumbnail
+                    }
                     .help(item.url.lastPathComponent)
-                    .accessibilityLabel(ScreenshotLabel.spoken(for: item, now: recent.now))
                 }
             }
             Button(action: actions.place) {

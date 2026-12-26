@@ -102,7 +102,7 @@ final class FolderAccess {
                     Log.app.error("許可を覚え直せない \(Log.code(error), privacy: .public)")
                 }
             }
-            update(folder: resolved.url.resolvingSymlinksInPath(), loss: nil)
+            update(folder: Self.target(of: resolved.url), loss: nil)
         } catch {
             lose(Log.code(error))
         }
@@ -119,7 +119,7 @@ final class FolderAccess {
         }
         begin(url)
         couldNotList = false
-        update(folder: url.resolvingSymlinksInPath(), loss: nil)
+        update(folder: Self.target(of: url), loss: nil)
         return true
     }
 
@@ -174,6 +174,11 @@ final class FolderAccess {
         self.loss = loss
         if folder != nil { Log.app.notice("フォルダを開いた") }
         onChange?()
+    }
+
+    /// リンクの指す先。書き方をそろえ、同じフォルダを別のものとみなさないようにする（終わりの / の有無が、macOS の版で変わる）
+    private static func target(of folder: URL) -> URL {
+        URL(filePath: folder.resolvingSymlinksInPath().path(percentEncoded: false), directoryHint: .isDirectory)
     }
 
     private static func isInTrash(_ url: URL) -> Bool { url.pathComponents.contains { $0 == ".Trash" || $0 == ".Trashes" } }
