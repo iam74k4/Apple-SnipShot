@@ -27,6 +27,7 @@
 "ファイルを読めませんでした" = "Couldn’t read the file";
 "ゴミ箱に入れました" = "Moved to the Trash";
 "ゴミ箱に入れられませんでした" = "Couldn’t move it to the Trash";
+"トレイをしまいました。メニューバーから戻せます" = "Tray hidden. Bring it back from the menu bar";
 
 /* 保存先のフォルダ */
 "保存先のフォルダを開けません" = "Can’t open the screenshots folder";
@@ -38,8 +39,6 @@
 "フォルダを選ぶ…" = "Choose Folder…";
 "フォルダを選び直す…" = "Choose Another Folder…";
 "このフォルダに、スクショはありません。保存先を変えていなければ、デスクトップを選んでください。" = "There are no screenshots in this folder. Unless you changed where they’re saved, choose the Desktop.";
-"オフにする" = "Turn Off";
-"撮ったスクショをトレイに残すのをやめます" = "Stops keeping screenshots in the tray";
 "スクリーンショットの保存先を選んでください。変えていなければデスクトップです。" = "Choose where your screenshots are saved. It’s the Desktop unless you changed it.";
 "このフォルダを使う" = "Use This Folder";
 
@@ -51,7 +50,6 @@
 "探しています…" = "Looking…";
 "新しい1枚をトレイに並べる" = "Put the Latest One in the Tray";
 "新しい%lld枚をトレイに並べる" = "Put the Latest %lld in the Tray";
-"撮ったスクショをトレイに残す" = "Keep screenshots in the tray";
 "フォルダを開く" = "Open Folder";
 "設定…" = "Settings…";
 "ShotTray を終了" = "Quit ShotTray";
@@ -88,6 +86,7 @@
 /* 設定 */
 "ShotTray の設定" = "ShotTray Settings";
 "トレイ" = "Tray";
+"撮ったスクショをトレイに残す" = "Keep screenshots in the tray";
 "オフにすると、トレイは空になります。ファイルは残ります。" = "Turning this off empties the tray. Your files stay.";
 "画面収録も残す" = "Include screen recordings";
 "置き場所" = "Position";
@@ -99,7 +98,7 @@
 "ファイルは残ります。" = "The file stays.";
 "ファイルもゴミ箱に入ります。" = "The file moves to the Trash, too.";
 "古いものはトレイから外れます。ファイルは残ります。" = "Older ones leave the tray. The files stay.";
-"スクショの保存先" = "Screenshots Folder";
+"スクショのあるフォルダ" = "Screenshots Folder";
 "まだ選んでいません" = "Not chosen yet";
 "切り方を見る" = "Show How";
 "macOS のサムネール" = "macOS thumbnail";
