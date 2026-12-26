@@ -25,27 +25,28 @@ Dock には出ません。ふだんは、メニューバーのアイコンから
 | ほかのアプリに添付する | 1枚をドラッグして、相手のアプリに落とす |
 | 開く、Finderに表示、ゴミ箱に入れる | 1枚を右クリックする |
 | 1枚だけ外す | ポインタを乗せて、左上の ✕ を押す |
-| ✕ で、ファイルもゴミ箱に入れる | 設定の「✕ を押したとき」を「ゴミ箱に入れる」にする。✕ が赤くなる |
+| ✕ で、ファイルもゴミ箱に入れる | 設定の「✕ を押したとき」を「ゴミ箱に入れる」にする。✕ が、赤いゴミ箱の印に変わる |
 | 全部外す | 広げたトレイの「すべて外す」を押す |
 | トレイを隠す | 右クリックかメニューバーから「トレイをしまう」を選ぶ。次に撮ったときか、「しまったトレイを戻す」で戻る |
-| 前に撮ったものを並べる | メニューバーの「新しい5枚をトレイに並べる」を押す（枚数は、残す枚数に合わせて変わる） |
+| 前に撮ったものを使う | メニューバーの一覧から、クリックでコピー、ドラッグで添付する。トレイが空なら、「新しい5枚をトレイに並べる」でまとめて並べる（枚数は、残す枚数に合わせて変わる） |
 | 置く隅・残す枚数・画面収録を変える | メニューバーの「設定…」を開く |
 | Mac を起動したら自動で開く | 設定の「ログイン時に開く」をオンにする |
 
 トレイから外しても、ファイルは消えません。ファイルがゴミ箱に移るのは、「ゴミ箱に入れる」を選んだときと、設定で ✕ をゴミ箱に入れるように変えて押したときだけです。
-トレイの中身は、外すか、残す枚数を超えるか、ファイルが無くなるまで残ります。「撮ったスクショをトレイに残す」を切ったときも、トレイは空になります（ファイルは残ります）。ShotTray を終了しても、Mac を再起動しても、また開けば戻ります。
+トレイの中身は、外すか、残す枚数を超えるか、ファイルが無くなるまで残ります。ShotTray を終了しても、Mac を再起動しても、また開けば戻ります。
+「撮ったスクショをトレイに残す」を切ると、トレイは空になり、入れ直しても戻りません（ファイルは残ります）。切っている間も、メニューバーの「新しい5枚をトレイに並べる」で並べられますが、ShotTray を終了すると空に戻ります。
 
 ## トレイに出ないとき
 
 上から順に確かめてください。
 
 1. **トレイをしまってある。** メニューバーに「しまったトレイを戻す」があれば、押します
-2. **「撮ったスクショをトレイに残す」がオフ。** メニューバーからオンにします。画面収録だけが出ないときは、設定の「画面収録も残す」をオンにします
-3. **保存先が違う。** shift + command + 5 →「オプション」の「保存先」と、ShotTray の設定の「スクショの保存先」を、同じフォルダにします。「保存先」が「クリップボード」やアプリになっていると、ファイルができないので出ません
+2. **「撮ったスクショをトレイに残す」がオフ。** 設定でオンにします。画面収録だけが出ないときは、同じ設定の「画面収録も残す」をオンにします
+3. **保存先が違う。** shift + command + 5 →「オプション」の「保存先」と、ShotTray の設定の「スクショのあるフォルダ」を、同じフォルダにします。「保存先」が「クリップボード」やアプリになっていると、ファイルができないので出ません。画面収録だけが出ないときは、画面収録を選んだ状態でも「保存先」を確かめます（macOS 27 では、別々に覚えていることがあります）
 4. **macOS のサムネールが出ている。** 右下のサムネールが消えるまで、ファイルは保存されません。数秒待つか、「はじめに」の2で切ります
 5. **control キーを足して撮った。** クリップボードだけに入り、ファイルができないので出ません
 6. **ほかの撮影アプリで撮った。** 対象は macOS の撮影だけです。ほかのアプリのものは、出ないことがあります
-7. **ShotTray を開く前に撮った。** 自動では並びません。メニューバーの「新しい5枚をトレイに並べる」で並べます
+7. **ShotTray を開く前に撮った。** 自動では並びません。メニューバーの一覧から、コピーや添付ができます
 
 フォルダの知らせが出たときは:
 
@@ -104,27 +105,28 @@ ShotTray doesn’t appear in the Dock. Use it from its menu bar icon.
 | Attach to another app | Drag a screenshot and drop it in the app |
 | Open, Show in Finder, Move to Trash | Right-click a screenshot |
 | Remove one | Point at it and click ✕ at its top left |
-| Move the file to the Trash with ✕ | In Settings, set Clicking ✕ to Move to Trash. The ✕ turns red |
+| Move the file to the Trash with ✕ | In Settings, set Clicking ✕ to Move to Trash. The ✕ becomes a red trash can |
 | Remove all | Click Clear All in the expanded tray |
 | Hide the tray | Choose Hide Tray from the right-click menu or the menu bar. It comes back with your next screenshot, or when you choose Show Tray |
-| Bring back earlier screenshots | Click Put the Latest 5 in the Tray in the menu bar (the number follows Screenshots to keep) |
+| Use earlier screenshots | Click one in the menu bar list to copy it, or drag it to attach it. When the tray is empty, click Put the Latest 5 in the Tray to fill it (the number follows Screenshots to keep) |
 | Change the corner, how many to keep, or screen recordings | Open Settings… from the menu bar |
 | Open ShotTray when your Mac starts | Turn on Open at login in Settings |
 
 Removing a screenshot from the tray doesn’t delete the file. A file goes to the Trash only when you choose Move to Trash, or when you click ✕ after setting it to do so.
 Screenshots stay in the tray until you remove them, newer ones take their place, or the file is gone. They come back when you reopen ShotTray, even after restarting your Mac.
+Turning off “Keep screenshots in the tray” empties the tray, and turning it back on doesn’t refill it (your files stay). While it’s off, you can still click Put the Latest 5 in the Tray in the menu bar, but the tray is empty again after you quit ShotTray.
 
 ## If a screenshot doesn’t appear
 
 Check these in order.
 
 1. **The tray is hidden.** If the menu bar shows Show Tray, click it
-2. **“Keep screenshots in the tray” is off.** Turn it on from the menu bar. If only screen recordings are missing, turn on “Include screen recordings” in Settings
-3. **The folder is different.** Press Shift-Command-5 and open Options. The “Save to” folder there and the Screenshots Folder in ShotTray’s settings must be the same. If “Save to” is set to Clipboard or an app, no file is saved, so nothing appears
+2. **“Keep screenshots in the tray” is off.** Turn it on in Settings. If only screen recordings are missing, turn on “Include screen recordings” there
+3. **The folder is different.** Press Shift-Command-5 and open Options. The “Save to” folder there and the Screenshots Folder in ShotTray’s settings must be the same. If “Save to” is set to Clipboard or an app, no file is saved, so nothing appears. If only screen recordings are missing, select screen recording and check “Save to” again (macOS 27 can keep a separate folder for recordings)
 4. **The macOS thumbnail is showing.** The file isn’t saved until the thumbnail at the bottom right goes away. Wait a few seconds, or turn it off as described in step 2 above
 5. **You held the Control key.** The screenshot went only to the clipboard, so there is no file
 6. **You used another screenshot app.** ShotTray is made for macOS screenshots. Files from other apps may not appear
-7. **You took it before opening ShotTray.** Earlier screenshots aren’t added automatically. Click Put the Latest 5 in the Tray in the menu bar
+7. **You took it before opening ShotTray.** Earlier screenshots aren’t added automatically. You can copy or drag them from the list in the menu bar
 
 If you see a message about the folder:
 

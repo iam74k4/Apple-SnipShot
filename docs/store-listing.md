@@ -11,7 +11,7 @@ App Store Connect の欄に、そのまま貼る文案です。**名前は仮**�
 | 名前 | 30文字 | 8 | 8 |
 | 副題 | 30文字 | 16 | 28 |
 | 宣伝文 | 170文字 | 72 | 147 |
-| 説明文 | 4000文字 | 737 | 1615 |
+| 説明文 | 4000文字 | 744 | 1631 |
 | キーワード | 100バイト（UTF-8。漢字とかなは1字3バイト） | 88 | 89 |
 
 キーワードは、3文字以上の語を `,` だけで区切る。名前・副題・カテゴリにある語は繰り返さない（副題に「スクショ」と screenshots があるので、入れていない）。
@@ -49,7 +49,7 @@ macOS で撮ったスクリーンショットが、画面の隅のトレイに�
 ・ポインタを乗せると、1枚ずつ並びます。残す枚数は、3枚か5枚です
 ・右クリックで、開く、Finderに表示、トレイから外す、ゴミ箱に入れる
 ・✕ を押したときに、トレイから外すだけか、ファイルもゴミ箱に入れるかを選べます
-・メニューバーから、最近の6枚を見て、コピーや添付ができます。トレイに出し直すこともできます
+・メニューバーから、最近の6枚を見て、コピーや添付ができます。トレイが空なら、まとめて並べることもできます
 ・画面収録も残せます。残さない設定にもできます
 ・使わないときは、中身を持ったまま、トレイをしまえます
 ・トレイから外すだけなら、ファイルは消えません。アプリを終了しても、Mac を再起動しても、また開けばトレイの中身は戻ります
@@ -114,7 +114,7 @@ WHAT YOU CAN DO
 - Point at the tray to spread your screenshots out. Choose whether to keep up to 3 or up to 5
 - Right-click to open a screenshot, show it in Finder, remove it from the tray, or move it to the Trash
 - Choose what ✕ does: only remove the screenshot from the tray, or move the file to the Trash, too
-- See your 6 most recent screenshots from the menu bar. Copy them, drag them, or put them back in the tray
+- See your 6 most recent screenshots from the menu bar. Copy them or drag them, or fill an empty tray with the latest ones
 - Keep screen recordings too, or leave them out
 - Put the tray away when you don't need it. It keeps its contents
 - Removing a screenshot from the tray doesn't delete the file. What's in the tray comes back when you reopen the app, even after restarting your Mac
