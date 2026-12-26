@@ -268,3 +268,33 @@ import Testing
         try await eventually { returned == [other] }
     }
 }
+
+/// メニューと窓の大きさと置き場所
+@MainActor
+@Suite struct HostedTests {
+    @Observable final class Content { var height: CGFloat = 200 }
+    struct Sample: View {
+        let content: Content
+        var body: some View { Color.red.frame(width: 348, height: content.height) }
+    }
+
+    /// 中身の大きさが変わったら、ポップオーバーに伝わる（伝わらないと、画面の上にはみ出す）
+    @Test func menuTellsItsSizeToThePopover() async throws {
+        _ = NSApplication.shared
+        let content = Content(), controller = Hosted.controller(Sample(content: content))
+        controller.view.layoutSubtreeIfNeeded()
+        try await eventually { controller.preferredContentSize == CGSize(width: 348, height: 200) }
+        content.height = 450
+        try await eventually { controller.preferredContentSize == CGSize(width: 348, height: 450) }
+    }
+
+    /// 窓は、中身の大きさになってから真ん中に置く
+    @Test func windowsOpenInTheMiddle() throws {
+        _ = NSApplication.shared
+        let window = Hosted.window(title: "ShotTray", content: Color.red.frame(width: 760, height: 460))
+        #expect(window.contentLayoutRect.size == CGSize(width: 760, height: 460))
+        guard let screen = window.screen ?? NSScreen.main else { return }
+        #expect(abs(window.frame.midX - screen.visibleFrame.midX) <= 1)
+        #expect(screen.visibleFrame.contains(window.frame))
+    }
+}
