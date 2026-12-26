@@ -89,6 +89,8 @@ import Testing
         shelf.isMouseDown = { isDown }
         shelf.place(shots.reversed())
         try await settle()
+        let frame = try #require(shelf.panel).frame
+        shelf.mouseLocation = { CGPoint(x: frame.minX + 114, y: frame.minY + 32) }
         shelf.pointerInside(true)
         isDown = true
         try await click(CGPoint(x: 114, y: 32), in: try #require(shelf.panel)) {
@@ -98,6 +100,45 @@ import Testing
         }
         #expect(log.copied == [shots[1]])
         #expect(shelf.store.isExpanded)
+        shelf.clearAll()
+    }
+
+    /// 束に入ってすぐつかみ、よそへ引っ張って離したら、広げない
+    @Test func releasingADragElsewhereDoesNotSpreadThePile() async throws {
+        let (shelf, _) = makeShelf()
+        var isDown = true
+        shelf.isMouseDown = { isDown }
+        shelf.place(shots.reversed())
+        shelf.mouseLocation = { CGPoint(x: -5000, y: -5000) }
+        shelf.pointerInside(true)
+        try await settle(250)
+        isDown = false
+        try await settle(250)
+        #expect(!shelf.store.isExpanded)
+        shelf.clearAll()
+    }
+
+    /// ✕ でゴミ箱に入れるとき、続けて押した2回目が、ずれてきた次の1枚のコピーにならない
+    @Test(arguments: [10, 60]) func closingIntoTheTrashTwiceDoesNotCopy(_ gap: Int) async throws {
+        let (shelf, log) = makeShelf()
+        let many = (1...4).map { ScreenshotItem(url: URL(filePath: "/tmp/Screenshot \($0).png"), date: Date(timeIntervalSince1970: TimeInterval($0))) }
+        shelf.moveToTrash = { _ in try await Task.sleep(for: .milliseconds(80)) }
+        shelf.apply(.init(isEnabled: false, trashesOnClose: true), folder: nil, loss: nil)
+        shelf.place(many.reversed())
+        let panel = try #require(shelf.panel), fit = shelf.store.fit
+        let point = CGPoint(x: ShelfLayout.outer + ShelfLayout.padding + 3, y: ShelfLayout.outer + ShelfLayout.padding + fit.itemHeight * 2 + fit.spacing - 3)
+        shelf.mouseLocation = { CGPoint(x: panel.frame.minX + point.x, y: panel.frame.minY + point.y) }
+        shelf.setExpanded(true)
+        try await settle(600)
+        try send(.leftMouseDown, at: point, to: panel)
+        try send(.leftMouseUp, at: point, to: panel)
+        try await eventually { shelf.items.count == 3 }
+        try await settle(gap)
+        try send(.leftMouseDown, at: point, to: panel)
+        try send(.leftMouseUp, at: point, to: panel)
+        try await settle()
+        #expect(shelf.items == [many[3], many[1], many[0]])
+        #expect(log.copied.isEmpty)
         shelf.clearAll()
     }
 

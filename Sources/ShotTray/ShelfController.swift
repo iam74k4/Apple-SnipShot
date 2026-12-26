@@ -21,6 +21,8 @@ final class ShelfStore {
     var isPutAway = false
     /// フォルダを読めないわけ
     var loss: FolderAccess.Loss?
+    /// フォルダを読めない。残す設定がオフのときは、知らせ（loss）を出さずに、使えないカードを隠すだけにする
+    var isUnreachable = false
     /// 読めない知らせを、✕ で閉じた
     var isLossDismissed = false
     /// 「3分前」の基準の時刻
@@ -31,7 +33,7 @@ final class ShelfStore {
     var showsList: Bool { isExpanded || staysExpanded }
     var showsProblem: Bool { loss != nil && !isLossDismissed }
     /// 積んだものを見せる（フォルダを読めない間は、押しても使えないので見せない）
-    var showsTray: Bool { loss == nil && !isPutAway && !items.isEmpty }
+    var showsTray: Bool { loss == nil && !isUnreachable && !isPutAway && !items.isEmpty }
 }
 
 /// 次に開いたときに、トレイを元に戻すために覚えておくもの
@@ -88,6 +90,8 @@ final class ShelfController {
     private var lastOrder: [URL] = []
     /// 並びが最後に変わった時刻（uptime）
     private var lastShift = -TimeInterval.infinity
+    /// 最後に束から広がった時刻
+    private var lastSpread: TimeInterval = -.infinity
 
     static let refreshInterval: TimeInterval = 15
     /// 並びが変わってから、✕ でファイルを消せるようになるまで
@@ -173,6 +177,7 @@ final class ShelfController {
         self.folder = folder
         store.corner = options.corner
         store.trashesOnClose = options.trashesOnClose
+        store.isUnreachable = loss != nil
         report(options.isEnabled ? loss : nil)
         if options.isEnabled {
             if let folder { settle(in: folder) }
@@ -247,26 +252,32 @@ final class ShelfController {
         let since = now()
         let list = self.list
         let includesVideos = options.includesVideos
+        let started = ProcessInfo.processInfo.systemUptime
         startTask = Task { [weak self] in
-            let listing = await Task.detached(priority: .utility) { list(folder, includesVideos, .max) }.value
+            // 数千枚あると見分ける準備にも時間がかかるので、一覧を読むのと一緒に裏で済ませる
+            let ready = await Task.detached(priority: .utility) { () -> ScreenshotArrivals? in
+                guard case .found(let items) = list(folder, includesVideos, .max) else { return nil }
+                if let known { return known }
+                // 一覧を読んでいる間に撮ったものは、「もう見たもの」に入れない（すぐ後の scan で積む）
+                let taken = since...since.addingTimeInterval(ProcessInfo.processInfo.systemUptime - started)
+                return ScreenshotArrivals(existing: items.filter { !taken.contains($0.created) }, since: since)
+            }.value
             guard let self, self.generation == current else { return }
-            self.begin(with: listing, folder: folder, since: since, known: known)
+            self.begin(with: ready, folder: folder)
         }
     }
 
     /// フォルダの番号（名前を変えても、動かしても変わらない）
     private static func number(of folder: URL) -> UInt64? { try? folder.resourceValues(forKeys: [.fileIdentifierKey]).fileIdentifier }
 
-    private func begin(with listing: ScreenshotListing, folder: URL, since: Date, known: ScreenshotArrivals?) {
-        guard case .found(let items) = listing else {
+    private func begin(with ready: ScreenshotArrivals?, folder: URL) {
+        guard let ready else {
             onFolderLost?()
             return
         }
-        // 一覧を読んでいる間に撮ったものは、「もう見たもの」に入れない（すぐ後の scan で積む）
-        let taken = since...max(since, now())
-        arrivals = known ?? ScreenshotArrivals(existing: items.filter { !taken.contains($0.created) }, since: since)
+        arrivals = ready
         folderNumber = Self.number(of: folder)
-        Log.shelf.debug("見張り始める もうあるスクショ=\(items.count)件")
+        Log.shelf.debug("見張り始める")
         pruneMissing()
         itemsChanged()
         guard watchesFolder else { return }
@@ -408,6 +419,12 @@ final class ShelfController {
 
     // MARK: - 1枚ずつの操作
 
+    /// カードをクリックした。並びが変わった直後は受けない（続けて押した ✕ の勢いで、ずれてきた1枚をコピーしない）
+    func click(_ item: ScreenshotItem) {
+        guard uptime() - lastShift >= Self.removeGuard else { return }
+        copy(item)
+    }
+
     /// クリップボードに入れる。トレイには残す
     func copy(_ item: ScreenshotItem) {
         if writeToPasteboard(item) {
@@ -439,7 +456,8 @@ final class ShelfController {
     @discardableResult
     func close(_ item: ScreenshotItem) -> Task<Void, Never>? {
         // 並びが変わった直後は、ポインタの下に別の1枚がずれてきている。続けて押した勢いで、それまで消さない
-        guard uptime() - lastShift >= (options.trashesOnClose ? Self.closeGuard : Self.removeGuard) else { return nil }
+        // 広がった直後も同じ（低い画面では、束を押したつもりの所に ✕ が来る）
+        guard uptime() - max(lastShift, lastSpread) >= (options.trashesOnClose ? Self.closeGuard : Self.removeGuard) else { return nil }
         guard options.trashesOnClose else {
             remove(item)
             return nil
@@ -491,23 +509,24 @@ final class ShelfController {
         if delay > 0 { settleHover(inside, after: delay) } else { hoverSettled(inside) }
     }
 
-    private func settleHover(_ inside: Bool, after delay: TimeInterval) {
+    private func settleHover(_ inside: Bool, after delay: TimeInterval, afterPress: Bool = false) {
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.hoverSettled(inside) }
+            MainActor.assumeIsolated { self?.hoverSettled(inside, afterPress: afterPress) }
         }
         // 右クリックのメニューを開いている間（.eventTracking）は束に戻さない
         RunLoop.main.add(timer, forMode: .default)
         hoverTimer = timer
     }
 
-    private func hoverSettled(_ inside: Bool) {
+    private func hoverSettled(_ inside: Bool, afterPress: Bool = false) {
         hoverTimer = nil
         // 押している間に並べ替えると、クリックが取り消され、引き出したカードが消える。離してから確かめ直す
         if isMouseDown() {
-            settleHover(inside, after: max(inside ? expandDelay : collapseDelay, 0.05))
+            settleHover(inside, after: max(inside ? expandDelay : collapseDelay, 0.05), afterPress: true)
             return
         }
-        setExpanded(inside)
+        // 引っ張ってよそで離したなら、出たという知らせがまだでも広げない
+        setExpanded(inside && (!afterPress || panel?.frame.contains(mouseLocation()) == true))
     }
 
     /// 広げる（先にパネルを大きくしてから並べる）・束に戻す（重ねる動きを見せてからパネルを小さくする）
@@ -520,6 +539,7 @@ final class ShelfController {
         }
         if expanded {
             store.isExpanded = true
+            lastSpread = uptime()
             // 広げて見るときに、保存し直されたものが古い絵のままにならないように
             itemsChanged()
             return
@@ -605,7 +625,7 @@ final class ShelfController {
     private func makePanel() -> ShelfPanel {
         let panel = ShelfPanel()
         let hosting = ShelfHostingView(rootView: ShelfView(store: store, thumbnails: thumbnails, actions: ShelfActions(
-            copy: { [weak self] in self?.copy($0) },
+            copy: { [weak self] in self?.click($0) },
             open: { [weak self] in self?.open($0) },
             close: { [weak self] in self?.close($0) },
             remove: { [weak self] in self?.remove($0) },

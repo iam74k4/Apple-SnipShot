@@ -91,8 +91,9 @@ final class FolderAccess {
         do {
             let resolved = try resolveBookmark(data)
             begin(resolved.url)
+            let folder = Self.target(of: resolved.url)
             // ゴミ箱に入れたフォルダも、動いた先として開けてしまう
-            guard !Self.isInTrash(resolved.url), isReadable(resolved.url), !couldNotList || canList(resolved.url) else {
+            guard !Self.isInTrash(folder), isReadable(folder), !couldNotList || canList(folder) else {
                 lose("unreadable")
                 return
             }
@@ -102,7 +103,7 @@ final class FolderAccess {
                     Log.app.error("許可を覚え直せない \(Log.code(error), privacy: .public)")
                 }
             }
-            update(folder: Self.target(of: resolved.url), loss: nil)
+            update(folder: folder, loss: nil)
         } catch {
             lose(Log.code(error))
         }

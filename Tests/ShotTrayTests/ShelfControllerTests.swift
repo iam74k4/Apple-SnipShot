@@ -141,6 +141,11 @@ import Testing
         shelf.receive(.found(shots(1...2)))
         await shelf.close(shot(2))?.value
         #expect(log.trashed == [shot(3).url, shot(2).url])
+        // 束から広がった直後も受けない
+        uptime += 1
+        shelf.setExpanded(true)
+        #expect(shelf.close(shot(1)) == nil)
+        #expect(shelf.items == [shot(1)])
         // 「すべて外す」は、この設定でもファイルを消さない
         shelf.clearAll()
         #expect(log.trashed.count == 2)
@@ -567,6 +572,21 @@ import Testing
         }
     }
 
+    /// 残す設定がオフのとき、フォルダを開けない間は、押しても使えないカードを隠す。開けたらまた見せる
+    @Test func hidesUnusableCardsWhenNotKeepingShots() async throws {
+        try await withShelf { folder, access, shelf in
+            access.onChange = { [weak access] in shelf.apply(.init(isEnabled: false), folder: access?.folder, loss: access?.loss) }
+            access.onChange?()
+            shelf.place([try #require(ScreenshotFolder.item(at: folder.appending(path: "Screenshot old.png")))])
+            #expect(shelf.isVisible)
+            access.markLost()
+            #expect(!shelf.isVisible && !shelf.store.showsProblem && shelf.items.count == 1)
+            access.restore()
+            #expect(shelf.isVisible)
+            shelf.clearAll()
+        }
+    }
+
     /// リンクのフォルダを選んだら、指す先を見張る
     @Test func watchesTheTargetOfALinkedFolder() async throws {
         try await withShelf { folder, access, shelf in
@@ -574,6 +594,10 @@ import Testing
             try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
             #expect(access.adopt(URL(filePath: link.path(percentEncoded: false), directoryHint: .isDirectory)))
             #expect(access.folder?.lastPathComponent == "before")
+            access.restore()
+            #expect(!access.isLost && access.folder?.lastPathComponent == "before")
+            // 一度読めなくなっても、読めるようになれば戻る
+            access.markLost()
             access.restore()
             #expect(!access.isLost && access.folder?.lastPathComponent == "before")
             await shelf.waitUntilStarted()

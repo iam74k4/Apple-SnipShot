@@ -31,8 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var returnsFocus = true
     /// メニューを開く前から、ShotTray が前面だった（設定の窓を使っていた）
     private var wasActive = false
-    /// メニューの中の操作で閉じた（外側を押して閉じたのではない）
-    private var closedFromMenu = false
+    /// 設定か初回の窓を押して、メニューを閉じた（その窓を使うつもり）
+    private var closedIntoWindow = false
     private var welcomeWindow: NSWindow?
     private var settingsWindow: NSWindow?
     /// フォルダを開けない間、また開けるようになったかを確かめる（外付けのディスクをつなぎ直したときなど）
@@ -217,19 +217,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         restoreIfLost()
         loadRecent()
-        (returnsFocus, closedFromMenu, wasActive) = (true, false, NSApp.isActive)
+        (returnsFocus, wasActive) = (true, NSApp.isActive)
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
 
     private func closePopover(returnsFocus: Bool = true) {
-        (self.returnsFocus, closedFromMenu) = (returnsFocus, true)
+        self.returnsFocus = returnsFocus
         popover.performClose(nil)
     }
 
+    func popoverWillClose(_ notification: Notification) {
+        let window = NSApp.currentEvent?.window
+        closedIntoWindow = window != nil && [settingsWindow, welcomeWindow].contains(window)
+    }
+
     func popoverDidClose(_ notification: Notification) {
-        if returnsFocus { focus.giveBack(pastWindows: closedFromMenu && !wasActive) }
+        if returnsFocus { focus.giveBack(pastWindows: !wasActive && !closedIntoWindow) }
     }
 
     func windowWillClose(_ notification: Notification) { focus.giveBack() }
@@ -275,6 +280,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private func present(_ window: NSWindow) {
+        // メニューが閉じるときに、前のアプリへ戻さない（開いた窓が後ろに回ってしまう）
+        if popover.isShown { closePopover(returnsFocus: false) }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
