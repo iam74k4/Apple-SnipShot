@@ -4,23 +4,30 @@ on:
   pull_request:
     branches: [main, develop]
   push:
-    branches: [main]
+    branches: [main, develop]
 
+# 同じブランチの古い実行は取り消す
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   build:
+    # Xcode が勝手に上がって急に落ちないよう、版を決めておく。手元の Xcode と同じでなくてよい
     runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: swift --version
+      - name: 道具の版
+        run: |
+          xcodebuild -version
+          swift --version
+          echo "macOS SDK $(xcrun --sdk macosx --show-sdk-version)"
       - name: テスト
         run: make test
-      - name: .app を組み立てて署名する（ad-hoc）
+      # 証明書が無いので ad-hoc で署名する。最後に scripts/check-app.sh が、make mas と同じ検査をする
+      - name: リリース版を組み立てて、出来上がりを調べる
         run: make sign CONFIG=release
