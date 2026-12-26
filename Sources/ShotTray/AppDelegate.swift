@@ -181,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         statusItem = item
         popover.behavior = .transient
         popover.delegate = self
-        popover.contentViewController = NSHostingController(rootView: RecentMenuView(
+        popover.contentViewController = Hosted.controller(RecentMenuView(
             recent: recent, access: access, tray: shelf.store, preferences: preferences,
             actions: RecentMenuActions(
                 copy: { [weak self] in self?.closePopover(); self?.shelf.copy($0) },
@@ -270,12 +270,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private func makeWindow(title: String, content: some View) -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: content))
-        window.title = title
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.isReleasedWhenClosed = false
+        let window = Hosted.window(title: title, content: content)
         window.delegate = self
-        window.center()
         return window
     }
 
