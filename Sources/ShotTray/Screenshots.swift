@@ -143,6 +143,13 @@ struct ScreenshotArrivals: Sendable {
         return arrived.sorted { $0.date != $1.date ? $0.date < $1.date : $0.url.lastPathComponent < $1.url.lastPathComponent }
     }
 
+    /// フォルダが動いた。もう見たものの、動いた先の場所も覚える。まだ見ていないものは、次の take で新しいものとして返る
+    func moved(to items: [ScreenshotItem]) -> ScreenshotArrivals {
+        var moved = self
+        for item in items where hasSeen(item) { moved.remember(item) }
+        return moved
+    }
+
     /// Mac の時計が戻された。戻した後に撮ったものも、新しいとみなせるようにする
     mutating func clockChanged(to now: Date) { since = min(since, now) }
 }

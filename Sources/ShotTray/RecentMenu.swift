@@ -97,7 +97,7 @@ struct RecentMenuView: View {
             .tint(Style.accent)
             Divider()
             VStack(spacing: 0) {
-                if tray.loss == nil, !tray.items.isEmpty {
+                if !tray.isUnreachable, !tray.items.isEmpty {
                     MenuRow(title: tray.isPutAway ? tr("しまったトレイを戻す") : tr("トレイをしまう"), action: actions.toggleTray)
                 }
                 if access.folder != nil {

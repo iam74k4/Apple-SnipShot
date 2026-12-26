@@ -65,7 +65,7 @@ final class ShelfController {
     private let watcher = FolderWatcher()
     private var arrivals: ScreenshotArrivals?
     /// 見張っているフォルダの番号
-    private var folderNumber: UInt64?
+    private var folderNumber: FolderNumber?
     private(set) var folder: URL?
     /// 最後に開けていたフォルダ（積んだものがある場所）
     private var trayFolder: URL?
@@ -257,7 +257,7 @@ final class ShelfController {
             // 数千枚あると見分ける準備にも時間がかかるので、一覧を読むのと一緒に裏で済ませる
             let ready = await Task.detached(priority: .utility) { () -> ScreenshotArrivals? in
                 guard case .found(let items) = list(folder, includesVideos, .max) else { return nil }
-                if let known { return known }
+                if let known { return known.moved(to: items) }
                 // 一覧を読んでいる間に撮ったものは、「もう見たもの」に入れない（すぐ後の scan で積む）
                 let taken = since...since.addingTimeInterval(ProcessInfo.processInfo.systemUptime - started)
                 return ScreenshotArrivals(existing: items.filter { !taken.contains($0.created) }, since: since)
@@ -267,8 +267,16 @@ final class ShelfController {
         }
     }
 
-    /// フォルダの番号（名前を変えても、動かしても変わらない）
-    private static func number(of folder: URL) -> UInt64? { try? folder.resourceValues(forKeys: [.fileIdentifierKey]).fileIdentifier }
+    /// フォルダの番号（名前を変えても、動かしても変わらない）。ディスクが違うと同じ番号がありうるので、ディスクも持つ
+    private struct FolderNumber: Equatable {
+        let volume: String
+        let file: UInt64
+    }
+
+    private static func number(of folder: URL) -> FolderNumber? {
+        guard let values = try? folder.resourceValues(forKeys: [.fileIdentifierKey, .volumeURLKey]), let file = values.fileIdentifier, let volume = values.volume else { return nil }
+        return FolderNumber(volume: volume.path(percentEncoded: false), file: file)
+    }
 
     private func begin(with ready: ScreenshotArrivals?, folder: URL) {
         guard let ready else {

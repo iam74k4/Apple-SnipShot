@@ -83,6 +83,16 @@ import Testing
         #expect(arrivals.take(from: [shot("c.png", -3600, 15)]).count == 1)
     }
 
+    /// フォルダが動いた後も、もう見たものの上書きを新しいとはみなさない。まだ見ていない1枚は新しい
+    @Test func arrivalsFollowAMovedFolder() {
+        let start = Date(timeIntervalSince1970: 1000)
+        func shot(_ path: String, _ offset: TimeInterval, _ number: UInt64) -> ScreenshotItem {
+            ScreenshotItem(url: URL(filePath: path), date: start.addingTimeInterval(offset), number: number)
+        }
+        var arrivals = ScreenshotArrivals(existing: [shot("/a/old.png", -500, 1)], since: start) { _ in false }.moved(to: [shot("/b/new.png", 5, 2), shot("/b/old.png", -500, 1)])
+        #expect(arrivals.take(from: [shot("/b/new.png", 5, 2), shot("/b/old.png", 9, 3)]) == [shot("/b/new.png", 5, 2)])
+    }
+
     /// 長い収録は、撮り終えた時刻で並べる
     @Test func datesARecordingByWhenItEnded() throws {
         try withFolder { folder in
