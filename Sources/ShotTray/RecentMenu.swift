@@ -8,12 +8,16 @@ import SwiftUI
 final class RecentShots {
     nonisolated static let limit = 6
     private(set) var items: [ScreenshotItem] = []
-    private(set) var thumbnails: [URL: NSImage] = [:]
+    let thumbnails: ShotThumbnails
     /// 一度は探し終えた（探している間に「まだありません」を出さない）
     private(set) var hasLoaded = false
     private(set) var now = Date()
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var loadedFolder: URL?
+    /// フォルダを読めなかった（許可から開き直す）
+    @ObservationIgnored var onUnreadable: (() -> Void)?
+
+    init(thumbnails: ShotThumbnails? = nil) { self.thumbnails = thumbnails ?? ShotThumbnails() }
 
     /// 選んだフォルダが、スクショの保存先ではなさそう（1枚も無く、既定の保存先でもない）。
     /// 本当の保存先はサンドボックスの中から読めないので、これで気づいてもらう
@@ -39,28 +43,26 @@ final class RecentShots {
                 ScreenshotFolder.recent(in: folder, limit: Self.limit, includesVideos: includesVideos)
             }.value
             guard let self, !Task.isCancelled else { return }
-            if case .found(let found) = listing { self.items = found } else { self.items = [] }
-            self.hasLoaded = true
-            self.thumbnails = self.thumbnails.filter { entry in self.items.contains { $0.url == entry.key } }
-            for item in self.items where self.thumbnails[item.url] == nil {
-                let box = await ShotFiles.thumbnail(of: item)
-                guard !Task.isCancelled else { return }
-                if let image = box.image { self.thumbnails[item.url] = NSImage(cgImage: image, size: .zero) }
+            guard case .found(let found) = listing else {
+                self.onUnreadable?()
+                return
             }
+            self.items = found
+            self.hasLoaded = true
+            self.thumbnails.show(found, for: .menu)
         }
     }
 
     #if DEBUG
     /// 見た目の確認用
-    func preview(items: [ScreenshotItem], thumbnails: [URL: NSImage], now: Date) {
-        (self.items, self.thumbnails, self.now, hasLoaded) = (items, thumbnails, now, true)
-    }
+    func preview(items: [ScreenshotItem], now: Date) { (self.items, self.now, hasLoaded) = (items, now, true) }
     #endif
 }
 
 struct RecentMenuActions {
     var copy: (ScreenshotItem) -> Void = { _ in }
     var place: () -> Void = {}
+    var toggleTray: () -> Void = {}
     var chooseFolder: () -> Void = {}
     var openFolder: () -> Void = {}
     var openSettings: () -> Void = {}
@@ -70,6 +72,7 @@ struct RecentMenuActions {
 struct RecentMenuView: View {
     let recent: RecentShots
     let access: FolderAccess
+    let tray: ShelfStore
     @Bindable var preferences: Preferences
     let actions: RecentMenuActions
 
@@ -94,6 +97,9 @@ struct RecentMenuView: View {
             .tint(Style.accent)
             Divider()
             VStack(spacing: 0) {
+                if tray.loss == nil, !tray.items.isEmpty {
+                    MenuRow(title: tray.isPutAway ? tr("トレイを出す") : tr("トレイをしまう"), action: actions.toggleTray)
+                }
                 if access.folder != nil {
                     MenuRow(title: tr("フォルダを開く"), action: actions.openFolder)
                 }
@@ -111,9 +117,8 @@ struct RecentMenuView: View {
     @ViewBuilder private var content: some View {
         if access.folder == nil {
             VStack(alignment: .leading, spacing: 10) {
-                Text(access.isLost
-                    ? tr("フォルダを動かしたか、名前を変えたようです。もう一度選んでください。")
-                    : tr("スクショの保存先を選ぶと、ここに並びます。"))
+                if let loss = access.loss { Text(loss.title).fontWeight(.medium) }
+                Text(access.loss?.detail ?? tr("スクショの保存先を選ぶと、ここに並びます。"))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle())
@@ -134,7 +139,7 @@ struct RecentMenuView: View {
                         actions.copy(item)
                     } label: {
                         VStack(spacing: 4) {
-                            ShotThumbnail(image: recent.thumbnails[item.url], isVideo: item.isVideo, size: Self.cell, radius: 7)
+                            ShotThumbnail(image: recent.thumbnails.images[item.url], isVideo: item.isVideo, size: Self.cell, radius: 7)
                             Text(ScreenshotLabel.text(for: item, now: recent.now))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
@@ -145,7 +150,7 @@ struct RecentMenuView: View {
                     .buttonStyle(.plain)
                     .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
                     .help(item.url.lastPathComponent)
-                    .accessibilityHint(tr("クリックでコピー、ドラッグで添付"))
+                    .accessibilityLabel(ScreenshotLabel.spoken(for: item, now: recent.now))
                 }
             }
             Button(action: actions.place) {

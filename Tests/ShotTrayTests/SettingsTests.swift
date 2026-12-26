@@ -37,12 +37,25 @@ import Testing
         }
     }
 
-    private func makeAccess(_ defaults: UserDefaults, isStale: Bool = false, isReadable: @escaping (URL) -> Bool = { _ in true }) -> FolderAccess {
+    @Test func remembersTheTray() throws {
+        try withDefaults { defaults in
+            let first = Preferences(defaults: defaults)
+            #expect(first.trayMemory == nil)
+            var changes = 0
+            first.onChange = { changes += 1 }
+            first.trayMemory = TrayMemory(names: ["Screenshot 1.png"], isPutAway: true)
+            #expect(changes == 0)
+            #expect(Preferences(defaults: defaults).trayMemory == TrayMemory(names: ["Screenshot 1.png"], isPutAway: true))
+        }
+    }
+
+    private func makeAccess(_ defaults: UserDefaults, isStale: Bool = false, isReadable: @escaping (URL) -> Bool = { _ in true }, volume: @escaping () -> String? = { nil }) -> FolderAccess {
         FolderAccess(
             defaults: defaults,
             makeBookmark: { Data($0.path(percentEncoded: false).utf8) },
             resolveBookmark: { (URL(filePath: String(decoding: $0, as: UTF8.self), directoryHint: .isDirectory), isStale) },
-            isReadable: isReadable
+            isReadable: isReadable,
+            disconnectedVolume: { _ in volume() }
         )
     }
 
@@ -80,11 +93,56 @@ import Testing
         }
     }
 
+    /// ディスクが外れているだけなら、その名前を出す。ゴミ箱に入れたフォルダは、開けても使わない
+    @Test func tellsWhyTheFolderIsGone() throws {
+        try withDefaults { defaults in
+            var volume: String? = "外付け"
+            let access = makeAccess(defaults, isReadable: { _ in volume == nil }, volume: { volume })
+            access.adopt(URL(filePath: "/Volumes/外付け/shots", directoryHint: .isDirectory))
+            access.restore()
+            #expect(access.loss == .disconnected("外付け"))
+            volume = nil
+            access.restore()
+            #expect(access.loss == nil && access.folder != nil)
+            // 読めるはずなのに読めなかったら、開けないとみなす
+            access.recheck()
+            #expect(access.loss == .moved)
+            access.adopt(URL(filePath: "/Users/someone/.Trash/shots", directoryHint: .isDirectory))
+            access.restore()
+            #expect(access.loss == .moved && access.folder == nil)
+        }
+    }
+
+    @Test func readsTheVolumeFromARealBookmark() throws {
+        let folder = try temporaryFolder()
+        let bookmark = try folder.bookmarkData()
+        try FileManager.default.removeItem(at: folder)
+        // 内蔵ディスクのフォルダを消しただけなら、ディスクのせいにしない
+        #expect(FolderAccess.disconnectedVolume(bookmark) == nil)
+    }
+
+    /// 写真の形式は元のデータのまま渡し、TIFF は求められたときに作る。コピーした後にファイルを消しても貼り付けられる
+    @Test(arguments: ["heic", "jpg"]) func copiesPhotosAsTheyAre(_ ext: String) throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "Screenshot \(UUID().uuidString).\(ext)")
+        let type = ext == "heic" ? "public.heic" : "public.jpeg"
+        let source = try #require(CGImageSourceCreateWithData(pngData(width: 64, height: 32) as CFData, nil))
+        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, type as CFString, 1, nil))
+        CGImageDestinationAddImageFromSource(destination, source, 0, nil)
+        try #require(CGImageDestinationFinalize(destination))
+        let original = try Data(contentsOf: url)
+        let pasteboard = NSPasteboard(name: .init("ShotTrayTests-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        #expect(ShotFiles.write(ScreenshotItem(url: url, date: .now), to: pasteboard))
+        try FileManager.default.removeItem(at: url)
+        #expect(pasteboard.data(forType: .init(type)) == original)
+        let tiff = try #require(pasteboard.data(forType: .tiff))
+        #expect(NSBitmapImageRep(data: tiff)?.pixelsWide == 64)
+    }
+
     @Test func copiesTheImageAndTheFileTogether() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "Screenshot \(UUID().uuidString).png")
         defer { try? FileManager.default.removeItem(at: url) }
-        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
-        let png = try #require(rep.representation(using: .png, properties: [:]))
+        let png = try pngData()
         try png.write(to: url)
         let pasteboard = NSPasteboard(name: .init("ShotTrayTests-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }

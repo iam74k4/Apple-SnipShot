@@ -27,6 +27,7 @@ final class LaunchAtLogin {
             }
             hasFailed = false
         } catch {
+            Log.app.error("ログイン項目を変えられない \(Log.code(error), privacy: .public)")
             hasFailed = true
         }
         refresh()

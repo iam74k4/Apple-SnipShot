@@ -1,16 +1,29 @@
 import Darwin
 import Foundation
 
-/// 見つけたスクリーンショット（か画面の収録）1つ
+/// 見つけたスクリーンショット（か画面収録）1つ
 struct ScreenshotItem: Equatable, Sendable, Identifiable {
     var url: URL
-    /// 撮った時刻（ファイルを作った時刻。読めなければ変更した時刻）
+    /// 画面に見せる時刻と並び順。スクリーンショットは作った時刻、収録は撮り終えた時刻
     var date: Date
+    /// ファイルを作った時刻。名前を変えても、上書き保存しても変わらない
+    var created: Date
+    /// ファイルの番号（同じディスクの中で1つずつ違う）。名前を変えても変わらない
+    var number: UInt64?
+
+    init(url: URL, date: Date, created: Date? = nil, number: UInt64? = nil) {
+        (self.url, self.date, self.created, self.number) = (url, date, created ?? date, number)
+    }
 
     var id: URL { url }
 
-    /// 画面の収録（動画）
-    var isVideo: Bool { ScreenshotFolder.videoExtensions.contains(url.pathExtension.lowercased()) }
+    /// 画面収録（動画）
+    var isVideo: Bool { ScreenshotFolder.isVideo(url) }
+
+    /// 名前だけが変わった、同じファイル
+    func isRenamed(from old: ScreenshotItem) -> Bool {
+        url != old.url && number != nil && number == old.number && created == old.created
+    }
 }
 
 /// 探した結果
@@ -23,8 +36,8 @@ enum ScreenshotListing: Equatable, Sendable {
 
 /// 選んだフォルダから、スクリーンショットを探す。ファイルの一覧と印を読むだけで、中身は読まない
 enum ScreenshotFolder {
-    /// macOS が撮ったスクリーンショットと収録に付ける印（拡張属性。Spotlight の kMDItemIsScreenCapture）
-    static let screenCaptureAttribute = "com.apple.metadata:kMDItemIsScreenCapture"
+    /// macOS が撮ったものに付ける印（拡張属性）。スクリーンショット・画面収録・両方に共通のもの。どれか1つがあればよい
+    static let marks = ["kMDItemIsScreenCapture", "kMDItemIsScreenRecording", "kMDItemScreenCaptureType"].map { "com.apple.metadata:" + $0 }
     static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "heic", "tif", "tiff", "gif", "bmp"]
     static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
     /// 印が無いファイルを見分ける、ファイル名の頭（macOS の言語で変わる）。
@@ -40,58 +53,90 @@ enum ScreenshotFolder {
         fileManager: FileManager = .default,
         isScreenCapture: (URL) -> Bool = hasScreenCaptureMark
     ) -> ScreenshotListing {
-        let keys: [URLResourceKey] = [.isRegularFileKey, .creationDateKey, .contentModificationDateKey]
-        guard let contents = try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else {
+        guard let contents = try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]) else {
             return .unreadable
         }
-        var items: [ScreenshotItem] = []
-        for url in contents {
-            let ext = url.pathExtension.lowercased()
-            guard imageExtensions.contains(ext) || (includesVideos && videoExtensions.contains(ext)) else { continue }
-            let values = try? url.resourceValues(forKeys: Set(keys))
-            guard values?.isRegularFile ?? false else { continue }
+        var items = contents.compactMap { url -> ScreenshotItem? in
+            guard isPicture(url) || (includesVideos && isVideo(url)) else { return nil }
+            // 印はファイルを1つずつ開いて見るので、名前で分かるものは見ない
             let name = url.lastPathComponent
-            guard isScreenCapture(url) || namePrefixes.contains(where: { name.hasPrefix($0) }) else { continue }
-            items.append(ScreenshotItem(url: url, date: values?.creationDate ?? values?.contentModificationDate ?? .distantPast))
+            guard namePrefixes.contains(where: { name.hasPrefix($0) }) || isScreenCapture(url) else { return nil }
+            return item(at: url)
         }
         items.sort { $0.date != $1.date ? $0.date > $1.date : $0.url.lastPathComponent > $1.url.lastPathComponent }
         return .found(Array(items.prefix(max(limit, 0))))
     }
 
-    /// macOS のスクリーンショットの印があるか（拡張属性を見るだけ）
+    private static let keys: Set<URLResourceKey> = [.isRegularFileKey, .creationDateKey, .contentModificationDateKey, .fileIdentifierKey]
+
+    /// 1つのファイルの、時刻と番号。ファイルが無ければ nil
+    static func item(at url: URL) -> ScreenshotItem? {
+        var url = url
+        url.removeAllCachedResourceValues()
+        guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile ?? false else { return nil }
+        let created = values.creationDate ?? values.contentModificationDate ?? .distantPast
+        // 収録のファイルは撮り始めに作られる。長く撮ったものが「10分前」と出ないように、書き終えた時刻を使う
+        let date = isVideo(url) ? max(created, values.contentModificationDate ?? created) : created
+        return ScreenshotItem(url: url, date: date, created: created, number: values.fileIdentifier)
+    }
+
+    static func isPicture(_ url: URL) -> Bool { imageExtensions.contains(url.pathExtension.lowercased()) }
+    static func isVideo(_ url: URL) -> Bool { videoExtensions.contains(url.pathExtension.lowercased()) }
+
+    /// macOS が撮ったものの印があるか（拡張属性を見るだけ）
     static func hasScreenCaptureMark(_ url: URL) -> Bool {
         url.withUnsafeFileSystemRepresentation { path in
             guard let path else { return false }
-            return getxattr(path, screenCaptureAttribute, nil, 0, 0, XATTR_NOFOLLOW) >= 0
+            return marks.contains { getxattr(path, $0, nil, 0, 0, XATTR_NOFOLLOW) >= 0 }
         }
     }
 }
 
 /// 新しく撮ったものを見分ける。見張り始めたときにフォルダにあったものと、
-/// 見張り始めるより前に作られたもの（名前を変えた古いスクリーンショットなど）は、新しいとみなさない
+/// 見張り始めるより前に作られたもの（名前を変えた古いスクリーンショットなど）は、新しいとみなさない。
+/// 一度見たものは、名前を変えても上書き保存しても、もう新しいとはみなさない（トレイから外したものが戻らないように）
 struct ScreenshotArrivals: Sendable {
     /// 見張り始めた時刻
-    let since: Date
-    /// もう見たもの
-    private(set) var known: Set<URL>
+    private(set) var since: Date
+    /// もう見たもの。作った時刻と、場所か番号のどちらかが同じなら、同じものとみなす。
+    /// 同じ名前で撮り直したものは、作った時刻が違うので新しい。一覧から消えたものも覚えておく（一覧には新しい分しか載らない）
+    private var seen: Set<Trace> = []
     /// 作った時刻のずれ（ファイルの時刻は丸められることがある）
     static let tolerance: TimeInterval = 2
 
+    private enum Trace: Hashable {
+        case place(URL, Date)
+        case number(UInt64, Date)
+    }
+
     init(existing: [ScreenshotItem], since: Date) {
         self.since = since
-        known = Set(existing.map(\.url))
+        for item in existing { remember(item) }
+    }
+
+    func hasSeen(_ item: ScreenshotItem) -> Bool {
+        seen.contains(.place(item.url, item.created)) || item.number.map { seen.contains(.number($0, item.created)) } ?? false
+    }
+
+    mutating func remember(_ item: ScreenshotItem) {
+        seen.insert(.place(item.url, item.created))
+        if let number = item.number { seen.insert(.number(number, item.created)) }
     }
 
     /// 今の一覧から新しく増えたものを古い順に返し、見たものとして覚える
     mutating func take(from items: [ScreenshotItem]) -> [ScreenshotItem] {
         var arrived: [ScreenshotItem] = []
-        for item in items where !known.contains(item.url) {
-            known.insert(item.url)
-            guard item.date >= since.addingTimeInterval(-Self.tolerance) else { continue }
+        for item in items {
+            let isNew = !hasSeen(item)
+            remember(item)
+            guard isNew, item.date >= since.addingTimeInterval(-Self.tolerance) else { continue }
             arrived.append(item)
         }
         return arrived.sorted { $0.date != $1.date ? $0.date < $1.date : $0.url.lastPathComponent < $1.url.lastPathComponent }
     }
+
+    /// Mac の時計が戻された。戻した後に撮ったものも、新しいとみなせるようにする
+    mutating func clockChanged(to now: Date) { since = min(since, now) }
 }
 
 /// 「たった今」「3分前」「12分前 · 収録」
@@ -100,13 +145,24 @@ enum ScreenshotLabel {
         item.isVideo ? tr("%@ · 収録", age(of: item.date, now: now)) : age(of: item.date, now: now)
     }
 
+    /// 読み上げ（「3分前のスクリーンショットをコピー」）
+    static func spoken(for item: ScreenshotItem, now: Date) -> String {
+        let age = age(of: item.date, now: now)
+        return item.isVideo ? tr("%@の画面収録をコピー", age) : tr("%@のスクリーンショットをコピー", age)
+    }
+
     static func age(of date: Date, now: Date, locale: Locale = translationLocale) -> String {
-        guard now.timeIntervalSince(date) >= 60 else { return tr("たった今") }
-        let formatter = RelativeDateTimeFormatter()
+        let seconds = now.timeIntervalSince(date)
+        guard seconds >= 60 else { return tr("たった今") }
         // 画面の文言と同じ言語にそろえる（日本語でも英語でもない Mac では、文言が英語になる）
+        guard seconds < 7 * 24 * 60 * 60 else {
+            return date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale))
+        }
+        let formatter = RelativeDateTimeFormatter()
         formatter.locale = locale
         formatter.unitsStyle = .short
         formatter.dateTimeStyle = .named
+        formatter.formattingContext = .beginningOfSentence
         return formatter.localizedString(for: date, relativeTo: now)
     }
 }

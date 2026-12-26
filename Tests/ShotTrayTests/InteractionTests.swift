@@ -13,8 +13,7 @@ import Testing
     private func makeShelf() -> (ShelfController, Log) {
         _ = NSApplication.shared
         let log = Log(), shelf = ShelfController()
-        let frame = CGRect(x: -30_000, y: 0, width: 1440, height: 900)
-        shelf.screens = { [ScreenGeometry(frame: frame, visibleFrame: frame)] }
+        shelf.screens = { [hiddenScreen] }
         shelf.loadsThumbnails = false
         shelf.fileExists = { _ in true }
         shelf.isVoiceOverOn = { false }
@@ -97,7 +96,17 @@ import Testing
         // 既定の保存先なら、まだ1枚も無くても疑わない
         access.adopt(try #require(FolderAccess.desktop))
         #expect(access.isDesktop)
-        recent.preview(items: [], thumbnails: [:], now: .now)
+        recent.preview(items: [], now: .now)
         #expect(!recent.looksWrong(access))
+    }
+
+    /// 読めなくなったフォルダを、「スクショはありません」と取り違えない
+    @Test func asksToReopenAFolderItCannotRead() async throws {
+        let recent = RecentShots()
+        var asked = 0
+        recent.onUnreadable = { asked += 1 }
+        recent.load(from: URL(filePath: "/no/such/folder"), includesVideos: true)
+        try await eventually { asked == 1 }
+        #expect(!recent.hasLoaded)
     }
 }

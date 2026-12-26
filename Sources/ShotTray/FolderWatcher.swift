@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// フォルダの中身が変わったら知らせる（kqueue。ファイルの中身は読まない）。続けて変わったら、落ち着いてから1回だけ知らせる
+/// フォルダの中身が変わったら知らせる（kqueue。ファイルの中身は読まない）。続けて変わったら、少しためて1回だけ知らせる
 @MainActor
 final class FolderWatcher {
     /// 中身が変わった
@@ -10,6 +10,7 @@ final class FolderWatcher {
     var onFolderGone: (() -> Void)?
     private var source: (any DispatchSourceFileSystemObject)?
     private var pending: DispatchWorkItem?
+    /// ためる長さ。ほかのファイルが増え続けていても、これより遅れない
     static let settleDelay: TimeInterval = 0.3
 
     /// 見張り始める。開けなければ false
@@ -45,9 +46,12 @@ final class FolderWatcher {
     }
 
     private func scheduleChange() {
-        pending?.cancel()
+        guard pending == nil else { return }
         let work = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated { self?.onChange?() }
+            MainActor.assumeIsolated {
+                self?.pending = nil
+                self?.onChange?()
+            }
         }
         pending = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.settleDelay, execute: work)

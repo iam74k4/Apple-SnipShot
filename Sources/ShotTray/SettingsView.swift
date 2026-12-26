@@ -11,8 +11,8 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section(tr("トレイ")) {
-                Toggle(tr("撮ったスクショをトレイに残す"), isOn: $preferences.keepsShots)
-                Toggle(tr("画面の収録も残す"), isOn: $preferences.includesVideos)
+                Toggle(tr("撮ったスクショをトレイに残す"), isOn: $preferences.keepsShots).tint(Style.accent)
+                Toggle(tr("画面収録も残す"), isOn: $preferences.includesVideos).tint(Style.accent)
                 Picker(tr("置き場所"), selection: $preferences.corner) {
                     Text(tr("左下")).tag(ShelfCorner.left)
                     Text(tr("右下")).tag(ShelfCorner.right)
@@ -30,7 +30,8 @@ struct SettingsView: View {
                 LabeledContent {
                     Button(access.folder == nil ? tr("フォルダを選ぶ…") : tr("変更…"), action: onChooseFolder)
                 } label: {
-                    Text(access.folderName ?? (access.isLost ? tr("保存先のフォルダを開けません") : tr("まだ選んでいません")))
+                    Text(access.folderName ?? access.loss?.title ?? tr("まだ選んでいません"))
+                    if let loss = access.loss { Text(loss.detail) }
                     if recent.looksWrong(access) { Text(RecentShots.wrongFolderNote) }
                 }
                 LabeledContent {
@@ -39,6 +40,9 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 12) {
                                 Text(ThumbnailHint.text).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                                 ThumbnailHint()
+                                Text(tr("戻すときは、同じ項目にもう一度チェックを入れます。切らなくても、トレイは使えます。"))
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             .font(.system(size: 13))
                             .frame(width: 262)
@@ -54,15 +58,20 @@ struct SettingsView: View {
                     Text(tr("ログイン時に開く"))
                     if launchAtLogin.hasFailed { Text(tr("変えられませんでした。システム設定のログイン項目を確かめてください。")) }
                 }
+                .tint(Style.accent)
                 if launchAtLogin.needsApproval {
                     LabeledContent(tr("システム設定で許可してください")) {
                         Button(tr("ログイン項目を開く")) { launchAtLogin.openSystemSettings() }
                     }
                 }
             }
+            Section(tr("情報")) {
+                LabeledContent(tr("バージョン"), value: AppInfo.version)
+                if let url = AppInfo.link(AppInfo.supportURL) { Link(tr("使い方と問い合わせ"), destination: url) }
+                if let url = AppInfo.link(AppInfo.privacyURL) { Link(tr("プライバシーポリシー"), destination: url) }
+            }
         }
         .formStyle(.grouped)
-        .tint(Style.accent)
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
     }

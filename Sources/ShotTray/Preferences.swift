@@ -36,6 +36,12 @@ final class Preferences {
         hasFinishedWelcome = defaults.bool(forKey: "hasFinishedWelcome")
     }
 
+    /// トレイに積んであったもの。次に開いたときに戻す（設定ではないので、変わっても onChange は呼ばない）
+    var trayMemory: TrayMemory? {
+        get { defaults.data(forKey: "tray").flatMap { try? JSONDecoder().decode(TrayMemory.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "tray") }
+    }
+
     private func save<Value: Equatable>(_ value: Value, _ key: String, _ oldValue: Value) {
         guard value != oldValue else { return }
         defaults.set(value, forKey: key)

@@ -15,15 +15,20 @@ enum Main {
 
 /// 部品をつなぐ: 設定とフォルダが変わったらトレイに伝え、トレイの知らせを受けて画面を出す
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     private lazy var preferences = Preferences()
     private lazy var access = FolderAccess()
-    private let shelf = ShelfController()
-    private let recent = RecentShots()
+    private let thumbnails: ShotThumbnails
+    private let shelf: ShelfController
+    private let recent: RecentShots
     private let toast = Toast()
     private let launchAtLogin = LaunchAtLogin()
+    private let progress = WelcomeProgress()
+    private let focus = FocusReturn()
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
+    /// メニューを閉じたら、前のアプリに戻す（設定や Finder へ進むときは戻さない）
+    private var returnsFocus = true
     private var welcomeWindow: NSWindow?
     private var settingsWindow: NSWindow?
     /// フォルダを開けない間、また開けるようになったかを確かめる（外付けのディスクをつなぎ直したときなど）
@@ -37,10 +42,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             UserDefaults.standard.removePersistentDomain(forName: domain)
         }
         #endif
+        thumbnails = ShotThumbnails()
+        shelf = ShelfController(thumbnails: thumbnails)
+        recent = RecentShots(thumbnails: thumbnails)
         super.init()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Log.app.notice("起動 \(AppInfo.version, privacy: .public)")
         NSApp.mainMenu = makeMainMenu()
         makeStatusItem()
         connect()
@@ -48,6 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         applyPreferences()
         if !preferences.hasFinishedWelcome || !access.hasChosen { showWelcome() }
     }
+
+    /// システム設定でログイン項目を許可して戻ってきたときに、案内を消す
+    func applicationDidBecomeActive(_ notification: Notification) { launchAtLogin.refresh() }
 
     /// 起動しているときに、もう一度アプリを開いた（メニューバーのアイコンが隠れていても、設定に届くように）
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -59,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// 動作の確認用: `open -a ShotTray.app <フォルダ>` で、選ぶ画面を通さずにフォルダを渡す
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let url = urls.first(where: \.hasDirectoryPath) else { return }
-        access.adopt(url)
+        if !access.adopt(url) { access.onAdoptFailed?() }
     }
     #endif
 
@@ -67,18 +79,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func connect() {
         preferences.onChange = { [weak self] in self?.applyPreferences() }
+        shelf.memory = preferences.trayMemory
+        shelf.remember = { [weak self] in self?.preferences.trayMemory = $0 }
         shelf.connect(to: access) { [weak self] in self?.options ?? .init(isEnabled: false) }
+        // トレイへの知らせ（connect が付けたもの）を残したまま、メニューと再試行にも伝える
         let applyToShelf = access.onChange
         access.onChange = { [weak self] in
             applyToShelf?()
             self?.folderChanged()
         }
-        shelf.onArrived = { [weak self] in
-            guard let self, self.popover.isShown || self.recent.items.isEmpty else { return }
-            self.loadRecent()
+        access.onAdoptFailed = { [weak self] in self?.toast.show(tr("このフォルダを使えませんでした。もう一度選んでください。")) }
+        recent.onUnreadable = { [weak self] in self?.access.recheck() }
+        focus.isBusy = { [weak self] in
+            guard let self else { return false }
+            return self.popover.isShown || [self.settingsWindow, self.welcomeWindow].contains { $0?.isVisible == true }
         }
-        shelf.onCopied = { [weak self] in self?.toast.show($0.isVideo ? tr("画面の収録をコピーしました") : tr("スクリーンショットをコピーしました")) }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.restoreIfLost() }
+        }
+        shelf.onArrived = { [weak self] in
+            guard let self else { return }
+            self.progress.hasArrived = true
+            if self.popover.isShown || self.recent.items.isEmpty { self.loadRecent() }
+        }
+        shelf.onCopied = { [weak self] in self?.toast.show($0.isVideo ? tr("画面収録をコピーしました") : tr("スクリーンショットをコピーしました")) }
         shelf.onCopyFailed = { [weak self] _ in self?.toast.show(tr("ファイルを読めませんでした")) }
+        shelf.onTrashed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れました")) }
         shelf.onTrashFailed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れられませんでした")) }
         shelf.onChooseFolder = { [weak self] in self?.chooseFolder() }
         shelf.onTurnOff = { [weak self] in self?.preferences.keepsShots = false }
@@ -89,25 +115,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func applyPreferences() {
-        shelf.apply(options, folder: access.folder, isLost: access.isLost)
+        shelf.apply(options, folder: access.folder, loss: access.loss)
         if popover.isShown { loadRecent() }
+        updateRetrying()
     }
 
     private func folderChanged() {
         loadRecent()
-        retryTimer?.invalidate()
-        retryTimer = nil
-        guard access.isLost else { return }
+        updateRetrying()
+    }
+
+    /// フォルダを開けない間だけ、時々確かめる。トレイに残さない設定なら、メニューを開いたときに確かめれば足りる
+    private func updateRetrying() {
+        guard access.isLost, preferences.keepsShots else {
+            retryTimer?.invalidate()
+            retryTimer = nil
+            return
+        }
+        guard retryTimer == nil else { return }
         let timer = Timer(timeInterval: Self.retryInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.access.restore() }
+            MainActor.assumeIsolated { self?.restoreIfLost() }
         }
         RunLoop.main.add(timer, forMode: .common)
         retryTimer = timer
     }
 
+    private func restoreIfLost() {
+        if access.isLost { access.restore() }
+    }
+
     /// 選んであるフォルダが保存先ではなさそうなら、デスクトップから選び直してもらう
     private func chooseFolder() {
         access.choose(startingAt: recent.looksWrong(access) ? FolderAccess.desktop : nil)
+        focus.giveBack()
     }
 
     // MARK: - メニューバー
@@ -120,8 +160,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         item.button?.action = #selector(togglePopover)
         statusItem = item
         popover.behavior = .transient
+        popover.delegate = self
         popover.contentViewController = NSHostingController(rootView: RecentMenuView(
-            recent: recent, access: access, preferences: preferences,
+            recent: recent, access: access, tray: shelf.store, preferences: preferences,
             actions: RecentMenuActions(
                 copy: { [weak self] in self?.closePopover(); self?.shelf.copy($0) },
                 place: { [weak self] in
@@ -129,12 +170,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                     self.closePopover()
                     self.shelf.place(self.recent.items)
                 },
+                toggleTray: { [weak self] in
+                    guard let shelf = self?.shelf else { return }
+                    self?.closePopover()
+                    shelf.store.isPutAway ? shelf.bringBack() : shelf.putAway()
+                },
                 chooseFolder: { [weak self] in self?.closePopover(); self?.chooseFolder() },
                 openFolder: { [weak self] in
-                    self?.closePopover()
+                    self?.closePopover(returnsFocus: false)
                     if let folder = self?.access.folder { NSWorkspace.shared.open(folder) }
                 },
-                openSettings: { [weak self] in self?.closePopover(); self?.showSettings() },
+                openSettings: { [weak self] in self?.closePopover(returnsFocus: false); self?.showSettings() },
                 quit: { NSApp.terminate(nil) }
             )
         ))
@@ -145,13 +191,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             closePopover()
             return
         }
+        restoreIfLost()
         loadRecent()
+        returnsFocus = true
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
 
-    private func closePopover() { popover.performClose(nil) }
+    private func closePopover(returnsFocus: Bool = true) {
+        self.returnsFocus = returnsFocus
+        popover.performClose(nil)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        if returnsFocus { focus.giveBack() }
+    }
+
+    func windowWillClose(_ notification: Notification) { focus.giveBack() }
 
     private func loadRecent() { recent.load(from: access.folder, includesVideos: preferences.includesVideos) }
 
@@ -171,6 +228,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let window = welcomeWindow ?? makeWindow(title: tr("ShotTray へようこそ"), content: WelcomeView(
             access: access,
             recent: recent,
+            progress: progress,
+            launchAtLogin: launchAtLogin,
             onChooseFolder: { [weak self] in self?.chooseFolder() },
             onStart: { [weak self] in
                 self?.preferences.hasFinishedWelcome = true
@@ -186,6 +245,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         window.title = title
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
+        window.delegate = self
         window.center()
         return window
     }
@@ -195,18 +255,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
-    /// Dock に出ないアプリでも、ウインドウを開いているときに ⌘, ⌘W ⌘Q が効くようにする
+    /// Dock に出ないアプリでも、ウインドウを開いているときに ⌘, ⌘W ⌘M ⌘Q が、フォルダを選ぶ画面で ⌘C ⌘V が効くようにする
     private func makeMainMenu() -> NSMenu {
-        let appMenu = NSMenu()
-        let settings = appMenu.addItem(withTitle: tr("設定…"), action: #selector(showSettings), keyEquivalent: ",")
-        settings.target = self
-        appMenu.addItem(withTitle: tr("ウインドウを閉じる"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: tr("ShotTray を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let root = NSMenuItem()
-        root.submenu = appMenu
+        let app = NSMenu()
+        app.addItem(withTitle: tr("設定…"), action: #selector(showSettings), keyEquivalent: ",").target = self
+        app.addItem(.separator())
+        app.addItem(withTitle: tr("ShotTray を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let edit = NSMenu(title: tr("編集"))
+        edit.addItem(withTitle: tr("カット"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: tr("コピー"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: tr("ペースト"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: tr("すべてを選択"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let window = NSMenu(title: tr("ウインドウ"))
+        window.addItem(withTitle: tr("しまう"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        window.addItem(withTitle: tr("ウインドウを閉じる"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let menu = NSMenu()
-        menu.addItem(root)
+        for submenu in [app, edit, window] {
+            let item = NSMenuItem()
+            item.submenu = submenu
+            menu.addItem(item)
+        }
         return menu
     }
 }

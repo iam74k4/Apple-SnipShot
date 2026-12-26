@@ -8,22 +8,35 @@ import SwiftUI
 final class ShelfStore {
     /// 新しい順
     var items: [ScreenshotItem] = []
-    var thumbnails: [URL: NSImage] = [:]
     /// ポインタを乗せて広げている（乗せていないときは束）
     var isExpanded = false
     /// いつも広げておく（VoiceOver を使っているとき。束の後ろのものにも届くように）
     var staysExpanded = false
-    /// 並べる枚数（画面の高さに収まる数）
-    var visibleCount = 5
+    /// 広げたときの、絵の大きさと枚数（画面の高さに合わせる）
+    var fit = ShelfFit()
     var corner = ShelfCorner.right
-    /// フォルダを読めない
-    var hasProblem = false
+    /// 中身を持ったまま隠している
+    var isPutAway = false
+    /// フォルダを読めないわけ
+    var loss: FolderAccess.Loss?
+    /// 読めない知らせを、✕ で閉じた
+    var isLossDismissed = false
     /// 「3分前」の基準の時刻
     var now = Date()
     /// トレイの上のポインタの位置（左上が原点。外にあれば nil）
     var pointer: CGPoint?
 
     var showsList: Bool { isExpanded || staysExpanded }
+    var showsProblem: Bool { loss != nil && !isLossDismissed }
+    /// 積んだものを見せる（フォルダを読めない間は、押しても使えないので見せない）
+    var showsTray: Bool { loss == nil && !isPutAway && !items.isEmpty }
+}
+
+/// 次に開いたときに、トレイを元に戻すために覚えておくもの
+struct TrayMemory: Equatable, Codable {
+    /// 積んであるファイルの名前（新しい順）
+    var names: [String] = []
+    var isPutAway = false
 }
 
 /// 撮ったものを画面の隅に積むトレイ。フォルダを見張り、新しく撮ったものだけを上に積む
@@ -41,10 +54,13 @@ final class ShelfController {
     }
 
     let store = ShelfStore()
+    let thumbnails: ShotThumbnails
     private(set) var panel: ShelfPanel?
     private let watcher = FolderWatcher()
     private var arrivals: ScreenshotArrivals?
     private(set) var folder: URL?
+    /// 最後に開けていたフォルダ（積んだものがある場所）
+    private var trayFolder: URL?
     private(set) var options = Options(isEnabled: false)
     /// 見張り直すたびに増やす（前に頼んだ探し物の結果を、新しい見張りに混ぜない）
     private var generation = 0
@@ -53,18 +69,17 @@ final class ShelfController {
     private var isScanning = false
     /// 探している間に、また変わった（探し終えたらもう1回探す）
     private var rescanPending = false
-    private var thumbnailTasks: [URL: Task<Void, Never>] = [:]
     /// 「何分前」を新しくする
     private var refreshTimer: Timer?
-    private var screenObserver: (any NSObjectProtocol)?
-    /// 出している画面（出している間は動かさない）
+    private var observers: [any NSObjectProtocol] = []
+    /// 出している画面
     private var screen: ScreenGeometry?
     private var hoverTimer: Timer?
     private var shrinkWork: DispatchWorkItem?
 
     static let refreshInterval: TimeInterval = 15
     /// 束に戻す動きの長さ（見せ終えてからパネルを小さくする）
-    static let collapseAnimation: TimeInterval = 0.22
+    nonisolated static let collapseAnimation: TimeInterval = 0.22
     /// 一度に読む数（新しい順）
     nonisolated static let scanLimit = 30
 
@@ -77,6 +92,8 @@ final class ShelfController {
     var watchesFolder = true
     var fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
     var writeToPasteboard: (ScreenshotItem) -> Bool = { ShotFiles.write($0, to: .general) }
+    var itemAt: (URL) -> ScreenshotItem? = { ScreenshotFolder.item(at: $0) }
+    var openFile: (URL) -> Void = { NSWorkspace.shared.open($0) }
     var revealInFinder: (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
     var moveToTrash: (URL) async throws -> Void = { _ = try await NSWorkspace.shared.recycle([$0]) }
     var loadsThumbnails = true
@@ -87,11 +104,18 @@ final class ShelfController {
     /// ボタンを押している（ドラッグしている間は束に戻さない）
     var isMouseDown: () -> Bool = { NSEvent.pressedMouseButtons != 0 }
     var isVoiceOverOn: () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled }
+    var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// 前に開いていたときのトレイ。起動して最初にフォルダを開けたときに、1回だけ戻す
+    var memory: TrayMemory?
+    /// トレイが変わった（次に開いたときのために覚えておく）
+    var remember: (TrayMemory) -> Void = { _ in }
+    private var remembered: TrayMemory?
 
     /// 新しく撮ったものを積んだ
     var onArrived: (() -> Void)?
     var onCopied: ((ScreenshotItem) -> Void)?
     var onCopyFailed: ((ScreenshotItem) -> Void)?
+    var onTrashed: ((ScreenshotItem) -> Void)?
     var onTrashFailed: ((ScreenshotItem) -> Void)?
     /// フォルダを読めなくなった
     var onFolderLost: (() -> Void)?
@@ -105,40 +129,86 @@ final class ShelfController {
     var isVisible: Bool { panel?.isVisible == true }
     var panelFrame: CGRect? { panel?.frame }
 
-    /// 設定とフォルダに合わせる。folder が nil で isLost なら、選び直してもらう知らせを出す
-    func apply(_ options: Options, folder: URL?, isLost: Bool) {
+    init(thumbnails: ShotThumbnails? = nil) {
+        self.thumbnails = thumbnails ?? ShotThumbnails()
+        observe(NSApplication.didChangeScreenParametersNotification) { shelf in
+            shelf.screen = nil
+            shelf.layOut()
+        }
+        observe(.NSSystemClockDidChange) { $0.arrivals?.clockChanged(to: $0.now()) }
+    }
+
+    private func observe(_ name: Notification.Name, _ body: @escaping @MainActor (ShelfController) -> Void) {
+        observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { body(self) } }
+        })
+    }
+
+    /// 設定とフォルダに合わせる。loss があれば、選び直してもらう（かディスクをつないでもらう）知らせを出す
+    func apply(_ options: Options, folder: URL?, loss: FolderAccess.Loss?) {
         let old = self.options
-        Log.shelf.debug("設定を反映 残す=\(options.isEnabled) フォルダ=\(folder != nil) 開けない=\(isLost)")
+        Log.shelf.debug("設定を反映 残す=\(options.isEnabled) フォルダ=\(folder != nil) 開けない=\(loss != nil)")
         let needsRestart = old.isEnabled != options.isEnabled || old.includesVideos != options.includesVideos || self.folder != folder
         self.options = options
         self.folder = folder
         store.corner = options.corner
-        store.hasProblem = options.isEnabled && isLost
-        if old.isEnabled, !options.isEnabled {
-            clearAll()
+        report(options.isEnabled ? loss : nil)
+        if options.isEnabled {
+            if let folder { settle(in: folder) }
+        } else {
+            memory = nil
+            if old.isEnabled { store.items = [] } else if let folder { settle(in: folder) }
         }
         trim()
         if needsRestart {
             stopWatching()
             if options.isEnabled, let folder { startWatching(folder) }
         }
-        layOut()
+        itemsChanged()
+    }
+
+    /// 開けないわけが変わったときだけ、知らせを出す（✕ で閉じたものを、確かめるたびに出し直さない）
+    private func report(_ loss: FolderAccess.Loss?) {
+        guard loss != store.loss else { return }
+        store.loss = loss
+        store.isLossDismissed = false
+        if let loss { VoiceOver.announce(loss.title + " " + loss.detail) }
     }
 
     /// フォルダの許可とつなぐ: フォルダが変わったら合わせ、読めなくなった・動いたら許可のほうに伝える
     func connect(to access: FolderAccess, options: @escaping () -> Options) {
         access.onChange = { [weak self, weak access] in
             guard let access else { return }
-            self?.apply(options(), folder: access.folder, isLost: access.isLost)
+            self?.apply(options(), folder: access.folder, loss: access.loss)
         }
         onFolderLost = { [weak access] in access?.markLost() }
         onFolderMoved = { [weak self, weak access] in
             guard let self, let access else { return }
             // 同じ場所に作り直されたときも見張り直すように、一度外してから開き直す
-            self.apply(options(), folder: nil, isLost: false)
+            self.apply(options(), folder: nil, loss: nil)
             access.restore()
-            self.apply(options(), folder: access.folder, isLost: access.isLost)
+            self.apply(options(), folder: access.folder, loss: access.loss)
         }
+    }
+
+    /// 開けたフォルダに、積んだものを合わせる。
+    /// 起動して最初なら、前に積んでいたものを戻す。フォルダが動いた・名前が変わっただけなら、動いた先のファイルに付け替える。
+    /// 別のフォルダに替わったら、前のフォルダのものは読めなくなるので外す
+    private func settle(in folder: URL) {
+        if let memory {
+            self.memory = nil
+            store.items = memory.names.compactMap { itemAt(folder.appending(path: $0, directoryHint: .notDirectory)) }
+                .filter { options.includesVideos || !$0.isVideo }
+            store.isPutAway = memory.isPutAway
+        } else if let trayFolder, trayFolder != folder {
+            store.items = store.items.compactMap { old in
+                guard let new = itemAt(folder.appending(path: old.url.lastPathComponent, directoryHint: .notDirectory)),
+                      abs(new.created.timeIntervalSince(old.created)) <= ScreenshotArrivals.tolerance else { return nil }
+                thumbnails.rename(old.url, to: new.url)
+                return new
+            }
+        }
+        trayFolder = folder
     }
 
     /// 見張り始めの一覧を読み終えるまで待つ（テスト用）
@@ -164,10 +234,12 @@ final class ShelfController {
             onFolderLost?()
             return
         }
-        arrivals = ScreenshotArrivals(existing: items, since: since)
+        // 一覧を読んでいる間に撮ったものは、「もう見たもの」に入れない（すぐ後の scan で積む）
+        let taken = since...max(since, now())
+        arrivals = ScreenshotArrivals(existing: items.filter { !taken.contains($0.created) }, since: since)
         Log.shelf.debug("見張り始める もうあるスクショ=\(items.count)件")
         pruneMissing()
-        layOut()
+        itemsChanged()
         guard watchesFolder else { return }
         watcher.onChange = { [weak self] in self?.scan() }
         watcher.onFolderGone = { [weak self] in self?.onFolderMoved?() }
@@ -212,48 +284,86 @@ final class ShelfController {
         }
     }
 
-    /// 今の一覧を受け取り、新しく撮ったものを上に積む。無くなったファイルはトレイからも外す
+    /// 今の一覧を受け取り、新しく撮ったものを上に積む。名前が変わったものは付け替え、無くなったものはトレイからも外す
     func receive(_ listing: ScreenshotListing) {
         guard case .found(let items) = listing else {
             onFolderLost?()
             return
         }
         guard var arrivals else { return }
-        let arrived = arrivals.take(from: items)
+        let new = arrivals.take(from: items)
         self.arrivals = arrivals
+        follow(items)
         pruneMissing()
+        // もうトレイにあるもの（メニューから出した・別のアプリが作り直した）は、二重に積まない
+        let arrived = new.filter { item in !store.items.contains { $0.url == item.url } }
         if !arrived.isEmpty {
             store.items.insert(contentsOf: arrived.reversed(), at: 0)
             trim()
-            loadThumbnails()
+            comeToPointer()
             onArrived?()
-            announce(arrived.count == 1 ? tr("スクリーンショットをトレイに置きました") : tr("スクリーンショット %lld 枚をトレイに置きました", arrived.count))
+            VoiceOver.announce(arrived.count == 1 ? tr("スクリーンショットをトレイに置きました") : tr("スクリーンショット %lld 枚をトレイに置きました", arrived.count))
         }
-        layOut()
+        itemsChanged()
+    }
+
+    /// トレイにあるものの名前が変わった・保存し直されたら、場所と順番を保って付け替える
+    private func follow(_ items: [ScreenshotItem]) {
+        for (index, old) in store.items.enumerated() {
+            if let same = items.first(where: { $0.url == old.url }) {
+                if same != old { store.items[index] = same }
+            } else if let renamed = items.first(where: { $0.isRenamed(from: old) }), !fileExists(old.url) {
+                thumbnails.rename(old.url, to: renamed.url)
+                store.items[index] = renamed
+            }
+        }
     }
 
     /// メニューの「トレイに出す」。前に撮ったものを新しい順に並べる
     func place(_ items: [ScreenshotItem]) {
-        for item in store.items where !items.contains(item) { forget(item.url) }
         store.items = items
         trim()
-        loadThumbnails()
-        layOut()
+        comeToPointer()
+        itemsChanged()
+    }
+
+    /// しまってあれば出し、ポインタのある画面へ移す（広げて見ている間と、引っ張っている間は動かさない）
+    private func comeToPointer() {
+        store.isPutAway = false
+        if !store.isExpanded, !isMouseDown() { screen = nil }
     }
 
     /// 残す数を超えた古いものを、トレイから外す（ファイルはそのまま）
     private func trim() {
-        guard store.items.count > options.limit else { return }
-        for dropped in store.items.dropFirst(options.limit) { forget(dropped.url) }
-        store.items = Array(store.items.prefix(options.limit))
+        if store.items.count > options.limit { store.items = Array(store.items.prefix(options.limit)) }
     }
 
-    /// ファイルが無くなったもの（ゴミ箱に入れた・動かした）をトレイから外す
+    /// ファイルが無くなったもの（ゴミ箱に入れた・動かした）をトレイから外す。
+    /// フォルダを開けない間は、ファイルが無いのか見えないだけなのかが分からないので、外さない
     private func pruneMissing() {
-        let missing = store.items.filter { !fileExists($0.url) }
-        guard !missing.isEmpty else { return }
-        for item in missing { forget(item.url) }
-        store.items.removeAll { missing.contains($0) }
+        guard folder != nil else { return }
+        let left = store.items.filter { fileExists($0.url) }
+        if left.count != store.items.count { store.items = left }
+    }
+
+    /// 積んだものを変えた後: 画像を読み、出し直す
+    private func itemsChanged() {
+        showThumbnails()
+        layOut()
+    }
+
+    private func showThumbnails() {
+        if loadsThumbnails { thumbnails.show(store.items, for: .shelf) }
+    }
+
+    /// ファイルの今の様子に合わせ直す
+    private func refresh() {
+        if watchesFolder, arrivals != nil {
+            scan()
+        } else {
+            pruneMissing()
+            itemsChanged()
+        }
     }
 
     // MARK: - 1枚ずつの操作
@@ -264,24 +374,23 @@ final class ShelfController {
             onCopied?(item)
         } else {
             onCopyFailed?(item)
-            pruneMissing()
-            layOut()
+            refresh()
         }
     }
 
+    /// いつものアプリ（プレビューなど）で開く
+    func open(_ item: ScreenshotItem) { openFile(item.url) }
+
     /// トレイから外す（ファイルはそのまま）
     func remove(_ item: ScreenshotItem) {
-        guard store.items.contains(item) else { return }
-        forget(item.url)
-        store.items.removeAll { $0 == item }
-        layOut()
+        store.items.removeAll { $0.url == item.url }
+        itemsChanged()
     }
 
     /// すべてトレイから外して隠す（ファイルはそのまま）
     func clearAll() {
-        for item in store.items { forget(item.url) }
         store.items = []
-        layOut()
+        itemsChanged()
     }
 
     func reveal(_ item: ScreenshotItem) { revealInFinder(item.url) }
@@ -291,15 +400,30 @@ final class ShelfController {
         do {
             try await moveToTrash(item.url)
             remove(item)
+            onTrashed?(item)
         } catch {
+            Log.shelf.error("ゴミ箱に入れられない \(Log.code(error), privacy: .public)")
             onTrashFailed?(item)
         }
     }
 
-    private func forget(_ url: URL) {
-        thumbnailTasks[url]?.cancel()
-        thumbnailTasks[url] = nil
-        store.thumbnails[url] = nil
+    // MARK: - しまう・出す
+
+    /// 中身を持ったまま隠す。次に撮ったときか、bringBack で戻る
+    func putAway() {
+        store.isPutAway = true
+        layOut()
+    }
+
+    func bringBack() {
+        comeToPointer()
+        layOut()
+    }
+
+    /// 読めない知らせを閉じる。理由が変わるまで、もう出さない（メニューには残る）
+    func dismissProblem() {
+        store.isLossDismissed = true
+        layOut()
     }
 
     // MARK: - 束と、広げたところ
@@ -341,10 +465,11 @@ final class ShelfController {
         }
         if expanded {
             store.isExpanded = true
-            layOut()
+            // 広げて見るときに、保存し直されたものが古い絵のままにならないように
+            itemsChanged()
             return
         }
-        withAnimation(.snappy(duration: Self.collapseAnimation)) { store.isExpanded = false }
+        withAnimation(reducesMotion() ? nil : .snappy(duration: Self.collapseAnimation)) { store.isExpanded = false }
         guard collapseDelay > 0 else {
             layOut()
             return
@@ -362,27 +487,38 @@ final class ShelfController {
     // MARK: - 出す・隠す
 
     private func layOut() {
-        guard !store.items.isEmpty || store.hasProblem else {
+        if store.items.isEmpty { store.isPutAway = false }
+        saveMemory()
+        guard store.showsProblem || store.showsTray else {
             hide()
             return
         }
         let panel = self.panel ?? makePanel()
-        // 出すときに、ポインタのある画面を選ぶ（出している間は動かさない）
-        if screen == nil || !panel.isVisible {
-            screen = ScreenGeometry.containing(mouseLocation(), in: screens())
-        }
+        // 出すときに、ポインタのある画面を選ぶ。出している間は動かさず、使える範囲（Dock の大きさなど）だけを見直す
+        let screens = self.screens()
+        if !panel.isVisible { screen = nil }
+        screen = screens.first { $0.frame == screen?.frame } ?? ScreenGeometry.containing(mouseLocation(), in: screens)
         guard let screen else { return }
         store.now = now()
-        store.visibleCount = Layout.visibleCount(store.items.count, screenHeight: screen.visibleFrame.height)
+        store.fit = Layout.fit(store.items.count, screenHeight: screen.visibleFrame.height)
         store.staysExpanded = isVoiceOverOn()
         // 知らせがあれば、先に見せる（積んだものは、読めるようになったらまた見せる）
-        let size = store.hasProblem ? Layout.problemPanelSize
-            : store.showsList ? Layout.listSize(visible: store.visibleCount)
+        let size = store.showsProblem ? Layout.problemPanelSize
+            : store.showsList ? Layout.listSize(store.fit)
             : Layout.pileSize(count: store.items.count)
         Log.shelf.debug("出す \(self.store.items.count)枚 \(Int(size.width))x\(Int(size.height))")
         panel.setFrame(Layout.frame(size: size, corner: options.corner, in: screen), display: true)
         if !panel.isVisible { panel.orderFrontRegardless() }
         startRefreshing()
+    }
+
+    /// 次に開いたときのために覚える（前のものを戻す前に、空で上書きしない）
+    private func saveMemory() {
+        guard memory == nil else { return }
+        let current = TrayMemory(names: store.items.map(\.url.lastPathComponent), isPutAway: store.isPutAway)
+        guard current != remembered else { return }
+        remembered = current
+        remember(current)
     }
 
     private func hide() {
@@ -404,13 +540,16 @@ final class ShelfController {
 
     private func makePanel() -> ShelfPanel {
         let panel = ShelfPanel()
-        let hosting = ShelfHostingView(rootView: ShelfView(store: store, actions: ShelfActions(
+        let hosting = ShelfHostingView(rootView: ShelfView(store: store, thumbnails: thumbnails, actions: ShelfActions(
             copy: { [weak self] in self?.copy($0) },
+            open: { [weak self] in self?.open($0) },
             remove: { [weak self] in self?.remove($0) },
             reveal: { [weak self] in self?.reveal($0) },
             trash: { [weak self] item in Task { await self?.trash(item) } },
             dragItem: { [weak self] in self?.dragItem($0) ?? NSItemProvider() },
             clearAll: { [weak self] in self?.clearAll() },
+            putAway: { [weak self] in self?.putAway() },
+            dismissProblem: { [weak self] in self?.dismissProblem() },
             chooseFolder: { [weak self] in self?.onChooseFolder?() },
             turnOff: { [weak self] in self?.onTurnOff?() }
         )))
@@ -422,45 +561,16 @@ final class ShelfController {
         }
         panel.contentView = hosting
         self.panel = panel
-        screenObserver = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.screen = nil
-                self?.layOut()
-            }
-        }
         return panel
     }
 
-    /// 出している間、「何分前」を新しくし、無くなったファイルを外す
+    /// 出している間、「何分前」を新しくし、ファイルの今の様子に合わせる
     private func startRefreshing() {
         guard refreshTimer == nil else { return }
         let timer = Timer(timeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.pruneMissing()
-                self?.layOut()
-            }
+            MainActor.assumeIsolated { self?.refresh() }
         }
         RunLoop.main.add(timer, forMode: .common)
         refreshTimer = timer
-    }
-
-    private func loadThumbnails() {
-        guard loadsThumbnails else { return }
-        for item in store.items where store.thumbnails[item.url] == nil && thumbnailTasks[item.url] == nil {
-            thumbnailTasks[item.url] = Task { [weak self] in
-                let box = await ShotFiles.thumbnail(of: item)
-                guard let self, !Task.isCancelled else { return }
-                self.thumbnailTasks[item.url] = nil
-                if let image = box.image, self.store.items.contains(item) {
-                    self.store.thumbnails[item.url] = NSImage(cgImage: image, size: .zero)
-                }
-            }
-        }
-    }
-
-    private func announce(_ text: String) {
-        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: text, .priority: NSAccessibilityPriorityLevel.medium.rawValue,
-        ])
     }
 }

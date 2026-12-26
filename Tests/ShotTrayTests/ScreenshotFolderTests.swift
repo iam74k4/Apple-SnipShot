@@ -13,7 +13,7 @@ import Testing
     private func write(_ name: String, in folder: URL, at seconds: TimeInterval) throws {
         let url = folder.appending(path: name)
         try Data().write(to: url)
-        try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: seconds)], ofItemAtPath: url.path(percentEncoded: false))
+        try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: seconds), .modificationDate: Date(timeIntervalSince1970: seconds)], ofItemAtPath: url.path(percentEncoded: false))
     }
 
     private func names(_ listing: ScreenshotListing) -> [String]? {
@@ -35,14 +35,14 @@ import Testing
         }
     }
 
-    /// 名前を変えていても、macOS の印があればスクリーンショットとみなす
-    @Test func recognizesTheMarkOnRenamedFiles() throws {
+    /// 名前を変えていても、macOS の印のどれか1つがあればスクリーンショットか収録とみなす
+    @Test(arguments: ScreenshotFolder.marks) func recognizesTheMarkOnRenamedFiles(_ mark: String) throws {
         try withFolder { folder in
             try write("納品前の確認.png", in: folder, at: 1000)
             let url = folder.appending(path: "納品前の確認.png")
             #expect(!ScreenshotFolder.hasScreenCaptureMark(url))
             let value: [UInt8] = [1]
-            #expect(setxattr(url.path(percentEncoded: false), ScreenshotFolder.screenCaptureAttribute, value, value.count, 0, 0) == 0)
+            #expect(setxattr(url.path(percentEncoded: false), mark, value, value.count, 0, 0) == 0)
             #expect(ScreenshotFolder.hasScreenCaptureMark(url))
             #expect(names(ScreenshotFolder.recent(in: folder, limit: 10)) == ["納品前の確認.png"])
         }
@@ -62,8 +62,42 @@ import Testing
         #expect(arrivals.take(from: [second, first, old]).isEmpty)
     }
 
+    /// 名前を変えた・上書き保存したものは、見たもの。同じ名前で撮り直したものは、新しいもの
+    @Test func arrivalsKnowAFileByItsBirthAndItsPlaceOrNumber() {
+        let start = Date(timeIntervalSince1970: 1000)
+        func shot(_ name: String, _ offset: TimeInterval, _ number: UInt64) -> ScreenshotItem {
+            ScreenshotItem(url: URL(filePath: "/s/\(name)"), date: start.addingTimeInterval(offset), number: number)
+        }
+        var arrivals = ScreenshotArrivals(existing: [], since: start)
+        #expect(arrivals.take(from: [shot("a.png", 1, 11)]).count == 1)
+        #expect(arrivals.take(from: [shot("改名.png", 1, 11)]).isEmpty)
+        #expect(arrivals.take(from: [shot("改名.png", 1, 12)]).isEmpty, "保存し直すと番号だけが変わる")
+        // 一覧からいったん消えても、覚えている
+        #expect(arrivals.take(from: []).isEmpty)
+        #expect(arrivals.take(from: [shot("a.png", 1, 11)]).isEmpty)
+        #expect(arrivals.take(from: [shot("a.png", 9, 13)]).count == 1, "撮り直し")
+        // 時計が1時間戻っても、その後に撮ったものは新しい
+        #expect(arrivals.take(from: [shot("b.png", -3600, 14)]).isEmpty)
+        arrivals.clockChanged(to: start.addingTimeInterval(-3700))
+        #expect(arrivals.take(from: [shot("c.png", -3600, 15)]).count == 1)
+    }
+
+    /// 長い収録は、撮り終えた時刻で並べる
+    @Test func datesARecordingByWhenItEnded() throws {
+        try withFolder { folder in
+            try write("Screen Recording 1.mov", in: folder, at: 1000)
+            let url = folder.appending(path: "Screen Recording 1.mov")
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1600)], ofItemAtPath: url.path(percentEncoded: false))
+            let item = try #require(ScreenshotFolder.item(at: url))
+            #expect(item.date.timeIntervalSince1970 == 1600 && item.created.timeIntervalSince1970 == 1000 && item.number != nil)
+        }
+    }
+
     @Test func agesFollowTheLanguageOfTheApp() {
-        let now = Date(timeIntervalSince1970: 100_000)
+        let now = Date(timeIntervalSince1970: 100_000_000)
+        #expect(ScreenshotLabel.age(of: now.addingTimeInterval(-86_400), now: now, locale: Locale(identifier: "en")) == "Yesterday")
+        // 1週間より前は、日付で出す
+        #expect(ScreenshotLabel.age(of: now.addingTimeInterval(-20 * 86_400), now: now, locale: Locale(identifier: "ja")).contains("1973"))
         #expect(ScreenshotLabel.age(of: now.addingTimeInterval(-180), now: now, locale: Locale(identifier: "ja")).contains("分前"))
         #expect(ScreenshotLabel.age(of: now.addingTimeInterval(-180), now: now, locale: Locale(identifier: "en")).contains("min"))
     }
