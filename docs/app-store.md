@@ -12,14 +12,21 @@ App Store のアプリはサンドボックスが必須なので、開発中も�
 | 一覧・スクショの印（拡張属性）・画像・QuickLook のサムネイル | できる |
 | フォルダの変化を見張る | できる（ファイルが保存されてから約0.4秒でトレイに出る） |
 | ゴミ箱に入れる | できる（確認用の小さなアプリで試した） |
-| フォルダの名前を変えた・消した | 名前を変えたら動いた先で続ける。消したら選び直しの知らせを出し、15秒ごとに確かめ直す |
+| フォルダの名前を変えた・完全に消した | 名前を変えたら動いた先で続ける。消したら選び直しの知らせを出し、15秒ごとに確かめ直す |
+| 次のスクリーンショットにトレイが写らないか（`sharingType = .none`） | `screencapture` の範囲の撮影と全画面の撮影では写らない。ほかの版と、ほかの撮影アプリでは確かめていない |
 
-まだ確かめていないこと:
+トレイが写らないかの行のほかは、v1.0 に向けて動きを直す前の結果。直した後の動きは、[release-check.md](release-check.md) で確かめ直す。
 
-- 本物の「フォルダを選ぶ」画面で選ぶこと（上の結果は、`open -a` でフォルダを渡して確かめた）
-- 本物の ⇧⌘3・⇧⌘4 で撮ること（上の結果は、スクショの印を付けたファイルを置いて確かめた）
-- デスクトップを選んだときの動き
-- Apple Distribution で署名した版
+まだ確かめていないこと（やり方と結果の欄も release-check.md）:
+
+- 本物の「フォルダを選ぶ」画面で選ぶこと（上の結果は、`open -a` でフォルダを渡して確かめた。製品にはこの道が無い）
+- 本物の ⇧⌘3・⇧⌘4・⇧⌘5 で撮ること（上の結果は、スクショの印を付けたファイルを置いて確かめた）。画面収録に付く印は、macOS 27.2.1 のプログラムを読んで見つけたもので、本物の収録では見ていない
+- デスクトップを選んだときの動きと、フォルダを Finder でゴミ箱に入れたときの動き
+- 起動し直した後に、トレイの中身が戻ること（v1.0 で足した）
+- 長く放っておいた後の1枚目が、遅れずに出るか
+- 画面共有や遠隔操作で見たときに、トレイが見えるか（撮影から外しているので、見えないおそれがある）
+- macOS 14〜26 と、Intel の Mac
+- Apple Distribution で署名した版。手元では開けない見込みなので、TestFlight で確かめる
 
 macOS のフローティングサムネールは、アプリからは切れない見込み（設定を読めないことは確かめた。書けないことは試していない）。出ている間はファイルが保存されないので、初回の設定と設定画面で切り方を見せている。
 
@@ -28,7 +35,7 @@ macOS のフローティングサムネールは、アプリからは切れな�
 1. App Store Connect とデベロッパサイトで（所有者がする）
    - App ID `com.iam74k4.ShotTray` を登録する
    - Mac App Store 用のプロビジョニングプロファイルを作って、手元に置く（git には入れない）
-   - アプリの登録。**ShotTray は仮の名前**なので、使えるかをここで確かめる。名前を変えるなら、バンドル ID も出す前に変える（出した後は変えられない）
+   - アプリの登録。**ShotTray は仮の名前**なので、使えるかをここで確かめる。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
    - 価格、説明文、スクリーンショット、プライバシーの回答（「データを収集しない」）
 2. 提出物を作る
 
@@ -36,10 +43,97 @@ macOS のフローティングサムネールは、アプリからは切れな�
    make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=ShotTray.provisionprofile
    ```
 
+   - 証明書・プロファイル・2つの URL のどれかが足りないと、足りないものを全部言って止まる
+   - `dist/mas/ShotTray.app` に組み立てる。ふだん使っている `dist/ShotTray.app` には触らない
+   - 出来上がりを `scripts/check-app.sh` で調べ、違うところがあれば `.pkg` を作らない。CI も同じ検査をする
+   - 同じ版を出し直すときは、前より大きい番号を `BUILD_NUMBER=` で渡す
 3. `dist/ShotTray-<版>.pkg` を Transporter で送る。自動で送る仕組みは、AppMixer の `release.yml` と `scripts/asc.py` を持ってこられる
+4. `dist/ShotTray-<版>-<ビルド番号>.dSYM.zip` を、`dist` の外に移して取っておく。クラッシュの記録を関数名に直すのに要る。`make clean` で消える
+
+組み立てで決めていること:
+
+- リリース版は、Apple シリコンと Intel の両方で動く形にする。Xcode 27.3 は Intel 向けに「非推奨」の警告を出す。作れなくなったら外す
+- 使った SDK の版を実行ファイルに記録する。macOS はこの版を見て、ボタンなどの見た目を決める。Xcode を上げたら、画面を見直す
+- エンタイトルメントは、決めた3つちょうどでなければ止まる。足すときは、下の表に理由を書き、`scripts/check-app.sh` にも足す
+
+## 所有者が App Store Connect で入れるもの
+
+文と画像の案は [store-listing.md](store-listing.md)。住所・電話・氏名・メールアドレスは、画面にだけ入れて、文書にもリポジトリにも書かない。
+
+| 欄 | 答えの案 | 決まり |
+|---|---|---|
+| 名前 | ShotTray（仮） | 30文字まで。使えるかは登録のときに分かる |
+| バンドル ID | `com.iam74k4.ShotTray` | 1つでもアップロードすると変えられない |
+| 主な言語 | 英語。日本語を足す | 訳の無い国では、主な言語の文が出る。アプリの画面も、日本語以外は英語 |
+| カテゴリ | 主: 仕事効率化、副: ユーティリティ | 主は `Info.plist` とそろえる |
+| 年齢区分 | すべて「なし」「いいえ」。4+ になる見込み | 必須 |
+| コンテンツの権利 | ほかの人のコンテンツは含まない | |
+| アプリのプライバシー | 「いいえ、このアプリからデータを収集しません」 | Mac の中だけで使うものは、収集にあたらない |
+| プライバシーポリシーの URL | **所有者が決める** | 必須。アプリの中からも開けること（5.1.1(i)） |
+| サポート URL | **所有者が決める** | 必須。本物の連絡先が載っていること（1.5） |
+| EU の事業者（トレーダー）の申告 | AppMixer と同じでよいか、所有者が決める | 事業者なら、住所か私書箱・電話・メールが EU の製品ページに出る |
+| アクセシビリティ | 初めは空のままにする。VoiceOver などを確かめてから入れる | 今は任意 |
+| 価格と、売る国 | **所有者が決める** | |
+| 副題・宣伝文・説明文・キーワード・画像 | store-listing.md | 説明文・キーワード・画像は必須 |
+| 著作権 | `2026 iam74k4` | 必須。© は自動で付く。`Info.plist` とそろえる |
+| 審査の連絡先 | **所有者が画面で入れる** | 必須。電話は `+81` から書く |
+| 審査用のログイン | 要らない | |
+| 審査メモ | 下の英文 | 4000バイトまで |
+| 公開の方法 | 手動。通った後に製品ページを見てから出す | |
+| 暗号 | 答えは要らない見込み（`ITSAppUsesNonExemptEncryption` で申告してある） | |
+
+2つの URL は `Sources/ShotTray/AppInfo.swift` にも入れる。空の間は、設定の「情報」にリンクが出ない。
+
+## エンタイトルメントの理由
+
+付けるのはこの3つだけ。通信も、画面収録の許可も使わない。
+
+| エンタイトルメント | 何のために | 外すと | 使うところ |
+|---|---|---|---|
+| `app-sandbox` | Mac App Store の必須の条件（2.4.5 (i)） | 出せない | アプリ全体 |
+| `files.user-selected.read-write` | 利用者が選んだフォルダの一覧とスクショを読む。書く許可は、ファイルをゴミ箱に入れるためだけ（右クリックの「ゴミ箱に入れる」と、設定で選んだときの ✕） | フォルダを読めない。読むだけにすると、ゴミ箱に入れられない | `FolderAccess`、`ShelfController` |
+| `files.bookmarks.app-scope` | 選んだフォルダの許可を覚えて、次に開いたときも使う | 開くたびに、フォルダを選び直してもらうことになる | `FolderAccess` |
+
+「外すと」は、Apple の説明から書いた。1つずつ外して試してはいない。
+
+## 審査メモ（英文）
+
+提出の直前に、出来上がった版でこのとおりに操作して、違うところを直す。
+
+```text
+ShotTray keeps the screenshots taken with macOS in a small tray in the corner of the screen. It is a menu bar app, so it has no Dock icon. It starts working after you choose a folder in step 1.
+
+HOW TO TEST
+1. Open the app. In the welcome window, click "Choose Folder…". The Desktop, where macOS saves screenshots by default, is already open in the panel. Click "Use This Folder".
+2. Press Shift-Command-5, open Options, and uncheck "Show Floating Thumbnail". If you leave it on, macOS saves each file a few seconds later, so the screenshot also reaches the tray a few seconds late.
+3. Press Shift-Command-3 two or three times. The screenshots appear in the tray at the bottom right of the screen.
+4. Click "Get Started". From here on, the app is in the menu bar.
+5. Move the pointer over the tray. The screenshots spread out. Click one to copy it, then paste it into TextEdit or Mail. Drag one into a Mail message to attach it.
+6. Right-click a screenshot for Copy, Open, Show in Finder, Remove from Tray, Hide Tray, and Move to Trash.
+7. Click the menu bar icon to see the 6 most recent screenshots and Settings.
+
+If you closed the welcome window before choosing a folder, open the app again to bring it back.
+
+GOOD TO KNOW
+- The tray is excluded from screen captures (NSWindow.sharingType = .none), so that it does not cover the user's next screenshot. It may be missing from your own screenshots, recordings, or screen sharing. It is visible on the Mac's display.
+- The app does not capture the screen. macOS takes the screenshots, and the app shows the files it saved. It does not ask for the Screen Recording permission.
+- Only screenshots and screen recordings that macOS saves as files appear in the tray. Those copied only to the clipboard with the Control key do not.
+
+PERMISSIONS
+- The app reads only the folder the user chooses (user-selected files). Write access is used only to move a file to the Trash: when the user chooses Move to Trash, or clicks ✕ after setting "Clicking ✕" to "Move to Trash" in Settings (off by default).
+- A security-scoped bookmark keeps access to that folder after a relaunch.
+- "Open at login" is off until the user turns it on.
+- The app makes no network connections. There is no account, no in-app purchase, and no data collection.
+```
+
+操作を見せる短い動画も添えると伝わりやすい。トレイは撮影に写らないので、デバッグ版を `--capturable` で開いて撮る。
 
 ## 審査で見られそうなところ
 
-- ログイン時に開くのは、利用者が設定でオンにしたときだけ（ガイドライン 2.4.5 (iii)）
+- ログイン時に開くのは、利用者がオンにしたときだけ。初回の設定のチェックも、初めはオフ（ガイドライン 2.4.5 (iii)）
 - 更新は App Store だけ。ライセンスキーは使わない（2.4.5 (vi)(vii)）
-- 書き込みの許可は「ゴミ箱に入れる」のためだけに使う。審査のメモに書いておく
+- Dock に出ず、フォルダを選ぶまで何も起きない。「動かない」と受け取られないように、審査メモに手順を書く（2.1）
+- トレイが審査する人の画面の写しに写らない。審査メモに理由を書く
+- 仮の文や、開けない URL を残さない（2.1）。公開ページの「（所有者が決める）」を全部埋めてから出す
+
+もとにした Apple の説明: [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)、[App information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/)、[Platform version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/)、[App privacy](https://developer.apple.com/app-store/app-privacy-details/)、[EU の事業者の申告](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)、[アクセシビリティの表示](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/)

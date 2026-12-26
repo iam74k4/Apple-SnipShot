@@ -3,15 +3,25 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var preferences: Preferences
     let access: FolderAccess
+    let recent: RecentShots
     let launchAtLogin: LaunchAtLogin
     let onChooseFolder: () -> Void
+    /// 低い画面では、窓の下がはみ出さないように、この高さで止めて中を送る
+    var maxHeight = SettingsView.maxHeight(on: NSScreen.main?.visibleFrame.height)
     @State private var showsThumbnailHint = false
+
+    /// 題の帯と、上下の少しの余りを引く
+    static func maxHeight(on screenHeight: CGFloat?) -> CGFloat { max((screenHeight ?? 800) - 48, 320) }
 
     var body: some View {
         Form {
             Section(tr("トレイ")) {
-                Toggle(tr("撮ったスクショをトレイに残す"), isOn: $preferences.keepsShots)
-                Toggle(tr("画面の収録も残す"), isOn: $preferences.includesVideos)
+                Toggle(isOn: $preferences.keepsShots) {
+                    Text(tr("撮ったスクショをトレイに残す"))
+                    Text(tr("オフにすると、トレイは空になります。ファイルは残ります。"))
+                }
+                .tint(Style.accent)
+                Toggle(tr("画面収録も残す"), isOn: $preferences.includesVideos).tint(Style.accent)
                 Picker(tr("置き場所"), selection: $preferences.corner) {
                     Text(tr("左下")).tag(ShelfCorner.left)
                     Text(tr("右下")).tag(ShelfCorner.right)
@@ -24,12 +34,22 @@ struct SettingsView: View {
                     Text(tr("古いものはトレイから外れます。ファイルは残ります。"))
                 }
                 .pickerStyle(.segmented)
+                Picker(selection: $preferences.trashesOnClose) {
+                    Text(tr("トレイから外す")).tag(false)
+                    Text(tr("ゴミ箱に入れる")).tag(true)
+                } label: {
+                    Text(tr("✕ を押したとき"))
+                    Text(preferences.trashesOnClose ? tr("ファイルもゴミ箱に入ります。") : tr("ファイルは残ります。"))
+                }
+                .pickerStyle(.segmented)
             }
             Section(tr("スクショの保存先")) {
                 LabeledContent {
                     Button(access.folder == nil ? tr("フォルダを選ぶ…") : tr("変更…"), action: onChooseFolder)
                 } label: {
-                    Text(access.folderName ?? (access.isLost ? tr("保存先のフォルダを開けません") : tr("まだ選んでいません")))
+                    Text(access.folderName ?? access.loss?.title ?? tr("まだ選んでいません"))
+                    if let loss = access.loss { Text(loss.detail) }
+                    if recent.looksWrong(access) { Text(RecentShots.wrongFolderNote) }
                 }
                 LabeledContent {
                     Button(tr("切り方を見る")) { showsThumbnailHint = true }
@@ -37,6 +57,9 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 12) {
                                 Text(ThumbnailHint.text).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                                 ThumbnailHint()
+                                Text(tr("戻すときは、同じ項目にもう一度チェックを入れます。切らなくても、トレイは使えます。"))
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             .font(.system(size: 13))
                             .frame(width: 262)
@@ -52,16 +75,22 @@ struct SettingsView: View {
                     Text(tr("ログイン時に開く"))
                     if launchAtLogin.hasFailed { Text(tr("変えられませんでした。システム設定のログイン項目を確かめてください。")) }
                 }
+                .tint(Style.accent)
                 if launchAtLogin.needsApproval {
                     LabeledContent(tr("システム設定で許可してください")) {
                         Button(tr("ログイン項目を開く")) { launchAtLogin.openSystemSettings() }
                     }
                 }
             }
+            Section(tr("情報")) {
+                LabeledContent(tr("バージョン"), value: AppInfo.version)
+                if let url = AppInfo.link(AppInfo.supportURL) { Link(tr("使い方と問い合わせ"), destination: url) }
+                if let url = AppInfo.link(AppInfo.privacyURL) { Link(tr("プライバシーポリシー"), destination: url) }
+            }
         }
         .formStyle(.grouped)
-        .tint(Style.accent)
         .frame(width: 520)
+        .frame(maxHeight: maxHeight)
         .fixedSize(horizontal: false, vertical: true)
     }
 }

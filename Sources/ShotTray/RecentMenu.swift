@@ -8,47 +8,61 @@ import SwiftUI
 final class RecentShots {
     nonisolated static let limit = 6
     private(set) var items: [ScreenshotItem] = []
-    private(set) var thumbnails: [URL: NSImage] = [:]
+    let thumbnails: ShotThumbnails
     /// 一度は探し終えた（探している間に「まだありません」を出さない）
     private(set) var hasLoaded = false
     private(set) var now = Date()
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var loadedFolder: URL?
+    /// フォルダを読めなかった（許可から開き直す）
+    @ObservationIgnored var onUnreadable: (() -> Void)?
+
+    init(thumbnails: ShotThumbnails? = nil) { self.thumbnails = thumbnails ?? ShotThumbnails() }
+
+    /// 選んだフォルダが、スクショの保存先ではなさそう（1枚も無く、既定の保存先でもない）。
+    /// 本当の保存先はサンドボックスの中から読めないので、これで気づいてもらう
+    func looksWrong(_ access: FolderAccess) -> Bool {
+        access.folder != nil && hasLoaded && items.isEmpty && !access.isDesktop
+    }
+
+    static var wrongFolderNote: String {
+        tr("このフォルダに、スクショはありません。保存先を変えていなければ、デスクトップを選んでください。")
+    }
 
     func load(from folder: URL?, includesVideos: Bool) {
         task?.cancel()
         now = Date()
-        guard let folder else {
+        if folder != loadedFolder {
+            loadedFolder = folder
             items = []
             hasLoaded = false
-            return
         }
+        guard let folder else { return }
         task = Task { [weak self] in
             let listing = await Task.detached(priority: .userInitiated) {
                 ScreenshotFolder.recent(in: folder, limit: Self.limit, includesVideos: includesVideos)
             }.value
             guard let self, !Task.isCancelled else { return }
-            if case .found(let found) = listing { self.items = found } else { self.items = [] }
-            self.hasLoaded = true
-            self.thumbnails = self.thumbnails.filter { entry in self.items.contains { $0.url == entry.key } }
-            for item in self.items where self.thumbnails[item.url] == nil {
-                let box = await ShotFiles.thumbnail(of: item)
-                guard !Task.isCancelled else { return }
-                if let image = box.image { self.thumbnails[item.url] = NSImage(cgImage: image, size: .zero) }
+            guard case .found(let found) = listing else {
+                self.onUnreadable?()
+                return
             }
+            self.items = found
+            self.hasLoaded = true
+            self.thumbnails.show(found, for: .menu)
         }
     }
 
     #if DEBUG
     /// 見た目の確認用
-    func preview(items: [ScreenshotItem], thumbnails: [URL: NSImage], now: Date) {
-        (self.items, self.thumbnails, self.now, hasLoaded) = (items, thumbnails, now, true)
-    }
+    func preview(items: [ScreenshotItem], now: Date) { (self.items, self.now, hasLoaded) = (items, now, true) }
     #endif
 }
 
 struct RecentMenuActions {
     var copy: (ScreenshotItem) -> Void = { _ in }
     var place: () -> Void = {}
+    var toggleTray: () -> Void = {}
     var chooseFolder: () -> Void = {}
     var openFolder: () -> Void = {}
     var openSettings: () -> Void = {}
@@ -58,6 +72,7 @@ struct RecentMenuActions {
 struct RecentMenuView: View {
     let recent: RecentShots
     let access: FolderAccess
+    let tray: ShelfStore
     @Bindable var preferences: Preferences
     let actions: RecentMenuActions
 
@@ -82,6 +97,9 @@ struct RecentMenuView: View {
             .tint(Style.accent)
             Divider()
             VStack(spacing: 0) {
+                if !tray.isUnreachable, !tray.items.isEmpty {
+                    MenuRow(title: tray.isPutAway ? tr("しまったトレイを戻す") : tr("トレイをしまう"), action: actions.toggleTray)
+                }
                 if access.folder != nil {
                     MenuRow(title: tr("フォルダを開く"), action: actions.openFolder)
                 }
@@ -96,15 +114,25 @@ struct RecentMenuView: View {
         .frame(width: Self.width)
     }
 
+    /// トレイに並ぶのは、残す枚数まで（一覧の6枚すべてではない）
+    private var placeTitle: String {
+        let count = min(recent.items.count, preferences.limit)
+        return count == 1 ? tr("新しい1枚をトレイに並べる") : tr("新しい%lld枚をトレイに並べる", count)
+    }
+
     @ViewBuilder private var content: some View {
         if access.folder == nil {
             VStack(alignment: .leading, spacing: 10) {
-                Text(access.isLost
-                    ? tr("フォルダを動かしたか、名前を変えたようです。もう一度選んでください。")
-                    : tr("スクショの保存先を選ぶと、ここに並びます。"))
+                if let loss = access.loss { Text(loss.title).fontWeight(.medium) }
+                Text(access.loss?.detail ?? tr("スクショの保存先を選ぶと、ここに並びます。"))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle())
+            }
+        } else if recent.looksWrong(access) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(RecentShots.wrongFolderNote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button(tr("フォルダを選び直す…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle())
             }
         } else if recent.items.isEmpty {
             Text(recent.hasLoaded ? tr("スクリーンショットはまだありません") : tr("探しています…"))
@@ -113,26 +141,27 @@ struct RecentMenuView: View {
         } else {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.cell.width), spacing: 8), count: 3), alignment: .leading, spacing: 8) {
                 ForEach(recent.items) { item in
-                    Button {
-                        actions.copy(item)
-                    } label: {
-                        VStack(spacing: 4) {
-                            ShotThumbnail(image: recent.thumbnails[item.url], isVideo: item.isVideo, size: Self.cell, radius: 7)
-                            Text(ScreenshotLabel.text(for: item, now: recent.now))
-                                .font(.system(size: 11))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
+                    let thumbnail = ShotThumbnail(image: recent.thumbnails.images[item.url], isVideo: item.isVideo, size: Self.cell, radius: 7)
+                    VStack(spacing: 4) {
+                        thumbnail
+                        Text(ScreenshotLabel.text(for: item, now: recent.now))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .buttonStyle(.plain)
-                    .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
+                    .clickOrDrag(label: ScreenshotLabel.spoken(for: item, now: recent.now)) {
+                        actions.copy(item)
+                    } provider: {
+                        NSItemProvider(contentsOf: item.url) ?? NSItemProvider()
+                    } preview: {
+                        thumbnail
+                    }
                     .help(item.url.lastPathComponent)
-                    .accessibilityHint(tr("クリックでコピー、ドラッグで添付"))
                 }
             }
             Button(action: actions.place) {
-                Text(tr("トレイに出す")).frame(maxWidth: .infinity)
+                Text(placeTitle).frame(maxWidth: .infinity)
             }
             .buttonStyle(AccentButtonStyle())
         }

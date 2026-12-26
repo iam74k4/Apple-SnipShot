@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 
 /// ディスプレイ1台分の座標（AppKit のグローバル座標。原点は主画面の左下）
 struct ScreenGeometry: Equatable {
@@ -23,6 +23,17 @@ struct ScreenGeometry: Equatable {
     }
 }
 
+/// 広げたときの、絵の大きさと間。画面が低いときは、間を詰めてから絵を縮め、なるべく全部を並べる
+struct ShelfFit: Equatable {
+    var scale: CGFloat = 1
+    var spacing: CGFloat = ShelfLayout.itemSpacing
+    /// 並べる枚数（縮めても収まらない、ごく低い画面でだけ減る）
+    var count = 5
+
+    var thumbnailSize: CGSize { CGSize(width: ShelfLayout.thumbnailSize.width * scale, height: ShelfLayout.thumbnailSize.height * scale) }
+    var itemHeight: CGFloat { thumbnailSize.height + ShelfLayout.captionGap + ShelfLayout.captionHeight }
+}
+
 /// トレイの寸法と置き場所。画面に触れない純粋な計算。
 /// ふだんは1枚分の「束」（新しい1枚の後ろに古いものが少しのぞく）。ポインタを乗せると、上へ広げて1枚ずつ浮かせて並べる
 enum ShelfLayout {
@@ -34,8 +45,10 @@ enum ShelfLayout {
     /// 画像の下に出す時刻の札
     static let captionHeight: CGFloat = 18
     static let captionGap: CGFloat = 4
-    static var itemHeight: CGFloat { thumbnailSize.height + captionGap + captionHeight }
     static let itemSpacing: CGFloat = 10
+    /// 低い画面での、いちばん狭い間と、いちばん小さい絵
+    static let minimumSpacing: CGFloat = 6
+    static let minimumScale: CGFloat = 0.55
     /// 束で、後ろの1枚が上にのぞく高さと、のぞかせる枚数
     static let peek: CGFloat = 7
     static let peekingCount = 2
@@ -44,11 +57,24 @@ enum ShelfLayout {
     /// フォルダを読めないときの知らせの大きさ（見える面）
     static let problemSize = CGSize(width: 264, height: 150)
 
-    /// 広げたときに、画面の高さに収まる枚数
-    static func visibleCount(_ count: Int, screenHeight: CGFloat) -> Int {
-        let room = screenHeight - margin * 2 - padding * 2 - clearButtonHeight
-        let fits = Int((room / (itemHeight + itemSpacing)).rounded(.down))
-        return min(count, max(fits, 1))
+    /// 絵のほかに、縦に要る分（余白と「すべて外す」）
+    private static var listChrome: CGFloat { (outer + padding) * 2 + clearButtonHeight }
+
+    static func fit(_ count: Int, screenHeight: CGFloat) -> ShelfFit {
+        guard count > 0 else { return ShelfFit(count: 0) }
+        let room = screenHeight - (margin - outer) * 2 - listChrome
+        let each = room / CGFloat(count) - captionGap - captionHeight
+        var fit = ShelfFit()
+        fit.spacing = min(max((each - thumbnailSize.height).rounded(.down), minimumSpacing), itemSpacing)
+        fit.scale = min(max((each - fit.spacing) / thumbnailSize.height, minimumScale), 1)
+        fit.count = min(count, max(Int(room / (fit.itemHeight + fit.spacing) + 0.001), 1))
+        return fit
+    }
+
+    /// 広げた1枚の、光る範囲に足す分。絵と札の周りの間を、隣と重ならないように分ける。✕ がはみ出す上の側に多く取る
+    static func reach(spacing: CGFloat) -> EdgeInsets {
+        let above = min(spacing, 8)
+        return EdgeInsets(top: above, leading: 8, bottom: spacing - above, trailing: 8)
     }
 
     static func pileSize(count: Int) -> CGSize {
@@ -59,10 +85,10 @@ enum ShelfLayout {
         )
     }
 
-    static func listSize(visible: Int) -> CGSize {
+    static func listSize(_ fit: ShelfFit) -> CGSize {
         CGSize(
             width: (outer + padding) * 2 + thumbnailSize.width,
-            height: (outer + padding) * 2 + clearButtonHeight + CGFloat(visible) * (itemSpacing + itemHeight)
+            height: listChrome + CGFloat(fit.count) * (fit.spacing + fit.itemHeight)
         )
     }
 

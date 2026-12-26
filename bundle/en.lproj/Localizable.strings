@@ -4,29 +4,42 @@
 "スクリーンショットのトレイ" = "Screenshot Tray";
 "スクリーンショットをトレイに置きました" = "Placed the screenshot in the tray";
 "スクリーンショット %lld 枚をトレイに置きました" = "Placed %lld screenshots in the tray";
-"すべて消す" = "Clear All";
+"すべて外す" = "Clear All";
 "トレイを空にします（ファイルは消しません）" = "Empties the tray (files aren’t deleted)";
 "クリックでコピー" = "Click to Copy";
-"クリックでコピー、ドラッグで添付" = "Click to copy, drag to attach";
 "コピー" = "Copy";
-"Finder で表示" = "Show in Finder";
+"開く" = "Open";
+"Finderに表示" = "Show in Finder";
 "トレイから外す" = "Remove from Tray";
 "トレイから外します（ファイルは消しません）" = "Removes it from the tray (the file isn’t deleted)";
+"ファイルもゴミ箱に入れます" = "Moves the file to the Trash, too";
+"トレイをしまう" = "Hide Tray";
+"しまったトレイを戻す" = "Show Tray";
 "ゴミ箱に入れる" = "Move to Trash";
 "たった今" = "Just now";
 "%@ · 収録" = "%@ · Video";
+"%@のスクリーンショットをコピー" = "Copy screenshot, %@";
+"%@の画面収録をコピー" = "Copy screen recording, %@";
 
 /* 知らせ */
 "スクリーンショットをコピーしました" = "Screenshot copied";
-"画面の収録をコピーしました" = "Screen recording copied";
+"画面収録をコピーしました" = "Screen recording copied";
 "ファイルを読めませんでした" = "Couldn’t read the file";
+"ゴミ箱に入れました" = "Moved to the Trash";
 "ゴミ箱に入れられませんでした" = "Couldn’t move it to the Trash";
 
 /* 保存先のフォルダ */
 "保存先のフォルダを開けません" = "Can’t open the screenshots folder";
 "フォルダを動かしたか、名前を変えたようです。もう一度選んでください。" = "It may have been moved or renamed. Choose it again.";
+"「%@」がつながっていません" = "“%@” isn’t connected";
+"保存先のフォルダがあるディスクです。つなぐと、自動で続けます。" = "Your screenshots folder is on this disk. ShotTray continues when you connect it.";
+"この知らせを閉じます" = "Closes this message";
+"このフォルダを使えませんでした。もう一度選んでください。" = "Couldn’t use this folder. Choose it again.";
 "フォルダを選ぶ…" = "Choose Folder…";
+"フォルダを選び直す…" = "Choose Another Folder…";
+"このフォルダに、スクショはありません。保存先を変えていなければ、デスクトップを選んでください。" = "There are no screenshots in this folder. Unless you changed where they’re saved, choose the Desktop.";
 "オフにする" = "Turn Off";
+"撮ったスクショをトレイに残すのをやめます" = "Stops keeping screenshots in the tray";
 "スクリーンショットの保存先を選んでください。変えていなければデスクトップです。" = "Choose where your screenshots are saved. It’s the Desktop unless you changed it.";
 "このフォルダを使う" = "Use This Folder";
 
@@ -36,11 +49,18 @@
 "スクショの保存先を選ぶと、ここに並びます。" = "Choose where your screenshots are saved and they’ll appear here.";
 "スクリーンショットはまだありません" = "No screenshots yet";
 "探しています…" = "Looking…";
-"トレイに出す" = "Show in Tray";
-"撮ったスクショをトレイに残す" = "Keep new screenshots in the tray";
+"新しい1枚をトレイに並べる" = "Put the Latest One in the Tray";
+"新しい%lld枚をトレイに並べる" = "Put the Latest %lld in the Tray";
+"撮ったスクショをトレイに残す" = "Keep screenshots in the tray";
 "フォルダを開く" = "Open Folder";
 "設定…" = "Settings…";
 "ShotTray を終了" = "Quit ShotTray";
+"編集" = "Edit";
+"カット" = "Cut";
+"ペースト" = "Paste";
+"すべてを選択" = "Select All";
+"ウインドウ" = "Window";
+"しまう" = "Minimize";
 "ウインドウを閉じる" = "Close Window";
 
 /* 初回の設定 */
@@ -51,31 +71,46 @@
 "読むのは、選んだフォルダだけです。変えていなければデスクトップです。" = "ShotTray reads only the folder you choose. It’s the Desktop unless you changed it.";
 "変更…" = "Change…";
 "macOS のサムネールを切る" = "Turn off the macOS thumbnail";
-"⇧⌘5 を押して「オプション」を開き、「フローティングサムネールを表示」のチェックを外します。切らないと、トレイに出るのが数秒遅れます。" = "Press ⇧⌘5, open Options, and uncheck Show Floating Thumbnail. Otherwise each shot reaches the tray a few seconds late.";
+"⇧⌘5 を押して「オプション」を開き、「フローティングサムネールを表示」のチェックを外します。切らないと、トレイに出るのが数秒遅れます。" = "Press ⇧⌘5, open Options, and uncheck Show Floating Thumbnail. Otherwise, each screenshot takes a few seconds to reach the tray.";
 "オプション" = "Options";
 "フローティングサムネールを表示" = "Show Floating Thumbnail";
 "最後の選択部分を記憶" = "Remember Last Selection";
 "マウスポインタを表示" = "Show Mouse Pointer";
 "どちらも、あとで設定から見直せます。" = "You can review both later in Settings.";
+"⇧⌘4 で、1枚撮ってみてください" = "Press ⇧⌘4 to take a test screenshot";
+"前に撮ったもの: %@" = "Last one: %@";
+"画面の隅に出てこないときは、⇧⌘5 の「オプション」で保存先を確かめてください。" = "If it doesn’t appear in the corner of the screen, press ⇧⌘5, open Options, and check the folder under Save to.";
+"トレイに届きました" = "It’s in the tray";
+"クリックでコピー、ドラッグで添付できます。ふだんはメニューバーにいます" = "Click it to copy, or drag it to attach. ShotTray lives in the menu bar";
+"システム設定で許可…" = "Allow in System Settings…";
 "はじめる" = "Get Started";
 
 /* 設定 */
 "ShotTray の設定" = "ShotTray Settings";
 "トレイ" = "Tray";
-"画面の収録も残す" = "Include screen recordings";
+"オフにすると、トレイは空になります。ファイルは残ります。" = "Turning this off empties the tray. Your files stay.";
+"画面収録も残す" = "Include screen recordings";
 "置き場所" = "Position";
 "左下" = "Bottom Left";
 "右下" = "Bottom Right";
-"残す枚数" = "Keep up to";
+"残す枚数" = "Screenshots to keep";
 "%lld枚" = "%lld";
+"✕ を押したとき" = "Clicking ✕";
+"ファイルは残ります。" = "The file stays.";
+"ファイルもゴミ箱に入ります。" = "The file moves to the Trash, too.";
 "古いものはトレイから外れます。ファイルは残ります。" = "Older ones leave the tray. The files stay.";
 "スクショの保存先" = "Screenshots Folder";
 "まだ選んでいません" = "Not chosen yet";
 "切り方を見る" = "Show How";
 "macOS のサムネール" = "macOS thumbnail";
-"トレイにすぐ出すには、切っておきます。" = "Turn it off so shots reach the tray right away.";
+"トレイにすぐ出すには、切っておきます。" = "Turn it off so screenshots reach the tray right away.";
+"戻すときは、同じ項目にもう一度チェックを入れます。切らなくても、トレイは使えます。" = "To bring it back, check the same item again. The tray also works with it on.";
 "起動" = "Startup";
 "ログイン時に開く" = "Open at login";
 "変えられませんでした。システム設定のログイン項目を確かめてください。" = "Couldn’t change this. Check Login Items in System Settings.";
 "システム設定で許可してください" = "Allow it in System Settings";
 "ログイン項目を開く" = "Open Login Items";
+"情報" = "About";
+"バージョン" = "Version";
+"使い方と問い合わせ" = "Help and Contact";
+"プライバシーポリシー" = "Privacy Policy";

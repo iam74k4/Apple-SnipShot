@@ -20,11 +20,26 @@ final class ShelfPanel: NSPanel {
         hasShadow = false
         // 出し入れの動きは中身（SwiftUI）が付ける。窓の側の動きは、途中で大きさを変えたときに古い枠が残るので使わない
         animationBehavior = .none
+        // 押せるところの説明は、ほかのアプリを使っている間も出す（このパネルは前面にならない）
+        allowsToolTipsWhenApplicationIsInactive = true
         title = tr("スクリーンショットのトレイ")
+        hideFromCaptures()
     }
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+}
+
+extension NSWindow {
+    /// 次に撮るスクリーンショットに写り込まないようにする。
+    /// macOS 27 の撮影では写らないことを確かめた。撮り方によっては写ることがあるので、確かな逃げ道として「トレイをしまう」もある
+    func hideFromCaptures() {
+        #if DEBUG
+        // 紹介の画像や動画を撮るとき: open ShotTray.app --args --capturable
+        if CommandLine.arguments.contains("--capturable") { return }
+        #endif
+        sharingType = .none
+    }
 }
 
 /// アプリが前面でなくても、1回目のクリックでボタンを押せる・ドラッグを始められるホスティングビュー。

@@ -3,10 +3,15 @@
 撮ったスクリーンショットを、画面の隅のトレイに残す macOS のメニューバーアプリ。クリックでコピー、ドラッグで添付できます。
 Mac App Store で配る予定です（まだ公開していません）。
 
-- 撮るたびに、右下（か左下）のトレイに積みます。✕ か「すべて消す」で外すまで残ります。外してもファイルは消しません
-- ポインタを乗せると広がります。右クリックで Finder で表示・ゴミ箱に入れる
-- メニューバーから、最近の6枚を見て、コピーしたりトレイに出したりできます
-- 画面の収録も残せます。日本語と英語。macOS 14 以降
+- macOS の撮影（⇧⌘3・⇧⌘4・⇧⌘5）で保存したスクリーンショットと画面収録を、左下か右下のトレイに積みます
+- ポインタを乗せると、1枚ずつ並びます。右クリックで、開く・Finderに表示・トレイから外す・ゴミ箱に入れる
+- 外すか、残す枚数（3か5）を超えるか、ファイルが無くなるまで残ります。再起動しても戻ります。外しても、ファイルは消えません
+- 左上の ✕ は、初めは外すだけです。設定で、ファイルもゴミ箱に入れるように変えられます（✕ が赤くなります）
+- 邪魔なときは「トレイをしまう」。次に撮ったときか、メニューの「しまったトレイを戻す」で戻ります
+- メニューバーから、最近の6枚をコピー・添付できます。「新しい5枚をトレイに並べる」で、残す枚数まで並びます
+- 通信はしません。読むのは、選んだフォルダだけです。日本語と英語。macOS 14 以降
+
+クリップボードだけに撮ったもの（⌃ を足した撮影）は出ません。ほかの撮影アプリのものは、出ないことがあります。
 
 [Nonet](https://github.com/iam74k4/Apple-Nonet) の開発中の版にあった「撮ったスクショを右下に残す」「最近のスクショ」を、独立したアプリに切り出したものです。
 
@@ -18,6 +23,7 @@ make test    # 自動テスト
 ```
 
 `make run` は `Apple Development` の証明書があればそれで署名します。無ければ ad-hoc 署名になり、ビルドのたびに保存先のフォルダを選び直すことがあります。
+`dist/ShotTray.app` が動いていれば、終了させてから入れ替えます。ほかの場所の ShotTray は止めません。
 
 確かめるときに使えるもの（デバッグ版だけ）:
 
@@ -25,6 +31,7 @@ make test    # 自動テスト
 |---|---|
 | 初回の設定から試し直す | `open dist/ShotTray.app --args --reset` |
 | 選ぶ画面を通さずにフォルダを渡す | `open -a $PWD/dist/ShotTray.app <フォルダ>` |
+| トレイを撮影に写す（ふだんは写らないようにしてある） | `open dist/ShotTray.app --args --capturable` |
 | 画面を PNG に書き出す | `SHOTTRAY_PREVIEWS=<フォルダ> swift test --filter PreviewTests` |
 | 動きの記録を見る | `/usr/bin/log stream --level debug --predicate 'subsystem == "com.iam74k4.ShotTray"'` |
 
@@ -37,10 +44,18 @@ make test    # 自動テスト
 | `Screenshots` | フォルダからスクリーンショットを見分ける。新しく撮ったものを見つける |
 | `FolderWatcher` | フォルダの変化を見張る |
 | `ShelfController`・`ShelfLayout`・`ShelfPanel`・`ShelfView` | トレイ（動き・寸法・窓・見た目） |
+| `ShotThumbnails` | トレイとメニューで使うサムネイル。ファイルが変わったら読み直す |
+| `ShotFiles` | ファイルを小さく読む、クリップボードに入れる |
 | `RecentMenu`・`WelcomeView`・`SettingsView`・`Toast` | ほかの画面 |
-| `ShotFiles` | サムネイル、クリップボード |
+| `FocusReturn` | 画面を閉じたら、前に使っていたアプリに戻す |
+| `LaunchAtLogin`・`Preferences` | ログイン時に開く、設定 |
+| `AppInfo` | 版と、公開ページのリンク先 |
+| `Style`・`Localization`・`Log` | 色とボタン、文言、動きの記録 |
 
 文言は `tr("日本語の原文")` と書き、英語を `bundle/en.lproj/Localizable.strings` に足します。抜けはテストで落ちます。
 
-- App Store に出す手順と、サンドボックスで確かめたこと: [docs/app-store.md](docs/app-store.md)
-- プライバシーポリシー: [PRIVACY.md](PRIVACY.md)
+- App Store に出す手順、審査メモ、サンドボックスで確かめたこと: [docs/app-store.md](docs/app-store.md)
+- App Store に載せる文と画像: [docs/store-listing.md](docs/store-listing.md)
+- 出す前の確認表: [docs/release-check.md](docs/release-check.md)
+- 公開ページに載せるもの: [使い方と問い合わせ](docs/support.md)、[プライバシーポリシー](PRIVACY.md)
+- 変更の記録: [CHANGELOG.md](CHANGELOG.md)

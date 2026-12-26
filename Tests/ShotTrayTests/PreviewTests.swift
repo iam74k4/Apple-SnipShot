@@ -62,30 +62,73 @@ import Testing
     @Test func shelf() async throws {
         let (items, images) = samples()
         let store = ShelfStore()
-        (store.items, store.thumbnails, store.now) = (Array(items.prefix(5)), images, now)
-        try await save("shelf-pile", ShelfView(store: store, actions: .init()), size: ShelfLayout.pileSize(count: 5))
+        let thumbnails = ShotThumbnails()
+        thumbnails.preview(images)
+        (store.items, store.now) = (Array(items.prefix(5)), now)
+        try await save("shelf-pile", ShelfView(store: store, thumbnails: thumbnails, actions: .init()), size: ShelfLayout.pileSize(count: 5))
         store.isExpanded = true
-        let size = ShelfLayout.listSize(visible: 5)
-        store.pointer = CGPoint(x: size.width / 2, y: size.height - 230)
-        try await save("shelf-list", ShelfView(store: store, actions: .init()), size: size)
-        store.hasProblem = true
-        try await save("shelf-problem", ShelfView(store: store, actions: .init()), size: ShelfLayout.problemPanelSize)
+        for (name, height, dark) in [("shelf-list", 805, true), ("shelf-list-light", 805, false), ("shelf-list-low", 560, true)] as [(String, CGFloat, Bool)] {
+            store.fit = ShelfLayout.fit(5, screenHeight: height)
+            let size = ShelfLayout.listSize(store.fit)
+            store.pointer = CGPoint(x: size.width / 2, y: size.height - 230 * store.fit.scale)
+            try await save(name, ShelfView(store: store, thumbnails: thumbnails, actions: .init()), size: size, dark: dark)
+        }
+        // ✕ で、ファイルもゴミ箱に入れる設定
+        store.trashesOnClose = true
+        store.fit = ShelfLayout.fit(5, screenHeight: 805)
+        store.pointer = CGPoint(x: ShelfLayout.listSize(store.fit).width / 2, y: ShelfLayout.listSize(store.fit).height - 230)
+        try await save("shelf-list-trash", ShelfView(store: store, thumbnails: thumbnails, actions: .init()), size: ShelfLayout.listSize(store.fit))
+        for (name, loss, dark) in [("shelf-problem", .moved, true), ("shelf-disconnected", .disconnected("撮影用の外付けディスク"), false),
+                                    ("shelf-disconnected-long", .disconnected("社内マニュアル撮影用の外付けディスク（二〇二六年度・予備その二）"), true)] as [(String, FolderAccess.Loss, Bool)] {
+            store.loss = loss
+            try await save(name, ShelfView(store: store, thumbnails: thumbnails, actions: .init()), size: ShelfLayout.problemPanelSize, dark: dark)
+        }
     }
 
     @Test func menu() async throws {
         let (items, images) = samples()
         let recent = RecentShots()
-        recent.preview(items: items, thumbnails: images, now: now)
+        recent.preview(items: items, now: now)
+        recent.thumbnails.preview(images)
+        let tray = ShelfStore()
+        tray.items = items
         let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: "ShotTrayPreview")))
-        try await save("menu", RecentMenuView(recent: recent, access: access(chosen: true), preferences: preferences, actions: .init()))
-        try await save("menu-no-folder", RecentMenuView(recent: RecentShots(), access: access(chosen: false), preferences: preferences, actions: .init()))
+        try await save("menu", RecentMenuView(recent: recent, access: access(chosen: true), tray: tray, preferences: preferences, actions: .init()))
+        try await save("menu-light", RecentMenuView(recent: recent, access: access(chosen: true), tray: tray, preferences: preferences, actions: .init()), dark: false)
+        try await save("menu-no-folder", RecentMenuView(recent: RecentShots(), access: access(chosen: false), tray: ShelfStore(), preferences: preferences, actions: .init()))
+    }
+
+    private func welcome(_ access: FolderAccess, _ recent: RecentShots, hasArrived: Bool = false) -> WelcomeView {
+        let progress = WelcomeProgress()
+        progress.hasArrived = hasArrived
+        return WelcomeView(access: access, recent: recent, progress: progress, launchAtLogin: LaunchAtLogin(), onChooseFolder: {}, onStart: {})
     }
 
     @Test func windows() async throws {
-        try await save("welcome", WelcomeView(access: access(chosen: false), onChooseFolder: {}, onStart: {}))
-        try await save("welcome-light", WelcomeView(access: access(chosen: true), onChooseFolder: {}, onStart: {}), dark: false)
+        let recent = RecentShots()
+        recent.preview(items: samples().0.reversed(), now: now)
+        try await save("welcome", welcome(access(chosen: false), RecentShots()))
+        try await save("welcome-light", welcome(access(chosen: true), recent), dark: false)
+        try await save("welcome-arrived", welcome(access(chosen: true), recent, hasArrived: true))
         let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: "ShotTrayPreview")))
-        try await save("settings", SettingsView(preferences: preferences, access: access(chosen: true), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
-        try await save("toast", ToastView(text: "スクリーンショットをコピーしました"))
+        for (name, dark) in [("settings", true), ("settings-light", false)] {
+            try await save(name, SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}), dark: dark)
+        }
+        preferences.trashesOnClose = true
+        try await save("settings-trash", SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
+        preferences.trashesOnClose = false
+        try await save("toast", ToastView(text: tr("スクリーンショットをコピーしました")))
+    }
+
+    /// スクショが1枚も無いフォルダを選んだとき
+    @Test func wrongFolder() async throws {
+        let recent = RecentShots()
+        recent.preview(items: [], now: now)
+        let access = try access(chosen: false)
+        access.adopt(URL(filePath: "/Users/Shared", directoryHint: .isDirectory))
+        let preferences = Preferences(defaults: try #require(UserDefaults(suiteName: "ShotTrayPreview")))
+        try await save("wrong-menu", RecentMenuView(recent: recent, access: access, tray: ShelfStore(), preferences: preferences, actions: .init()))
+        try await save("wrong-welcome", welcome(access, recent))
+        try await save("wrong-settings", SettingsView(preferences: preferences, access: access, recent: recent, launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
     }
 }

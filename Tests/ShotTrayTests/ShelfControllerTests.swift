@@ -5,7 +5,7 @@ import Testing
 /// トレイ: 新しく撮ったものだけを積む・残す・外す・置き場所
 @MainActor
 @Suite struct ShelfControllerTests {
-    private let screen = ScreenGeometry(frame: CGRect(x: 0, y: 0, width: 1440, height: 900), visibleFrame: CGRect(x: 0, y: 70, width: 1440, height: 805))
+    private let screen = hiddenScreen
     private let folder = URL(filePath: "/tmp/shots", directoryHint: .isDirectory)
     private let start = Date(timeIntervalSince1970: 50_000)
 
@@ -31,9 +31,9 @@ import Testing
         let shelf = ShelfController()
         let (screen, start) = (self.screen, self.start)
         shelf.screens = { [screen] }
-        shelf.mouseLocation = { CGPoint(x: 700, y: 400) }
+        shelf.mouseLocation = { CGPoint(x: screen.frame.midX, y: 400) }
         shelf.now = { start }
-        shelf.list = { _, _ in log.listing }
+        shelf.list = { _, _, _ in log.listing }
         shelf.watchesFolder = false
         shelf.loadsThumbnails = false
         shelf.fileExists = { !log.missing.contains($0) }
@@ -53,12 +53,12 @@ import Testing
 
     private func started(existing: [ScreenshotItem] = [], _ options: ShelfController.Options = .init()) async -> (ShelfController, Log) {
         let (shelf, log) = makeShelf(existing: existing)
-        shelf.apply(options, folder: folder, isLost: false)
+        shelf.apply(options, folder: folder, loss: nil)
         await shelf.waitUntilStarted()
         return (shelf, log)
     }
 
-    private func finish(_ shelf: ShelfController) { shelf.apply(.init(isEnabled: false), folder: nil, isLost: false) }
+    private func finish(_ shelf: ShelfController) { shelf.apply(.init(isEnabled: false), folder: nil, loss: nil) }
 
     @Test func showsOnlyWhatIsTakenAfterStarting() async {
         let old = shot(-900)
@@ -77,7 +77,7 @@ import Testing
         for last in 1...7 { shelf.receive(.found(shots(1...last))) }
         #expect(shelf.items == shots(3...7))
         // 残す数を減らすと、その場で古いものから外れる
-        shelf.apply(.init(limit: 3), folder: folder, isLost: false)
+        shelf.apply(.init(limit: 3), folder: folder, loss: nil)
         #expect(shelf.items == shots(5...7))
         finish(shelf)
     }
@@ -112,6 +112,74 @@ import Testing
         finish(shelf)
     }
 
+    /// ✕: 初めはトレイから外すだけ。設定を変えると、ファイルもゴミ箱に入れる
+    @Test func closingFollowsTheSetting() async {
+        let (shelf, log) = await started()
+        var uptime: TimeInterval = 100
+        shelf.uptime = { uptime }
+        shelf.receive(.found(shots(1...4)))
+        // 並びが変わった直後の1回は、2度押しとみなして受けない
+        shelf.close(shot(4))
+        #expect(shelf.items == shots(1...4))
+        uptime += ShelfController.removeGuard
+        #expect(shelf.close(shot(4)) == nil)
+        #expect(shelf.items == shots(1...3))
+        #expect(log.trashed.isEmpty)
+
+        shelf.apply(.init(trashesOnClose: true), folder: folder, loss: nil)
+        #expect(shelf.store.trashesOnClose)
+        uptime += 1
+        await shelf.close(shot(3))?.value
+        #expect(log.trashed == [shot(3).url])
+        #expect(shelf.items == shots(1...2))
+        // 続けて押した勢いで、ずれてきた隣の1枚まで消さない
+        uptime += ShelfController.closeGuard / 2
+        #expect(shelf.close(shot(2)) == nil)
+        #expect(shelf.items == shots(1...2))
+        // 時刻の札を新しくしただけでは、並びは変わらない
+        uptime += ShelfController.closeGuard
+        shelf.receive(.found(shots(1...2)))
+        await shelf.close(shot(2))?.value
+        #expect(log.trashed == [shot(3).url, shot(2).url])
+        // 束から広がった直後も受けない
+        uptime += 1
+        shelf.setExpanded(true)
+        #expect(shelf.close(shot(1)) == nil)
+        #expect(shelf.items == [shot(1)])
+        // 「すべて外す」は、この設定でもファイルを消さない
+        shelf.clearAll()
+        #expect(log.trashed.count == 2)
+        finish(shelf)
+    }
+
+    /// 収録を残さない設定にしたら、もうトレイにある収録も外す
+    @Test func turningOffRecordingsRemovesThem() async {
+        let (shelf, _) = await started()
+        let video = ScreenshotItem(url: folder.appending(path: "Screen Recording 1.mov"), date: shot(2).date)
+        shelf.place([shot(3), video, shot(1)])
+        shelf.apply(.init(includesVideos: false), folder: folder, loss: nil)
+        #expect(shelf.items == [shot(3), shot(1)])
+        finish(shelf)
+    }
+
+    /// 入れ終わる前にもう一度押しても、2度目は頼まない（できなかったという知らせを出さない）
+    @Test func trashingTheSameShotTwiceAsksOnce() async {
+        let (shelf, log) = await started()
+        shelf.receive(.found(shots(1...2)))
+        shelf.moveToTrash = { url in
+            try await Task.sleep(for: .milliseconds(50))
+            guard !log.trashed.contains(url) else { throw CocoaError(.fileNoSuchFile) }
+            log.trashed.append(url)
+        }
+        async let first: Void = shelf.trash(shot(2))
+        async let second: Void = shelf.trash(shot(2))
+        _ = await (first, second)
+        #expect(log.trashed == [shot(2).url])
+        #expect(log.trashFailed == 0)
+        #expect(shelf.items == [shot(1)])
+        finish(shelf)
+    }
+
     @Test func dropsFilesThatAreGone() async {
         let (shelf, log) = await started()
         shelf.receive(.found(shots(1...2)))
@@ -131,7 +199,8 @@ import Testing
         #expect(list.height > pile.height)
         #expect(list.minY == pile.minY)
         #expect(list.minX == pile.minX)
-        #expect(corner == .right ? pile.maxX > 1400 : pile.minX < 40)
+        let screen = self.screen
+        #expect(corner == .right ? pile.maxX == screen.frame.maxX - 4 : pile.minX == screen.frame.minX + 4)
         shelf.pointerInside(false)
         #expect(shelf.panelFrame == pile)
         finish(shelf)
@@ -148,10 +217,10 @@ import Testing
         finish(shelf)
     }
 
-    /// メニューの「トレイに出す」は、残す設定がオフでも使える
+    /// メニューの「新しい○枚をトレイに並べる」は、残す設定がオフでも使える
     @Test func placesRecentShotsEvenWhenOff() async {
         let (shelf, _) = makeShelf()
-        shelf.apply(.init(isEnabled: false), folder: folder, isLost: false)
+        shelf.apply(.init(isEnabled: false), folder: folder, loss: nil)
         shelf.place(shots(1...6))
         #expect(shelf.items == shots(2...6))
         #expect(shelf.isVisible)
@@ -162,42 +231,163 @@ import Testing
     @Test func asksForTheFolderAgainWhenItIsLost() async {
         let (shelf, log) = makeShelf()
         log.listing = .unreadable
-        shelf.apply(.init(), folder: folder, isLost: false)
+        shelf.apply(.init(), folder: folder, loss: nil)
         await shelf.waitUntilStarted()
         #expect(log.lost == 1)
-        shelf.apply(.init(), folder: nil, isLost: true)
+        shelf.apply(.init(), folder: nil, loss: .moved)
         #expect(shelf.isVisible)
-        #expect(shelf.store.hasProblem)
+        #expect(shelf.store.showsProblem)
         // オフなら知らせも出さない
         finish(shelf)
-        shelf.apply(.init(isEnabled: false), folder: nil, isLost: true)
+        shelf.apply(.init(isEnabled: false), folder: nil, loss: .moved)
         #expect(!shelf.isVisible)
     }
 
-    /// 本物のフォルダを見張り、撮った（ファイルが増えた）ものを積む
-    @Test func watchesARealFolder() async throws {
-        let real = FileManager.default.temporaryDirectory.appending(path: "ShotTrayWatch-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: real) }
-        try Data().write(to: real.appending(path: "Screenshot old.png"))
-        let shelf = ShelfController()
-        let screen = self.screen
-        shelf.screens = { [screen] }
-        shelf.loadsThumbnails = false
-        shelf.apply(.init(), folder: real, isLost: false)
-        await shelf.waitUntilStarted()
-        try Data().write(to: real.appending(path: "Screenshot new.png"))
-        for _ in 0..<50 where shelf.items.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(shelf.items.map(\.url.lastPathComponent) == ["Screenshot new.png"])
+    /// 名前を変えたものは、トレイの同じ場所に残る。上書き保存しても増えない
+    @Test func followsRenamedAndRewrittenFiles() async {
+        let (shelf, log) = await started()
+        func file(_ name: String, _ number: Int) -> ScreenshotItem {
+            ScreenshotItem(url: folder.appending(path: name), date: start.addingTimeInterval(TimeInterval(number)), number: UInt64(number))
+        }
+        shelf.receive(.found([file("b.png", 2), file("a.png", 1)]))
+        log.missing = [file("a.png", 1).url]
+        shelf.receive(.found([file("b.png", 2), file("見積.png", 1)]))
+        #expect(shelf.items.map(\.url.lastPathComponent) == ["b.png", "見積.png"])
+        // 外してから名前を変えても、戻らない
+        shelf.remove(file("b.png", 2))
+        shelf.receive(.found([file("別名.png", 2), file("見積.png", 1)]))
+        #expect(shelf.items.map(\.url.lastPathComponent) == ["見積.png"])
         finish(shelf)
+    }
+
+    /// 見張りが気づく前にメニューから出したものを、二重に積まない
+    @Test func neverShowsTheSameFileTwice() async {
+        let (shelf, _) = await started()
+        shelf.place(shots(1...2))
+        shelf.receive(.found(shots(1...3)))
+        #expect(shelf.items == shots(1...3))
+        finish(shelf)
+    }
+
+    /// 一覧を読んでいる間に撮ったものも、見落とさない
+    @Test func catchesAShotTakenWhileReadingTheFolder() async {
+        let (shelf, _) = await started(existing: [shot(0), shot(-900)])
+        shelf.receive(.found([shot(0), shot(-900)]))
+        #expect(shelf.items == [shot(0)])
+        finish(shelf)
+    }
+
+    @Test func putAwayKeepsTheShotsUntilTheNextOne() async {
+        let (shelf, _) = await started()
+        shelf.receive(.found(shots(1...2)))
+        shelf.putAway()
+        #expect(!shelf.isVisible && shelf.items.count == 2)
+        // 一覧を読み直しても、設定を変えても、勝手には出ない
+        shelf.receive(.found(shots(1...2)))
+        shelf.apply(.init(corner: .left), folder: folder, loss: nil)
+        #expect(!shelf.isVisible)
+        shelf.bringBack()
+        #expect(shelf.isVisible)
+        shelf.putAway()
+        shelf.receive(.found(shots(1...3)))
+        #expect(shelf.isVisible && shelf.items == shots(1...3))
+        // 空にしたら、しまった印も消える
+        shelf.putAway()
+        shelf.clearAll()
+        #expect(!shelf.store.isPutAway)
+        finish(shelf)
+    }
+
+    /// ディスクを外している間は積んだものを隠し、つないだら戻す。知らせは ✕ で閉じられ、わけが変わるまで出し直さない
+    @Test func hidesTheTrayWhileTheFolderIsAway() async {
+        let (shelf, log) = await started()
+        shelf.receive(.found(shots(1...2)))
+        log.missing = Set(shots(1...2).map(\.url))
+        shelf.apply(.init(), folder: nil, loss: .disconnected("外付け"))
+        #expect(shelf.store.showsProblem && !shelf.store.showsTray && shelf.items.count == 2)
+        shelf.dismissProblem()
+        shelf.apply(.init(limit: 5), folder: nil, loss: .disconnected("外付け"))
+        #expect(!shelf.isVisible)
+        shelf.apply(.init(), folder: nil, loss: .moved)
+        #expect(shelf.isVisible && shelf.store.showsProblem)
+        log.missing = []
+        shelf.apply(.init(), folder: folder, loss: nil)
+        await shelf.waitUntilStarted()
+        #expect(shelf.items == shots(1...2) && shelf.store.showsTray)
+        finish(shelf)
+    }
+
+    /// 画面が2つあるとき、新しく撮ったものはポインタのある画面に出る。広げている間と、引っ張っている間は動かない
+    @Test func comesToTheScreenWithThePointer() async throws {
+        let (shelf, _) = await started()
+        let second = ScreenGeometry(frame: screen.frame.offsetBy(dx: -2000, dy: 0), visibleFrame: screen.visibleFrame.offsetBy(dx: -2000, dy: 0))
+        let first = screen
+        shelf.screens = { [first, second] }
+        func isOn(_ screen: ScreenGeometry) throws -> Bool { screen.frame.contains(try #require(shelf.panelFrame)) }
+        shelf.receive(.found(shots(1...1)))
+        #expect(try isOn(first))
+        shelf.mouseLocation = { CGPoint(x: second.frame.midX, y: 400) }
+        shelf.receive(.found(shots(1...1)))
+        #expect(try isOn(first))
+        shelf.isMouseDown = { true }
+        shelf.receive(.found(shots(1...2)))
+        #expect(try isOn(first))
+        shelf.isMouseDown = { false }
+        shelf.pointerInside(true)
+        shelf.receive(.found(shots(1...3)))
+        #expect(try isOn(first))
+        shelf.pointerInside(false)
+        shelf.receive(.found(shots(1...4)))
+        #expect(try isOn(second))
+        finish(shelf)
+    }
+
+    /// 前に開いていたときのトレイを、フォルダを開けたときに1回だけ戻す
+    @Test func restoresTheTrayOnce() async {
+        let (shelf, log) = makeShelf(existing: shots(1...2))
+        var saved: [TrayMemory] = []
+        let folder = self.folder
+        shelf.remember = { saved.append($0) }
+        shelf.memory = TrayMemory(names: ["Screenshot 2.png", "消した.png", "Screenshot 1.png"], isPutAway: true)
+        shelf.itemAt = { url in
+            url.lastPathComponent.hasPrefix("Screenshot") ? ScreenshotItem(url: folder.appending(path: url.lastPathComponent), date: Date(timeIntervalSince1970: 1)) : nil
+        }
+        // フォルダを開けないうちは、覚えたものを空で上書きしない
+        shelf.apply(.init(), folder: nil, loss: .moved)
+        #expect(saved.isEmpty)
+        shelf.apply(.init(), folder: folder, loss: nil)
+        await shelf.waitUntilStarted()
+        #expect(shelf.items.map(\.url.lastPathComponent) == ["Screenshot 2.png", "Screenshot 1.png"])
+        #expect(!shelf.isVisible && shelf.store.isPutAway)
+        log.listing = .found(shots(1...3))
+        shelf.receive(log.listing)
+        #expect(saved.last == TrayMemory(names: ["Screenshot 3.png", "Screenshot 2.png", "Screenshot 1.png"]))
+        finish(shelf)
+        #expect(saved.last == TrayMemory())
+        // 残す設定がオフなら、戻さない
+        let (off, _) = makeShelf()
+        off.memory = TrayMemory(names: ["Screenshot 1.png"])
+        off.apply(.init(isEnabled: false), folder: folder, loss: nil)
+        #expect(off.items.isEmpty && off.memory == nil)
     }
 }
 
 @Suite struct ShelfLayoutTests {
-    @Test func showsOnlyAsManyAsFitOnTheScreen() {
-        #expect(ShelfLayout.visibleCount(5, screenHeight: 1000) == 5)
-        #expect(ShelfLayout.visibleCount(5, screenHeight: 560) == 3)
-        #expect(ShelfLayout.visibleCount(5, screenHeight: 100) == 1)
+    /// 画面が低いほど、間を詰め、絵を縮めて、5枚とも並べる。パネルは画面からはみ出さない
+    @Test(arguments: [480, 537, 697, 797, 805, 840, 1000, 1400] as [CGFloat]) func fitsEveryShotOnTheScreen(_ height: CGFloat) {
+        let fit = ShelfLayout.fit(5, screenHeight: height)
+        #expect(fit.count == (height < 530 ? 4 : 5))
+        #expect(ShelfLayout.listSize(fit).height <= height - 8)
+        #expect(fit.spacing >= ShelfLayout.minimumSpacing && fit.spacing <= ShelfLayout.itemSpacing)
+    }
+
+    @Test func shrinksOnlyWhenItMust() {
+        #expect(ShelfLayout.fit(5, screenHeight: 1000) == ShelfFit(count: 5))
+        // 1440x900 の Mac では、絵は元の大きさのまま
+        #expect(ShelfLayout.fit(5, screenHeight: 805).scale == 1)
+        #expect(ShelfLayout.fit(5, screenHeight: 697).scale < 1)
+        #expect(ShelfLayout.fit(3, screenHeight: 697).scale == 1)
+        #expect(ShelfLayout.fit(5, screenHeight: 100).count == 1)
     }
 
     @Test func picksTheScreenUnderThePointerOrTheNearest() {
@@ -209,42 +399,226 @@ import Testing
     }
 }
 
-/// 本物のフォルダの名前を変えた・消したとき（許可から開き直すところまで、アプリと同じつなぎ方で）
+/// 本物のフォルダとファイルで、アプリと同じつなぎ方で確かめる
 @MainActor
-@Suite struct MovedFolderTests {
-    @Test func followsARenamedFolderAndNoticesADeletedOne() async throws {
-        let base = FileManager.default.temporaryDirectory.appending(path: "ShotTrayMove-\(UUID().uuidString)", directoryHint: .isDirectory)
-        let folder = base.appending(path: "before", directoryHint: .isDirectory), moved = base.appending(path: "after", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+@Suite struct RealFolderTests {
+    private func makeAccess(_ defaults: UserDefaults) -> FolderAccess {
+        FolderAccess(defaults: defaults, makeBookmark: { try $0.bookmarkData() }, resolveBookmark: {
+            var isStale = false
+            return (try URL(resolvingBookmarkData: $0, options: [.withoutUI, .withoutMounting], bookmarkDataIsStale: &isStale), isStale)
+        })
+    }
+
+    private func withShelf(_ body: (URL, FolderAccess, ShelfController) async throws -> Void) async throws {
+        let base = try temporaryFolder("ShotTrayReal")
         let name = "ShotTrayTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: base) }
-        let access = FolderAccess(defaults: defaults, makeBookmark: { try $0.bookmarkData() }, resolveBookmark: {
-            var isStale = false
-            return (try URL(resolvingBookmarkData: $0, bookmarkDataIsStale: &isStale), isStale)
-        })
-        let shelf = ShelfController()
+        let folder = base.appending(path: "before", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: folder.appending(path: "Screenshot old.png"))
+        let access = makeAccess(defaults), shelf = ShelfController()
+        shelf.screens = { [hiddenScreen] }
         shelf.loadsThumbnails = false
         shelf.connect(to: access) { .init() }
+        // 前からあったものと、これから撮るものの時刻を離す
+        try await Task.sleep(for: .milliseconds(50))
         #expect(access.adopt(folder))
         await shelf.waitUntilStarted()
-        try Data().write(to: folder.appending(path: "Screenshot 1.png"))
-        try await eventually { shelf.items.count == 1 }
-
-        try FileManager.default.moveItem(at: folder, to: moved)
-        try await eventually { shelf.items.isEmpty && !shelf.isVisible }
-        #expect(access.folder?.lastPathComponent == "after")
-        await shelf.waitUntilStarted()
-        try Data().write(to: moved.appending(path: "Screenshot 2.png"))
-        try await eventually { shelf.items.map(\.url.lastPathComponent) == ["Screenshot 2.png"] }
-
-        try FileManager.default.removeItem(at: moved)
-        try await eventually { access.isLost && shelf.store.hasProblem }
-        shelf.apply(.init(isEnabled: false), folder: nil, isLost: false)
+        #expect(shelf.items.isEmpty)
+        try await body(folder, access, shelf)
+        shelf.apply(.init(isEnabled: false), folder: nil, loss: nil)
     }
 
-    private func eventually(_ condition: () -> Bool) async throws {
-        for _ in 0..<40 where !condition() { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(condition())
+    private func names(_ shelf: ShelfController) -> [String] { shelf.items.map(\.url.lastPathComponent) }
+
+    @Test func followsARenamedFolderAndNoticesADeletedOne() async throws {
+        try await withShelf { folder, access, shelf in
+            let moved = folder.deletingLastPathComponent().appending(path: "after", directoryHint: .isDirectory)
+            try Data().write(to: folder.appending(path: "Screenshot 1.png"))
+            try await eventually("撮ったものが積まれる") { names(shelf) == ["Screenshot 1.png"] }
+            try FileManager.default.moveItem(at: folder, to: moved)
+            try await eventually("動いた先に付け替わる") { shelf.items.first?.url.deletingLastPathComponent().lastPathComponent == "after" }
+            #expect(access.folder?.lastPathComponent == "after")
+            await shelf.waitUntilStarted()
+            try Data().write(to: moved.appending(path: "Screenshot 2.png"))
+            try await eventually("動いた先でも積まれる") { names(shelf) == ["Screenshot 2.png", "Screenshot 1.png"] }
+            try FileManager.default.removeItem(at: moved)
+            try await eventually("消えたら知らせる") { access.loss == .moved && shelf.store.showsProblem }
+        }
+    }
+
+    @Test func forgetsTheOldFolderWhenAnotherIsChosen() async throws {
+        try await withShelf { folder, access, shelf in
+            try Data().write(to: folder.appending(path: "Screenshot 1.png"))
+            try await eventually { names(shelf) == ["Screenshot 1.png"] }
+            let other = folder.deletingLastPathComponent().appending(path: "other", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+            #expect(access.adopt(other))
+            #expect(shelf.items.isEmpty && !shelf.isVisible)
+        }
+    }
+
+    /// 名前を変える・外してから変える・消して同じ名前で撮り直す
+    @Test func tellsRenamesFromNewShots() async throws {
+        try await withShelf { folder, _, shelf in
+            func at(_ name: String) -> URL { folder.appending(path: name) }
+            try Data([1]).write(to: at("Screenshot 1.png"))
+            try await eventually { names(shelf) == ["Screenshot 1.png"] }
+            try FileManager.default.moveItem(at: at("Screenshot 1.png"), to: at("Screenshot 見積.png"))
+            try await eventually("その場で名前が変わる") { names(shelf) == ["Screenshot 見積.png"] }
+            shelf.remove(shelf.items[0])
+            try FileManager.default.moveItem(at: at("Screenshot 見積.png"), to: at("Screenshot 完成.png"))
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(shelf.items.isEmpty, "外したものは、名前を変えても戻らない")
+            try FileManager.default.removeItem(at: at("Screenshot 完成.png"))
+            try writeCapture([2], to: at("Screenshot 完成.png"))
+            try await eventually("同じ名前で撮り直したものは新しい") { names(shelf) == ["Screenshot 完成.png"] }
+        }
+    }
+
+    /// macOS が撮ったものと同じ印を付けて書く
+    private func writeCapture(_ bytes: [UInt8], to url: URL) throws {
+        let hidden = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent)")
+        try Data(bytes).write(to: hidden)
+        let path = hidden.path(percentEncoded: false)
+        #expect(setxattr(path, ScreenshotFolder.marks[0], [1], 1, 0, 0) == 0)
+        try FileManager.default.moveItem(at: hidden, to: url)
+    }
+
+    /// 画像を縮めるアプリなどが、別のファイルで置き換えて保存しても、新しいものとして積まない。外したものも戻らない
+    @Test func ignoresShotsThatAreReplacedWhenSaved() async throws {
+        try await withShelf { folder, _, shelf in
+            func at(_ name: String) -> URL { folder.appending(path: name) }
+            try writeCapture([1], to: at("Screenshot 1.png"))
+            try await eventually { names(shelf) == ["Screenshot 1.png"] }
+            shelf.remove(shelf.items[0])
+            try Data([2]).write(to: at("Screenshot 1.png"), options: .atomic)
+            try Data([2]).write(to: at("Screenshot old.png"), options: .atomic)
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(shelf.items.isEmpty)
+            try writeCapture([3], to: at("Screenshot 2.png"))
+            try await eventually { names(shelf) == ["Screenshot 2.png"] }
+        }
+    }
+
+    /// 見張っている間に読むのは新しい30件だけでも、奥にあった古いものの上書きを、新しいとはみなさない
+    @Test func ignoresOldShotsBeyondTheScanLimit() async throws {
+        try await withShelf { folder, access, shelf in
+            let other = folder.deletingLastPathComponent().appending(path: "many", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+            for number in 0..<(ShelfController.scanLimit + 5) {
+                let url = other.appending(path: "Screenshot \(number).png")
+                try Data().write(to: url)
+                try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSinceNow: -3600 + Double(number))], ofItemAtPath: url.path(percentEncoded: false))
+            }
+            #expect(access.adopt(other))
+            await shelf.waitUntilStarted()
+            try Data([1]).write(to: other.appending(path: "Screenshot 0.png"), options: .atomic)
+            try await Task.sleep(for: .milliseconds(700))
+            #expect(shelf.items.isEmpty)
+        }
+    }
+
+    /// 1枚を別の1枚の名前へ上書きで移しても、同じファイルを2つ並べない
+    @Test func movingOneShotOverAnotherLeavesOne() async throws {
+        try await withShelf { folder, _, shelf in
+            func at(_ name: String) -> URL { folder.appending(path: name) }
+            try Data([1]).write(to: at("Screenshot 1.png"))
+            try await eventually { shelf.items.count == 1 }
+            try Data([2]).write(to: at("Screenshot 1-fs8.png"))
+            try await eventually { shelf.items.count == 2 }
+            #expect(rename(at("Screenshot 1-fs8.png").path(percentEncoded: false), at("Screenshot 1.png").path(percentEncoded: false)) == 0)
+            try await eventually { names(shelf) == ["Screenshot 1.png"] }
+        }
+    }
+
+    /// 上のフォルダの名前が変わっても、「開けません」と言わずに、動いた先で続ける
+    @Test func followsARenamedParentFolder() async throws {
+        try await withShelf { folder, access, shelf in
+            let parent = folder.deletingLastPathComponent()
+            let moved = parent.deletingLastPathComponent().appending(path: parent.lastPathComponent + "-2", directoryHint: .isDirectory)
+            defer { try? FileManager.default.removeItem(at: moved) }
+            var losses = 0
+            let onChange = access.onChange
+            access.onChange = { onChange?(); if access.isLost { losses += 1 } }
+            try FileManager.default.moveItem(at: parent, to: moved)
+            let after = moved.appending(path: folder.lastPathComponent, directoryHint: .isDirectory)
+            try Data().write(to: after.appending(path: "Screenshot 1.png"))
+            try await eventually("気づくきっかけの1枚も積む") { names(shelf) == ["Screenshot 1.png"] }
+            #expect(access.folder?.deletingLastPathComponent().lastPathComponent == moved.lastPathComponent)
+            try Data().write(to: after.appending(path: "Screenshot 2.png"))
+            try await eventually { names(shelf) == ["Screenshot 2.png", "Screenshot 1.png"] }
+            #expect(losses == 0)
+        }
+    }
+
+    /// 残す設定がオフでも、メニューから出したものは、ファイルやフォルダの名前が変わっても消えない。新しいものは積まない
+    @Test func followsRenamesEvenWhenNotKeepingShots() async throws {
+        try await withShelf { folder, access, shelf in
+            access.onChange = { [weak access] in shelf.apply(.init(isEnabled: false), folder: access?.folder, loss: access?.loss) }
+            access.onChange?()
+            func at(_ name: String) -> URL { folder.appending(path: name) }
+            shelf.place([try #require(ScreenshotFolder.item(at: at("Screenshot old.png")))])
+            try FileManager.default.moveItem(at: at("Screenshot old.png"), to: at("Screenshot 見積.png"))
+            try Data().write(to: at("Screenshot 2.png"))
+            shelf.refresh()
+            try await eventually { names(shelf) == ["Screenshot 見積.png"] }
+            let moved = folder.deletingLastPathComponent().appending(path: "after", directoryHint: .isDirectory)
+            try FileManager.default.moveItem(at: folder, to: moved)
+            shelf.refresh()
+            try await eventually { shelf.items.first?.url.deletingLastPathComponent().lastPathComponent == "after" }
+            #expect(names(shelf) == ["Screenshot 見積.png"])
+        }
+    }
+
+    /// 残す設定がオフのとき、フォルダを開けない間は、押しても使えないカードを隠す。開けたらまた見せる
+    @Test func hidesUnusableCardsWhenNotKeepingShots() async throws {
+        try await withShelf { folder, access, shelf in
+            access.onChange = { [weak access] in shelf.apply(.init(isEnabled: false), folder: access?.folder, loss: access?.loss) }
+            access.onChange?()
+            shelf.place([try #require(ScreenshotFolder.item(at: folder.appending(path: "Screenshot old.png")))])
+            #expect(shelf.isVisible)
+            access.markLost()
+            #expect(!shelf.isVisible && !shelf.store.showsProblem && shelf.items.count == 1)
+            access.restore()
+            #expect(shelf.isVisible)
+            shelf.clearAll()
+        }
+    }
+
+    /// リンクのフォルダを選んだら、指す先を見張る
+    @Test func watchesTheTargetOfALinkedFolder() async throws {
+        try await withShelf { folder, access, shelf in
+            let link = folder.deletingLastPathComponent().appending(path: "link")
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
+            #expect(access.adopt(URL(filePath: link.path(percentEncoded: false), directoryHint: .isDirectory)))
+            #expect(access.folder?.lastPathComponent == "before")
+            access.restore()
+            #expect(!access.isLost && access.folder?.lastPathComponent == "before")
+            // 一度読めなくなっても、読めるようになれば戻る
+            access.markLost()
+            access.restore()
+            #expect(!access.isLost && access.folder?.lastPathComponent == "before")
+            await shelf.waitUntilStarted()
+            try Data().write(to: folder.appending(path: "Screenshot 1.png"))
+            try await eventually { names(shelf) == ["Screenshot 1.png"] }
+        }
+    }
+
+    /// ほかのファイルが増え続けていても、撮ったものが遅れない
+    @Test func isNotHeldUpByABusyFolder() async throws {
+        try await withShelf { folder, _, shelf in
+            let busy = Task.detached {
+                for number in 0..<60 where !Task.isCancelled {
+                    try? Data().write(to: folder.appending(path: "メモ \(number).txt"))
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
+            }
+            defer { busy.cancel() }
+            try await Task.sleep(for: .milliseconds(250))
+            try Data().write(to: folder.appending(path: "Screenshot 1.png"))
+            try await eventually("1.5秒以内に積まれる", within: 1.5) { names(shelf) == ["Screenshot 1.png"] }
+        }
     }
 }

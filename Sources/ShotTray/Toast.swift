@@ -19,9 +19,7 @@ final class Toast {
             panel.setFrame(CGRect(x: visible.midX - size.width / 2, y: visible.minY + Self.bottomInset, width: size.width, height: size.height).integral, display: true)
         }
         panel.orderFrontRegardless()
-        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue,
-        ])
+        VoiceOver.announce(text, priority: .high)
         hideTimer?.invalidate()
         let timer = Timer(timeInterval: Self.duration, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.panel?.orderOut(nil) }
@@ -41,8 +39,17 @@ final class Toast {
         panel.isOpaque = false
         panel.hasShadow = false
         panel.animationBehavior = .none
+        panel.hideFromCaptures()
         self.panel = panel
         return panel
+    }
+}
+
+enum VoiceOver {
+    static func announce(_ text: String, priority: NSAccessibilityPriorityLevel = .medium) {
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: text, .priority: priority.rawValue,
+        ])
     }
 }
 
