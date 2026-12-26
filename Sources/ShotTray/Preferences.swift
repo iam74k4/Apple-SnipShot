@@ -20,6 +20,8 @@ final class Preferences {
     var corner: ShelfCorner { didSet { save(corner.rawValue, "corner", oldValue.rawValue) } }
     /// トレイに残す数
     var limit: Int { didSet { save(limit, "limit", oldValue) } }
+    /// トレイの ✕ で、ファイルもゴミ箱に入れる（オフなら、トレイから外すだけ）
+    var trashesOnClose: Bool { didSet { save(trashesOnClose, "trashesOnClose", oldValue) } }
     /// 初回の設定を終えた
     var hasFinishedWelcome: Bool { didSet { save(hasFinishedWelcome, "hasFinishedWelcome", oldValue) } }
 
@@ -33,6 +35,7 @@ final class Preferences {
         corner = defaults.string(forKey: "corner").flatMap(ShelfCorner.init) ?? .right
         let limit = defaults.integer(forKey: "limit")
         self.limit = Self.limits.contains(limit) ? limit : 5
+        trashesOnClose = defaults.bool(forKey: "trashesOnClose")
         hasFinishedWelcome = defaults.bool(forKey: "hasFinishedWelcome")
     }
 

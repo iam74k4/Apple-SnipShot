@@ -57,9 +57,16 @@ struct WelcomeView: View {
             step(2, title: tr("macOS のサムネールを切る"), detail: ThumbnailHint.text) { ThumbnailHint() }
             Divider()
             HStack(spacing: 20) {
-                status.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                status.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).accessibilityElement(children: .combine)
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(tr("ログイン時に開く"), isOn: Binding(get: { launchAtLogin.isOn }, set: { launchAtLogin.set($0) })).toggleStyle(.checkbox)
+                    if launchAtLogin.hasFailed {
+                        Text(tr("変えられませんでした。システム設定のログイン項目を確かめてください。"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 170, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if launchAtLogin.needsApproval {
                         Button(tr("システム設定で許可…")) { launchAtLogin.openSystemSettings() }.controlSize(.small)
                     }
@@ -114,6 +121,7 @@ struct WelcomeView: View {
                 Text(title).font(.system(size: 16, weight: .semibold)).frame(minHeight: 28)
                 Text(detail).foregroundStyle(.secondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 12)
             control().frame(width: 270, alignment: .trailing)
         }

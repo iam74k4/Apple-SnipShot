@@ -29,6 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let popover = NSPopover()
     /// メニューを閉じたら、前のアプリに戻す（設定や Finder へ進むときは戻さない）
     private var returnsFocus = true
+    /// メニューを開く前から、ShotTray が前面だった（設定の窓を使っていた）
+    private var wasActive = false
+    /// メニューの中の操作で閉じた（外側を押して閉じたのではない）
+    private var closedFromMenu = false
     private var welcomeWindow: NSWindow?
     private var settingsWindow: NSWindow?
     /// フォルダを開けない間、また開けるようになったかを確かめる（外付けのディスクをつなぎ直したときなど）
@@ -62,9 +66,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     func applicationDidBecomeActive(_ notification: Notification) { launchAtLogin.refresh() }
 
     /// 起動しているときに、もう一度アプリを開いた（メニューバーのアイコンが隠れていても、設定に届くように）
+    /// hasVisibleWindows は見ない。トレイや知らせの窓も数えられると、出ている間は何も開かなくなる
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if !hasVisibleWindows { access.hasChosen ? showSettings() : showWelcome() }
-        return true
+        if let welcomeWindow, welcomeWindow.isVisible || welcomeWindow.isMiniaturized {
+            present(welcomeWindow)
+        } else if access.hasChosen {
+            showSettings()
+        } else {
+            showWelcome()
+        }
+        return false
     }
 
     #if DEBUG
@@ -90,10 +101,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         access.onAdoptFailed = { [weak self] in self?.toast.show(tr("このフォルダを使えませんでした。もう一度選んでください。")) }
         recent.onUnreadable = { [weak self] in self?.access.recheck() }
-        focus.isBusy = { [weak self] in
+        focus.hasWindows = { [weak self] in
             guard let self else { return false }
-            return self.popover.isShown || [self.settingsWindow, self.welcomeWindow].contains { $0?.isVisible == true }
+            return [self.settingsWindow, self.welcomeWindow].contains { $0?.isVisible == true }
         }
+        let isActive = focus.isActive
+        focus.isActive = { [weak self] in isActive() && self?.popover.isShown != true }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.restoreIfLost() }
         }
@@ -111,7 +124,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private var options: ShelfController.Options {
-        .init(isEnabled: preferences.keepsShots, includesVideos: preferences.includesVideos, corner: preferences.corner, limit: preferences.limit)
+        .init(
+            isEnabled: preferences.keepsShots,
+            includesVideos: preferences.includesVideos,
+            corner: preferences.corner,
+            limit: preferences.limit,
+            trashesOnClose: preferences.trashesOnClose
+        )
     }
 
     private func applyPreferences() {
@@ -145,9 +164,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     /// 選んであるフォルダが保存先ではなさそうなら、デスクトップから選び直してもらう
-    private func chooseFolder() {
+    private func chooseFolder(wasActive: Bool? = nil) {
+        let wasActive = wasActive ?? NSApp.isActive
         access.choose(startingAt: recent.looksWrong(access) ? FolderAccess.desktop : nil)
-        focus.giveBack()
+        focus.giveBack(pastWindows: !wasActive)
     }
 
     // MARK: - メニューバー
@@ -175,7 +195,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                     self?.closePopover()
                     shelf.store.isPutAway ? shelf.bringBack() : shelf.putAway()
                 },
-                chooseFolder: { [weak self] in self?.closePopover(); self?.chooseFolder() },
+                chooseFolder: { [weak self] in
+                    guard let self else { return }
+                    self.closePopover()
+                    self.chooseFolder(wasActive: self.wasActive)
+                },
                 openFolder: { [weak self] in
                     self?.closePopover(returnsFocus: false)
                     if let folder = self?.access.folder { NSWorkspace.shared.open(folder) }
@@ -193,19 +217,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         restoreIfLost()
         loadRecent()
-        returnsFocus = true
+        (returnsFocus, closedFromMenu, wasActive) = (true, false, NSApp.isActive)
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
 
     private func closePopover(returnsFocus: Bool = true) {
-        self.returnsFocus = returnsFocus
+        (self.returnsFocus, closedFromMenu) = (returnsFocus, true)
         popover.performClose(nil)
     }
 
     func popoverDidClose(_ notification: Notification) {
-        if returnsFocus { focus.giveBack() }
+        if returnsFocus { focus.giveBack(pastWindows: closedFromMenu && !wasActive) }
     }
 
     func windowWillClose(_ notification: Notification) { focus.giveBack() }

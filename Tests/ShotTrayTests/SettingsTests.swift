@@ -1,5 +1,7 @@
 import AppKit
 @testable import ShotTray
+import ServiceManagement
+import SwiftUI
 import Testing
 
 @MainActor
@@ -14,16 +16,17 @@ import Testing
     @Test func remembersPreferences() throws {
         try withDefaults { defaults in
             let first = Preferences(defaults: defaults)
-            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.hasFinishedWelcome)
+            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.trashesOnClose && !first.hasFinishedWelcome)
             var changes = 0
             first.onChange = { changes += 1 }
             first.corner = .left
             first.limit = 3
+            first.trashesOnClose = true
             first.keepsShots = false
             first.keepsShots = false
-            #expect(changes == 3)
+            #expect(changes == 4)
             let second = Preferences(defaults: defaults)
-            #expect(!second.keepsShots && second.corner == .left && second.limit == 3)
+            #expect(!second.keepsShots && second.corner == .left && second.limit == 3 && second.trashesOnClose)
         }
     }
 
@@ -34,6 +37,65 @@ import Testing
             let preferences = Preferences(defaults: defaults)
             #expect(preferences.limit == 5)
             #expect(preferences.corner == .right)
+        }
+    }
+
+    /// 低い画面でも、設定の窓は画面に収まる。高い画面では、全部を一度に見せる
+    @Test func settingsFitLowScreens() throws {
+        try withDefaults { defaults in
+            @MainActor func height(on screen: CGFloat) -> CGFloat {
+                NSHostingView(rootView: SettingsView(
+                    preferences: Preferences(defaults: defaults), access: FolderAccess(defaults: defaults), recent: RecentShots(),
+                    launchAtLogin: LaunchAtLogin(), onChooseFolder: {}, maxHeight: SettingsView.maxHeight(on: screen)
+                )).fittingSize.height
+            }
+            #expect(height(on: 600) <= 552)
+            #expect(height(on: 1400) == height(on: 1100))
+            #expect(height(on: 1100) > 552)
+        }
+    }
+
+    /// ログイン項目: 許可を待つだけなら失敗とは言わない。断られたら言い、後で変わったら消す
+    @Test func reportsLoginItemFailuresOnlyWhenNothingChanged() {
+        var status = SMAppService.Status.notRegistered
+        var next = SMAppService.Status.requiresApproval
+        let login = LaunchAtLogin(service: LoginItem(
+            status: { status },
+            register: { status = next; throw CocoaError(.userCancelled) },
+            unregister: { status = .notRegistered }
+        ))
+        login.set(true)
+        #expect(login.isOn && login.needsApproval && !login.hasFailed)
+        status = .enabled
+        login.refresh()
+        #expect(login.isOn && !login.needsApproval && !login.hasFailed)
+        login.set(false)
+        #expect(!login.isOn && !login.hasFailed)
+        next = .notRegistered
+        login.set(true)
+        #expect(!login.isOn && login.hasFailed)
+        login.refresh()
+        #expect(login.hasFailed)
+        status = .enabled
+        login.refresh()
+        #expect(!login.hasFailed)
+    }
+
+    /// 開けるのに一覧を読めないフォルダ: 確かめ直すたびに「開けた」と言って、知らせを出し直さない。読めるようになったら開く
+    @Test func staysLostUntilTheFolderCanBeListed() throws {
+        try withDefaults { defaults in
+            var canList = false, changes = 0
+            let folder = URL(filePath: "/tmp/shots", directoryHint: .isDirectory)
+            let access = FolderAccess(defaults: defaults, makeBookmark: { _ in Data([1]) }, resolveBookmark: { _ in (folder, false) },
+                                      isReadable: { _ in true }, canList: { _ in canList }, disconnectedVolume: { _ in nil })
+            access.adopt(folder)
+            access.onChange = { changes += 1 }
+            access.markLost()
+            for _ in 0..<3 { access.restore() }
+            #expect(access.isLost && changes == 1)
+            canList = true
+            access.restore()
+            #expect(!access.isLost && access.folder == folder && changes == 2)
         }
     }
 
@@ -54,7 +116,7 @@ import Testing
             defaults: defaults,
             makeBookmark: { Data($0.path(percentEncoded: false).utf8) },
             resolveBookmark: { (URL(filePath: String(decoding: $0, as: UTF8.self), directoryHint: .isDirectory), isStale) },
-            isReadable: isReadable,
+            isReadable: isReadable, canList: isReadable,
             disconnectedVolume: { _ in volume() }
         )
     }

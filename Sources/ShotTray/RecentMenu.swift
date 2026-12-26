@@ -98,7 +98,7 @@ struct RecentMenuView: View {
             Divider()
             VStack(spacing: 0) {
                 if tray.loss == nil, !tray.items.isEmpty {
-                    MenuRow(title: tray.isPutAway ? tr("トレイを出す") : tr("トレイをしまう"), action: actions.toggleTray)
+                    MenuRow(title: tray.isPutAway ? tr("しまったトレイを戻す") : tr("トレイをしまう"), action: actions.toggleTray)
                 }
                 if access.folder != nil {
                     MenuRow(title: tr("フォルダを開く"), action: actions.openFolder)
@@ -112,6 +112,12 @@ struct RecentMenuView: View {
         .font(.system(size: 13))
         .padding(14)
         .frame(width: Self.width)
+    }
+
+    /// トレイに並ぶのは、残す枚数まで（一覧の6枚すべてではない）
+    private var placeTitle: String {
+        let count = min(recent.items.count, preferences.limit)
+        return count == 1 ? tr("新しい1枚をトレイに並べる") : tr("新しい%lld枚をトレイに並べる", count)
     }
 
     @ViewBuilder private var content: some View {
@@ -154,7 +160,7 @@ struct RecentMenuView: View {
                 }
             }
             Button(action: actions.place) {
-                Text(tr("トレイに出す")).frame(maxWidth: .infinity)
+                Text(placeTitle).frame(maxWidth: .infinity)
             }
             .buttonStyle(AccentButtonStyle())
         }

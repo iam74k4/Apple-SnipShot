@@ -68,7 +68,7 @@ import Testing
         func shot(_ name: String, _ offset: TimeInterval, _ number: UInt64) -> ScreenshotItem {
             ScreenshotItem(url: URL(filePath: "/s/\(name)"), date: start.addingTimeInterval(offset), number: number)
         }
-        var arrivals = ScreenshotArrivals(existing: [], since: start)
+        var arrivals = ScreenshotArrivals(existing: [], since: start) { $0.lastPathComponent == "a.png" }
         #expect(arrivals.take(from: [shot("a.png", 1, 11)]).count == 1)
         #expect(arrivals.take(from: [shot("改名.png", 1, 11)]).isEmpty)
         #expect(arrivals.take(from: [shot("改名.png", 1, 12)]).isEmpty, "保存し直すと番号だけが変わる")
@@ -76,6 +76,7 @@ import Testing
         #expect(arrivals.take(from: []).isEmpty)
         #expect(arrivals.take(from: [shot("a.png", 1, 11)]).isEmpty)
         #expect(arrivals.take(from: [shot("a.png", 9, 13)]).count == 1, "撮り直し")
+        #expect(arrivals.take(from: [shot("改名.png", 10, 16)]).isEmpty, "別のファイルで置き換えて保存すると、作った時刻も変わるが、macOS の印が消える")
         // 時計が1時間戻っても、その後に撮ったものは新しい
         #expect(arrivals.take(from: [shot("b.png", -3600, 14)]).isEmpty)
         arrivals.clockChanged(to: start.addingTimeInterval(-3700))

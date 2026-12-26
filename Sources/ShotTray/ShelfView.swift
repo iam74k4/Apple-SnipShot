@@ -4,6 +4,8 @@ import SwiftUI
 struct ShelfActions {
     var copy: (ScreenshotItem) -> Void = { _ in }
     var open: (ScreenshotItem) -> Void = { _ in }
+    /// ✕ を押した
+    var close: (ScreenshotItem) -> Void = { _ in }
     var remove: (ScreenshotItem) -> Void = { _ in }
     var reveal: (ScreenshotItem) -> Void = { _ in }
     var trash: (ScreenshotItem) -> Void = { _ in }
@@ -56,10 +58,13 @@ struct ShelfView: View {
 
     private func motion(_ animation: Animation) -> Animation? { reducesMotion ? nil : animation }
 
-    /// ポインタが乗っているもの（✕ にも届くように、少し広めに見る）
+    /// ポインタが乗っているもの。1枚ずつの範囲は、✕ に届くように周りの間も含め、隣とは重ねない。
+    /// 押してコピーになるのは絵と札だけ（✕ を押し損ねたときに、クリップボードを書き換えない）
     private var hovered: AnyHashable? {
         guard store.showsList, let pointer = store.pointer else { return nil }
-        return frames.first { $0.value.insetBy(dx: -8, dy: -8).contains(pointer) }?.key
+        let reach = Layout.reach(spacing: store.fit.spacing)
+        if let item = store.items.first(where: { frames[$0.id].map { reach.expand($0).contains(pointer) } == true }) { return item.id }
+        return frames[Self.clearAllKey]?.contains(pointer) == true ? Self.clearAllKey : nil
     }
 
     // MARK: 束
@@ -70,12 +75,11 @@ struct ShelfView: View {
             ForEach(shown.reversed(), id: \.element.id) { depth, item in
                 Group {
                     if depth == 0 {
-                        card(item, isHovered: false)
+                        card(item)
                     } else {
-                        thumbnail(item).accessibilityHidden(true)
+                        thumbnail(item).matchedGeometryEffect(id: item.id, in: cards).accessibilityHidden(true)
                     }
                 }
-                .matchedGeometryEffect(id: item.id, in: cards)
                 .scaleEffect(1 - 0.05 * CGFloat(depth), anchor: .top)
                 .offset(y: -Layout.peek * CGFloat(depth))
                 .shadow(color: .black.opacity(depth == 0 ? 0.32 : 0.18), radius: depth == 0 ? 6 : 3, y: depth == 0 ? 3 : 1)
@@ -106,13 +110,7 @@ struct ShelfView: View {
         return VStack(alignment: edge, spacing: store.fit.spacing) {
             clearAllButton
             ForEach(Array(shown.enumerated()).reversed(), id: \.element.id) { index, item in
-                VStack(spacing: Layout.captionGap) {
-                    card(item, isHovered: hovered == AnyHashable(item.id), size: store.fit.thumbnailSize)
-                        .matchedGeometryEffect(id: item.id, in: cards)
-                        .shadow(color: .black.opacity(0.32), radius: 6, y: 3)
-                    caption(item)
-                        .transition(.opacity)
-                }
+                card(item, isListed: true, isHovered: hovered == AnyHashable(item.id), size: store.fit.thumbnailSize)
                 // 新しい1枚から順に、少しずつずらして出す
                 .animation(motion(.snappy(duration: 0.3, extraBounce: 0.12).delay(store.isExpanded ? Double(index) * Self.stagger : 0)), value: store.showsList)
             }
@@ -141,10 +139,13 @@ struct ShelfView: View {
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.88))
             .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .padding(.horizontal, 9)
             .frame(height: Layout.captionHeight)
             .background(Style.chip, in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+            // 絵より広くしない（絵の端が、ほかの1枚とずれる）
+            .frame(maxWidth: store.fit.thumbnailSize.width)
             .accessibilityHidden(true)
     }
 
@@ -153,7 +154,8 @@ struct ShelfView: View {
     private func problem(_ loss: FolderAccess.Loss) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(loss.title).font(.system(size: 14, weight: .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            // 長いディスク名は真ん中を縮める（題の終わりの「つながっていません」が切れないように）
+            Text(loss.title).font(.system(size: 14, weight: .semibold)).lineLimit(2).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
             Text(loss.detail)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
@@ -162,6 +164,8 @@ struct ShelfView: View {
             HStack(spacing: 8) {
                 Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle(height: 28))
                 Button(tr("オフにする"), action: actions.turnOff)
+                    .help(tr("撮ったスクショをトレイに残すのをやめます"))
+                    .accessibilityHint(tr("撮ったスクショをトレイに残すのをやめます"))
             }
         }
         .padding(16)
@@ -183,36 +187,43 @@ struct ShelfView: View {
     // MARK: カード
 
     /// 1枚。クリックでコピー、ドラッグで添付、右クリックでほかの操作。
-    /// ポインタを乗せた1枚は、少し大きくして縁に差し色を付け、左上に ✕、下に「クリックでコピー」を出す
-    private func card(_ item: ScreenshotItem, isHovered: Bool, size: CGSize = Layout.thumbnailSize) -> some View {
+    /// ポインタを乗せた1枚は、少し大きくして縁に差し色を付け、左上に ✕、下に「クリックでコピー」を出す。
+    /// 広げたときは時刻の札も付け、札まで押せるようにする（束の下のほうを押す途中で広がると、ポインタの下は札になる）
+    private func card(_ item: ScreenshotItem, isListed: Bool = false, isHovered: Bool = false, size: CGSize = Layout.thumbnailSize) -> some View {
         Button {
             actions.copy(item)
         } label: {
-            thumbnail(item, size: size)
-                .overlay {
-                    if isHovered {
-                        RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous).strokeBorder(Style.accent, lineWidth: 2)
+            VStack(spacing: Layout.captionGap) {
+                thumbnail(item, size: size)
+                    .overlay {
+                        if isHovered {
+                            RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous).strokeBorder(Style.accent, lineWidth: 2)
+                        }
                     }
-                }
-                .overlay(alignment: .bottom) {
-                    if isHovered {
-                        Text(tr("クリックでコピー"))
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 3)
-                            .background(.black.opacity(0.78), in: Capsule())
-                            .padding(.bottom, 7)
-                            .transition(.opacity)
-                            .accessibilityHidden(true)
+                    .overlay(alignment: .bottom) {
+                        if isHovered {
+                            Text(tr("クリックでコピー"))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 3)
+                                .background(.black.opacity(0.78), in: Capsule())
+                                .padding(.bottom, 7)
+                                .transition(.opacity)
+                                .accessibilityHidden(true)
+                        }
                     }
-                }
-                .contentShape(RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous))
+                    .scaleEffect(isHovered && !reducesMotion ? 1.04 : 1)
+                    .matchedGeometryEffect(id: item.id, in: cards)
+                    .shadow(color: .black.opacity(isListed ? 0.32 : 0), radius: 6, y: 3)
+                if isListed { caption(item).transition(.opacity) }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onDrag { actions.dragItem(item) }
+        .onDrag { actions.dragItem(item) } preview: { thumbnail(item, size: size) }
         .contextMenu {
             Button(tr("コピー")) { actions.copy(item) }
             Button(tr("開く")) { actions.open(item) }
@@ -226,16 +237,21 @@ struct ShelfView: View {
         .help(item.url.lastPathComponent)
         .accessibilityLabel(ScreenshotLabel.spoken(for: item, now: store.now))
         .accessibilityAction(named: tr("トレイから外す")) { actions.remove(item) }
+        .accessibilityActions {
+            if store.trashesOnClose { Button(tr("ゴミ箱に入れる")) { actions.trash(item) } }
+        }
         .accessibilityAction(named: tr("トレイをしまう"), actions.putAway)
         .overlay(alignment: .topLeading) {
             if isHovered {
-                CloseBadge(help: tr("トレイから外します（ファイルは消しません）")) { actions.remove(item) }
+                CloseBadge(
+                    help: store.trashesOnClose ? tr("ファイルもゴミ箱に入れます") : tr("トレイから外します（ファイルは消しません）"),
+                    isDestructive: store.trashesOnClose
+                ) { actions.close(item) }
                     .transition(.opacity)
                     .accessibilityHidden(true)
             }
         }
         .background(ShelfFrameReader(key: item.id))
-        .scaleEffect(isHovered && !reducesMotion ? 1.04 : 1)
         .animation(motion(.snappy(duration: 0.18)), value: isHovered)
     }
 
@@ -244,9 +260,16 @@ struct ShelfView: View {
     }
 }
 
-/// 左上の角の ✕
+extension EdgeInsets {
+    func expand(_ rect: CGRect) -> CGRect {
+        CGRect(x: rect.minX - leading, y: rect.minY - top, width: rect.width + leading + trailing, height: rect.height + top + bottom)
+    }
+}
+
+/// 左上の角の ✕。ファイルも消すときは赤くして、外すだけのときと見分けられるようにする
 struct CloseBadge: View {
     let help: String
+    var isDestructive = false
     let action: () -> Void
 
     var body: some View {
@@ -255,7 +278,7 @@ struct CloseBadge: View {
                 .font(.system(size: 8.5, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
-                .background(Color(white: 0.24), in: Circle())
+                .background(isDestructive ? Style.destructive : Color(white: 0.24), in: Circle())
                 .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                 .contentShape(Circle())

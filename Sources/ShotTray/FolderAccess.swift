@@ -44,7 +44,10 @@ final class FolderAccess {
     @ObservationIgnored private let makeBookmark: (URL) throws -> Data
     @ObservationIgnored private let resolveBookmark: (Data) throws -> (url: URL, isStale: Bool)
     @ObservationIgnored private let isReadable: (URL) -> Bool
+    @ObservationIgnored private let canList: (URL) -> Bool
     @ObservationIgnored private let disconnectedVolume: (Data) -> String?
+    /// 開けたのに、一覧を読めなかった。読めるようになるまで、開けたとはみなさない（知らせが、確かめるたびに消えて出直すのを防ぐ）
+    @ObservationIgnored private var couldNotList = false
     /// startAccessing を呼んで、まだ止めていないフォルダ
     @ObservationIgnored private var accessing: URL?
 
@@ -60,12 +63,14 @@ final class FolderAccess {
             return (url, isStale)
         },
         isReadable: @escaping (URL) -> Bool = { FileManager.default.isReadableFile(atPath: $0.path(percentEncoded: false)) },
+        canList: @escaping (URL) -> Bool = { if case .found = ScreenshotFolder.recent(in: $0, limit: 1) { true } else { false } },
         disconnectedVolume: @escaping (Data) -> String? = FolderAccess.disconnectedVolume
     ) {
         self.defaults = defaults
         self.makeBookmark = makeBookmark
         self.resolveBookmark = resolveBookmark
         self.isReadable = isReadable
+        self.canList = canList
         self.disconnectedVolume = disconnectedVolume
     }
 
@@ -75,7 +80,7 @@ final class FolderAccess {
     var folderName: String? { folder.map { FileManager.default.displayName(atPath: $0.path(percentEncoded: false)) } }
 
     /// macOS の既定の保存先を選んでいる
-    var isDesktop: Bool { folder != nil && folder?.standardizedFileURL.path == Self.desktop?.standardizedFileURL.path }
+    var isDesktop: Bool { folder != nil && folder?.resolvingSymlinksInPath().path == Self.desktop?.resolvingSymlinksInPath().path }
 
     /// 覚えている許可でフォルダを開き直す（起動したとき・フォルダが動いたとき）。動いたフォルダは、動いた先で開く
     func restore() {
@@ -87,22 +92,23 @@ final class FolderAccess {
             let resolved = try resolveBookmark(data)
             begin(resolved.url)
             // ゴミ箱に入れたフォルダも、動いた先として開けてしまう
-            guard !Self.isInTrash(resolved.url), isReadable(resolved.url) else {
+            guard !Self.isInTrash(resolved.url), isReadable(resolved.url), !couldNotList || canList(resolved.url) else {
                 lose("unreadable")
                 return
             }
+            couldNotList = false
             if resolved.isStale {
                 do { defaults.set(try makeBookmark(resolved.url), forKey: Self.bookmarkKey) } catch {
                     Log.app.error("許可を覚え直せない \(Log.code(error), privacy: .public)")
                 }
             }
-            update(folder: resolved.url, loss: nil)
+            update(folder: resolved.url.resolvingSymlinksInPath(), loss: nil)
         } catch {
             lose(Log.code(error))
         }
     }
 
-    /// 利用者が選んだフォルダを使い、許可を覚える。覚えられなければ false（前のフォルダのまま）
+    /// 利用者が選んだフォルダを使い、許可を覚える。リンクなら、指す先を使う（リンクのままでは一覧を読めない）。覚えられなければ false（前のフォルダのまま）
     @discardableResult
     func adopt(_ url: URL) -> Bool {
         do {
@@ -112,12 +118,16 @@ final class FolderAccess {
             return false
         }
         begin(url)
-        update(folder: url, loss: nil)
+        couldNotList = false
+        update(folder: url.resolvingSymlinksInPath(), loss: nil)
         return true
     }
 
     /// フォルダを読めなかった
-    func markLost() { lose("listing failed") }
+    func markLost() {
+        couldNotList = true
+        lose("listing failed")
+    }
 
     /// 開けているはずのフォルダを読めなかった: 許可から開き直し、同じ場所のままなら、開けないとみなす
     func recheck() {

@@ -4,6 +4,8 @@ import SwiftUI
 enum Style {
     static let accent = Color(red: 1, green: 0.702, blue: 0.251)
     static let onAccent = Color(red: 0.102, green: 0.102, blue: 0.114)
+    /// ファイルも消す ✕ の地。白い ✕ が読める濃さの赤
+    static let destructive = Color(red: 0.78, green: 0.16, blue: 0.14)
     /// 札（時刻・すべて外す）の地。デスクトップの上でも読めるように、暗く敷く
     static let chip = Color(white: 0.09).opacity(0.92)
 }

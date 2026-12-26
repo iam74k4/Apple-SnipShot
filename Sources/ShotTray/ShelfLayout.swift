@@ -1,4 +1,4 @@
-import AppKit
+import SwiftUI
 
 /// ディスプレイ1台分の座標（AppKit のグローバル座標。原点は主画面の左下）
 struct ScreenGeometry: Equatable {
@@ -69,6 +69,12 @@ enum ShelfLayout {
         fit.scale = min(max((each - fit.spacing) / thumbnailSize.height, minimumScale), 1)
         fit.count = min(count, max(Int(room / (fit.itemHeight + fit.spacing) + 0.001), 1))
         return fit
+    }
+
+    /// 広げた1枚の、光る範囲に足す分。絵と札の周りの間を、隣と重ならないように分ける。✕ がはみ出す上の側に多く取る
+    static func reach(spacing: CGFloat) -> EdgeInsets {
+        let above = min(spacing, 8)
+        return EdgeInsets(top: above, leading: 8, bottom: spacing - above, trailing: 8)
     }
 
     static func pileSize(count: Int) -> CGSize {

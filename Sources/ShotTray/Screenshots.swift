@@ -94,13 +94,17 @@ enum ScreenshotFolder {
 
 /// 新しく撮ったものを見分ける。見張り始めたときにフォルダにあったものと、
 /// 見張り始めるより前に作られたもの（名前を変えた古いスクリーンショットなど）は、新しいとみなさない。
-/// 一度見たものは、名前を変えても上書き保存しても、もう新しいとはみなさない（トレイから外したものが戻らないように）
+/// 一度見たものは、名前を変えても上書き保存しても、もう新しいとはみなさない（トレイから外したものが戻らないように）。
+/// 別のファイルで置き換えて保存するアプリでは作った時刻も変わるが、macOS の印が消えるので、撮り直しと見分けられる
 struct ScreenshotArrivals: Sendable {
     /// 見張り始めた時刻
     private(set) var since: Date
     /// もう見たもの。作った時刻と、場所か番号のどちらかが同じなら、同じものとみなす。
-    /// 同じ名前で撮り直したものは、作った時刻が違うので新しい。一覧から消えたものも覚えておく（一覧には新しい分しか載らない）
+    /// 同じ名前で撮り直したものは、作った時刻が違うので新しい。一覧から消えたものも覚えておく
     private var seen: Set<Trace> = []
+    /// 見たことのある場所
+    private var places: Set<URL> = []
+    private let isScreenCapture: @Sendable (URL) -> Bool
     /// 作った時刻のずれ（ファイルの時刻は丸められることがある）
     static let tolerance: TimeInterval = 2
 
@@ -109,16 +113,20 @@ struct ScreenshotArrivals: Sendable {
         case number(UInt64, Date)
     }
 
-    init(existing: [ScreenshotItem], since: Date) {
+    init(existing: [ScreenshotItem], since: Date, isScreenCapture: @escaping @Sendable (URL) -> Bool = { ScreenshotFolder.hasScreenCaptureMark($0) }) {
         self.since = since
+        self.isScreenCapture = isScreenCapture
         for item in existing { remember(item) }
     }
 
     func hasSeen(_ item: ScreenshotItem) -> Bool {
-        seen.contains(.place(item.url, item.created)) || item.number.map { seen.contains(.number($0, item.created)) } ?? false
+        seen.contains(.place(item.url, item.created))
+            || item.number.map { seen.contains(.number($0, item.created)) } ?? false
+            || places.contains(item.url) && !isScreenCapture(item.url)
     }
 
     mutating func remember(_ item: ScreenshotItem) {
+        places.insert(item.url)
         seen.insert(.place(item.url, item.created))
         if let number = item.number { seen.insert(.number(number, item.created)) }
     }

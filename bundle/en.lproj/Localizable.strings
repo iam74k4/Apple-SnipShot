@@ -12,8 +12,9 @@
 "Finderに表示" = "Show in Finder";
 "トレイから外す" = "Remove from Tray";
 "トレイから外します（ファイルは消しません）" = "Removes it from the tray (the file isn’t deleted)";
+"ファイルもゴミ箱に入れます" = "Moves the file to the Trash, too";
 "トレイをしまう" = "Hide Tray";
-"トレイを出す" = "Show Tray";
+"しまったトレイを戻す" = "Show Tray";
 "ゴミ箱に入れる" = "Move to Trash";
 "たった今" = "Just now";
 "%@ · 収録" = "%@ · Video";
@@ -38,6 +39,7 @@
 "フォルダを選び直す…" = "Choose Another Folder…";
 "このフォルダに、スクショはありません。保存先を変えていなければ、デスクトップを選んでください。" = "There are no screenshots in this folder. Unless you changed where they’re saved, choose the Desktop.";
 "オフにする" = "Turn Off";
+"撮ったスクショをトレイに残すのをやめます" = "Stops keeping screenshots in the tray";
 "スクリーンショットの保存先を選んでください。変えていなければデスクトップです。" = "Choose where your screenshots are saved. It’s the Desktop unless you changed it.";
 "このフォルダを使う" = "Use This Folder";
 
@@ -47,8 +49,9 @@
 "スクショの保存先を選ぶと、ここに並びます。" = "Choose where your screenshots are saved and they’ll appear here.";
 "スクリーンショットはまだありません" = "No screenshots yet";
 "探しています…" = "Looking…";
-"トレイに出す" = "Put These in the Tray";
-"撮ったスクショをトレイに残す" = "Keep new screenshots in the tray";
+"新しい1枚をトレイに並べる" = "Put the Latest One in the Tray";
+"新しい%lld枚をトレイに並べる" = "Put the Latest %lld in the Tray";
+"撮ったスクショをトレイに残す" = "Keep screenshots in the tray";
 "フォルダを開く" = "Open Folder";
 "設定…" = "Settings…";
 "ShotTray を終了" = "Quit ShotTray";
@@ -74,9 +77,9 @@
 "最後の選択部分を記憶" = "Remember Last Selection";
 "マウスポインタを表示" = "Show Mouse Pointer";
 "どちらも、あとで設定から見直せます。" = "You can review both later in Settings.";
-"⇧⌘4 で、1枚撮ってみてください" = "Now press ⇧⌘4 and take one";
+"⇧⌘4 で、1枚撮ってみてください" = "Press ⇧⌘4 to take a test screenshot";
 "前に撮ったもの: %@" = "Last one: %@";
-"画面の隅に出てこないときは、⇧⌘5 の「オプション」で保存先を確かめてください。" = "If it doesn’t appear in the corner of the screen, press ⇧⌘5 and check where Options saves to.";
+"画面の隅に出てこないときは、⇧⌘5 の「オプション」で保存先を確かめてください。" = "If it doesn’t appear in the corner of the screen, press ⇧⌘5, open Options, and check the folder under Save to.";
 "トレイに届きました" = "It’s in the tray";
 "クリックでコピー、ドラッグで添付できます。ふだんはメニューバーにいます" = "Click it to copy, or drag it to attach. ShotTray lives in the menu bar";
 "システム設定で許可…" = "Allow in System Settings…";
@@ -85,12 +88,16 @@
 /* 設定 */
 "ShotTray の設定" = "ShotTray Settings";
 "トレイ" = "Tray";
+"オフにすると、トレイは空になります。ファイルは残ります。" = "Turning this off empties the tray. Your files stay.";
 "画面収録も残す" = "Include screen recordings";
 "置き場所" = "Position";
 "左下" = "Bottom Left";
 "右下" = "Bottom Right";
 "残す枚数" = "Screenshots to keep";
 "%lld枚" = "%lld";
+"✕ を押したとき" = "Clicking ✕";
+"ファイルは残ります。" = "The file stays.";
+"ファイルもゴミ箱に入ります。" = "The file moves to the Trash, too.";
 "古いものはトレイから外れます。ファイルは残ります。" = "Older ones leave the tray. The files stay.";
 "スクショの保存先" = "Screenshots Folder";
 "まだ選んでいません" = "Not chosen yet";

@@ -73,7 +73,13 @@ import Testing
             store.pointer = CGPoint(x: size.width / 2, y: size.height - 230 * store.fit.scale)
             try await save(name, ShelfView(store: store, thumbnails: thumbnails, actions: .init()), size: size, dark: dark)
         }
-        for (name, loss, dark) in [("shelf-problem", .moved, true), ("shelf-disconnected", .disconnected("撮影用の外付けディスク"), false)] as [(String, FolderAccess.Loss, Bool)] {
+        // ✕ で、ファイルもゴミ箱に入れる設定
+        store.trashesOnClose = true
+        store.fit = ShelfLayout.fit(5, screenHeight: 805)
+        store.pointer = CGPoint(x: ShelfLayout.listSize(store.fit).width / 2, y: ShelfLayout.listSize(store.fit).height - 230)
+        try await save("shelf-list-trash", ShelfView(store: store, thumbnails: thumbnails, actions: .init()), size: ShelfLayout.listSize(store.fit))
+        for (name, loss, dark) in [("shelf-problem", .moved, true), ("shelf-disconnected", .disconnected("撮影用の外付けディスク"), false),
+                                    ("shelf-disconnected-long", .disconnected("社内マニュアル撮影用の外付けディスク（二〇二六年度・予備その二）"), true)] as [(String, FolderAccess.Loss, Bool)] {
             store.loss = loss
             try await save(name, ShelfView(store: store, thumbnails: thumbnails, actions: .init()), size: ShelfLayout.problemPanelSize, dark: dark)
         }
@@ -108,6 +114,9 @@ import Testing
         for (name, dark) in [("settings", true), ("settings-light", false)] {
             try await save(name, SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}), dark: dark)
         }
+        preferences.trashesOnClose = true
+        try await save("settings-trash", SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
+        preferences.trashesOnClose = false
         try await save("toast", ToastView(text: tr("スクリーンショットをコピーしました")))
     }
 

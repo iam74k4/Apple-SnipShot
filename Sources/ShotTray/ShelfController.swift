@@ -15,6 +15,8 @@ final class ShelfStore {
     /// 広げたときの、絵の大きさと枚数（画面の高さに合わせる）
     var fit = ShelfFit()
     var corner = ShelfCorner.right
+    /// ✕ で、ファイルもゴミ箱に入れる
+    var trashesOnClose = false
     /// 中身を持ったまま隠している
     var isPutAway = false
     /// フォルダを読めないわけ
@@ -51,6 +53,8 @@ final class ShelfController {
         var includesVideos = true
         var corner = ShelfCorner.right
         var limit = 5
+        /// ✕ で、ファイルもゴミ箱に入れる
+        var trashesOnClose = false
     }
 
     let store = ShelfStore()
@@ -77,17 +81,27 @@ final class ShelfController {
     private var hoverTimer: Timer?
     private var shrinkWork: DispatchWorkItem?
 
+    /// ゴミ箱に入れている途中のもの
+    private var trashing: Set<URL> = []
+    private var lastOrder: [URL] = []
+    /// 並びが最後に変わった時刻（uptime）
+    private var lastShift = -TimeInterval.infinity
+
     static let refreshInterval: TimeInterval = 15
+    /// 並びが変わってから、✕ でファイルを消せるようになるまで
+    static let closeGuard: TimeInterval = 0.4
+    /// 外すだけのときに、同じ間（うっかり2度押したぶんで、次の1枚まで外さない）
+    static let removeGuard: TimeInterval = 0.2
     /// 束に戻す動きの長さ（見せ終えてからパネルを小さくする）
     nonisolated static let collapseAnimation: TimeInterval = 0.22
-    /// 一度に読む数（新しい順）
-    nonisolated static let scanLimit = 30
-
     // 差し替えられるもの（テスト）
     var screens: () -> [ScreenGeometry] = { ScreenGeometry.current() }
     var mouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
     var now: () -> Date = { Date() }
-    var list: @Sendable (URL, Bool) -> ScreenshotListing = { ScreenshotFolder.recent(in: $0, limit: ShelfController.scanLimit, includesVideos: $1) }
+    /// 間を測るための時計（時刻を合わせ直しても、戻ったり飛んだりしない）
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    /// 数を絞らずに読む（絞ると、奥にあった古いものを書き換えたときに、新しいものに見える）
+    var list: @Sendable (URL, Bool) -> ScreenshotListing = { ScreenshotFolder.recent(in: $0, limit: .max, includesVideos: $1) }
     /// フォルダを見張る（テストでは false にし、receive を直に呼ぶ）
     var watchesFolder = true
     var fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
@@ -152,6 +166,7 @@ final class ShelfController {
         self.options = options
         self.folder = folder
         store.corner = options.corner
+        store.trashesOnClose = options.trashesOnClose
         report(options.isEnabled ? loss : nil)
         if options.isEnabled {
             if let folder { settle(in: folder) }
@@ -181,7 +196,8 @@ final class ShelfController {
             guard let access else { return }
             self?.apply(options(), folder: access.folder, loss: access.loss)
         }
-        onFolderLost = { [weak access] in access?.markLost() }
+        // 上のフォルダの名前が変わっただけなら、動いた先で開き直す
+        onFolderLost = { [weak access] in access?.recheck() }
         onFolderMoved = { [weak self, weak access] in
             guard let self, let access else { return }
             // 同じ場所に作り直されたときも見張り直すように、一度外してから開き直す
@@ -198,7 +214,7 @@ final class ShelfController {
         if let memory {
             self.memory = nil
             store.items = memory.names.compactMap { itemAt(folder.appending(path: $0, directoryHint: .notDirectory)) }
-                .filter { options.includesVideos || !$0.isVideo }
+            dropDuplicates()
             store.isPutAway = memory.isPutAway
         } else if let trayFolder, trayFolder != folder {
             store.items = store.items.compactMap { old in
@@ -263,7 +279,7 @@ final class ShelfController {
 
     /// フォルダの中身が変わったので、もう一度読む
     private func scan() {
-        guard let folder, arrivals != nil else { return }
+        guard let folder else { return }
         guard !isScanning else {
             rescanPending = true
             return
@@ -290,9 +306,8 @@ final class ShelfController {
             onFolderLost?()
             return
         }
-        guard var arrivals else { return }
-        let new = arrivals.take(from: items)
-        self.arrivals = arrivals
+        // 残す設定がオフなら（arrivals が無い）、メニューから出したものを今の様子に合わせるだけで、新しいものは積まない
+        let new = arrivals?.take(from: items) ?? []
         follow(items)
         pruneMissing()
         // もうトレイにあるもの（メニューから出した・別のアプリが作り直した）は、二重に積まない
@@ -317,9 +332,17 @@ final class ShelfController {
                 store.items[index] = renamed
             }
         }
+        dropDuplicates()
     }
 
-    /// メニューの「トレイに出す」。前に撮ったものを新しい順に並べる
+    /// 1枚を別の1枚の名前へ上書きで移すと、2枚が同じファイルを指す。上にあるほうだけを残す
+    private func dropDuplicates() {
+        var seen: Set<URL> = []
+        let left = store.items.filter { seen.insert($0.url).inserted }
+        if left.count != store.items.count { store.items = left }
+    }
+
+    /// メニューの「新しい○枚をトレイに並べる」。前に撮ったものを新しい順に並べる
     func place(_ items: [ScreenshotItem]) {
         store.items = items
         trim()
@@ -333,8 +356,9 @@ final class ShelfController {
         if !store.isExpanded, !isMouseDown() { screen = nil }
     }
 
-    /// 残す数を超えた古いものを、トレイから外す（ファイルはそのまま）
+    /// 残さない設定の収録と、残す数を超えた古いものを、トレイから外す（ファイルはそのまま）
     private func trim() {
+        if !options.includesVideos, store.items.contains(where: \.isVideo) { store.items.removeAll(where: \.isVideo) }
         if store.items.count > options.limit { store.items = Array(store.items.prefix(options.limit)) }
     }
 
@@ -348,6 +372,8 @@ final class ShelfController {
 
     /// 積んだものを変えた後: 画像を読み、出し直す
     private func itemsChanged() {
+        let order = store.items.map(\.url)
+        if order != lastOrder { (lastOrder, lastShift) = (order, uptime()) }
         showThumbnails()
         layOut()
     }
@@ -357,8 +383,8 @@ final class ShelfController {
     }
 
     /// ファイルの今の様子に合わせ直す
-    private func refresh() {
-        if watchesFolder, arrivals != nil {
+    func refresh() {
+        if watchesFolder, folder != nil {
             scan()
         } else {
             pruneMissing()
@@ -395,8 +421,22 @@ final class ShelfController {
 
     func reveal(_ item: ScreenshotItem) { revealInFinder(item.url) }
 
-    /// ゴミ箱に入れ、トレイから外す
+    /// ✕ を押した。設定に合わせて、トレイから外すだけか、ファイルもゴミ箱に入れる
+    @discardableResult
+    func close(_ item: ScreenshotItem) -> Task<Void, Never>? {
+        // 並びが変わった直後は、ポインタの下に別の1枚がずれてきている。続けて押した勢いで、それまで消さない
+        guard uptime() - lastShift >= (options.trashesOnClose ? Self.closeGuard : Self.removeGuard) else { return nil }
+        guard options.trashesOnClose else {
+            remove(item)
+            return nil
+        }
+        return Task { await trash(item) }
+    }
+
+    /// ゴミ箱に入れ、トレイから外す。入れている途中のものをもう一度頼まれても、何もしない
     func trash(_ item: ScreenshotItem) async {
+        guard trashing.insert(item.url).inserted else { return }
+        defer { trashing.remove(item.url) }
         do {
             try await moveToTrash(item.url)
             remove(item)
@@ -417,7 +457,8 @@ final class ShelfController {
 
     func bringBack() {
         comeToPointer()
-        layOut()
+        // しまっている間に保存し直されたものが、古い絵のままにならないように
+        itemsChanged()
     }
 
     /// 読めない知らせを閉じる。理由が変わるまで、もう出さない（メニューには残る）
@@ -433,10 +474,10 @@ final class ShelfController {
         hoverTimer?.invalidate()
         hoverTimer = nil
         let delay = inside ? expandDelay : collapseDelay
-        guard delay > 0 else {
-            hoverSettled(inside)
-            return
-        }
+        if delay > 0 { settleHover(inside, after: delay) } else { hoverSettled(inside) }
+    }
+
+    private func settleHover(_ inside: Bool, after delay: TimeInterval) {
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.hoverSettled(inside) }
         }
@@ -447,9 +488,9 @@ final class ShelfController {
 
     private func hoverSettled(_ inside: Bool) {
         hoverTimer = nil
-        // ドラッグしている間に戻すと、引き出したカードが消える。離してから確かめ直す
-        if !inside, isMouseDown() {
-            pointerInside(false)
+        // 押している間に並べ替えると、クリックが取り消され、引き出したカードが消える。離してから確かめ直す
+        if isMouseDown() {
+            settleHover(inside, after: max(inside ? expandDelay : collapseDelay, 0.05))
             return
         }
         setExpanded(inside)
@@ -509,7 +550,16 @@ final class ShelfController {
         Log.shelf.debug("出す \(self.store.items.count)枚 \(Int(size.width))x\(Int(size.height))")
         panel.setFrame(Layout.frame(size: size, corner: options.corner, in: screen), display: true)
         if !panel.isVisible { panel.orderFrontRegardless() }
+        locatePointer(in: panel.frame)
         startRefreshing()
+    }
+
+    /// 窓は下の端を動かさずに伸び縮みするので、ポインタが止まっていても、左上からの位置は変わる。
+    /// 直さないと、別の1枚が光り、同じ所で続けて押した ✕ が効かない
+    private func locatePointer(in frame: CGRect) {
+        let mouse = mouseLocation()
+        let point = frame.contains(mouse) ? CGPoint(x: mouse.x - frame.minX, y: frame.maxY - mouse.y) : nil
+        if store.pointer != point { store.pointer = point }
     }
 
     /// 次に開いたときのために覚える（前のものを戻す前に、空で上書きしない）
@@ -543,6 +593,7 @@ final class ShelfController {
         let hosting = ShelfHostingView(rootView: ShelfView(store: store, thumbnails: thumbnails, actions: ShelfActions(
             copy: { [weak self] in self?.copy($0) },
             open: { [weak self] in self?.open($0) },
+            close: { [weak self] in self?.close($0) },
             remove: { [weak self] in self?.remove($0) },
             reveal: { [weak self] in self?.reveal($0) },
             trash: { [weak self] item in Task { await self?.trash(item) } },
