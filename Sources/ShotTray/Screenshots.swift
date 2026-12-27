@@ -93,6 +93,17 @@ enum ScreenshotFolder {
     }
 }
 
+extension ScreenshotFolder {
+    /// なぞって撮ったものにも、macOS と同じ印を付ける（後で名前を変えても、スクショと見分けられる）。付けられなくても、名前で見分けられる
+    static func addScreenCaptureMark(to url: URL) {
+        guard let mark = marks.first, let value = try? PropertyListSerialization.data(fromPropertyList: true, format: .binary, options: 0) else { return }
+        url.withUnsafeFileSystemRepresentation { path in
+            guard let path else { return }
+            _ = value.withUnsafeBytes { setxattr(path, mark, $0.baseAddress, $0.count, 0, XATTR_NOFOLLOW) }
+        }
+    }
+}
+
 /// 新しく撮ったものを見分ける。見張り始めたときにフォルダにあったものと、
 /// 見張り始めるより前に作られたもの（名前を変えた古いスクリーンショットなど）は、新しいとみなさない。
 /// 一度見たものは、名前を変えても上書き保存しても、もう新しいとはみなさない（トレイから外したものが戻らないように）。

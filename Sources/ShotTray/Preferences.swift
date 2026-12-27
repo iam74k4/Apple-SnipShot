@@ -23,6 +23,11 @@ final class Preferences {
     /// トレイの ✕ で、ファイルもゴミ箱に入れる（オフなら、トレイから外すだけ）
     var trashesOnClose: Bool { didSet { save(trashesOnClose, "trashesOnClose", oldValue) } }
 
+    /// しばらく触らなければ、トレイを小さくする
+    var shrinksWhenIdle: Bool { didSet { save(shrinksWhenIdle, "shrinksWhenIdle", oldValue) } }
+    /// option と command を押したままなぞって撮る（画面収録の許可が要るので、初めはオフ）
+    var tracesToCapture: Bool { didSet { save(tracesToCapture, "tracesToCapture", oldValue) } }
+
     @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -34,6 +39,8 @@ final class Preferences {
         let limit = defaults.integer(forKey: "limit")
         self.limit = Self.limits.contains(limit) ? limit : 5
         trashesOnClose = defaults.bool(forKey: "trashesOnClose")
+        shrinksWhenIdle = defaults.object(forKey: "shrinksWhenIdle") as? Bool ?? true
+        tracesToCapture = defaults.bool(forKey: "tracesToCapture")
     }
 
     /// トレイに積んであったもの。次に開いたときに戻す（設定ではないので、変わっても onChange は呼ばない）

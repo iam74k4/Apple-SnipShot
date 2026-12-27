@@ -5,6 +5,7 @@ struct SettingsView: View {
     let access: FolderAccess
     let recent: RecentShots
     let launchAtLogin: LaunchAtLogin
+    let permission: ScreenPermission
     let onChooseFolder: () -> Void
     /// 低い画面では、窓の下がはみ出さないように、この高さで止めて中を送る
     var maxHeight = SettingsView.maxHeight(on: NSScreen.main?.visibleFrame.height)
@@ -33,6 +34,10 @@ struct SettingsView: View {
                     Text(tr("古いものはトレイから外れます。ファイルは残ります。"))
                 }
                 .pickerStyle(.segmented)
+                Toggle(isOn: $preferences.shrinksWhenIdle) {
+                    Text(tr("しばらく使わないときは小さくする"))
+                    Text(tr("10秒ほど触らないと、隅で小さくなります。ポインタを乗せると戻ります。"))
+                }
                 Picker(selection: $preferences.trashesOnClose) {
                     Text(tr("トレイから外す")).tag(false)
                     Text(tr("ゴミ箱に入れる")).tag(true)
@@ -41,6 +46,23 @@ struct SettingsView: View {
                     Text(preferences.trashesOnClose ? tr("ファイルもゴミ箱に入ります。") : tr("ファイルは残ります。"))
                 }
                 .pickerStyle(.segmented)
+            }
+            Section(tr("撮る")) {
+                Toggle(isOn: Binding(get: { preferences.tracesToCapture }, set: {
+                    preferences.tracesToCapture = $0
+                    if $0 { permission.ask() }
+                })) {
+                    Text(tr("option + command でなぞって撮る"))
+                    Text(tr("2つのキーを押したままポインタを動かし、離すと、その範囲を撮ります。クリックはしません。"))
+                }
+                if preferences.tracesToCapture, !permission.isAllowed {
+                    LabeledContent {
+                        Button(tr("システム設定を開く"), action: permission.openSystemSettings)
+                    } label: {
+                        Text(tr("画面収録の許可が要ります"))
+                        Text(tr("システム設定で ShotTray をオンにします。撮るときだけに使います。オンにしても始まらなければ、ShotTray を開き直してください。"))
+                    }
+                }
             }
             Section(tr("スクショのあるフォルダ")) {
                 LabeledContent {

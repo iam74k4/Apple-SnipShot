@@ -18,6 +18,8 @@ enum Hosted {
         window.title = title
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
+        // この窓を使っている間も、なぞって撮れるように（ポインタの動きが、前面の窓に届く）
+        window.acceptsMouseMovedEvents = true
         window.setContentSize(controller.view.fittingSize)
         window.center()
         return window

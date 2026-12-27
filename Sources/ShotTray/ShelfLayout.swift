@@ -5,10 +5,12 @@ struct ScreenGeometry: Equatable {
     var frame: CGRect
     /// メニューバーと Dock を除いた範囲
     var visibleFrame: CGRect
+    /// 1pt に並ぶ画素の数
+    var scale: CGFloat = 2
 
     @MainActor
     static func current() -> [ScreenGeometry] {
-        NSScreen.screens.map { ScreenGeometry(frame: $0.frame, visibleFrame: $0.visibleFrame) }
+        NSScreen.screens.map { ScreenGeometry(frame: $0.frame, visibleFrame: $0.visibleFrame, scale: $0.backingScaleFactor) }
     }
 
     /// point のある画面。どこにも入っていなければ、一番近い画面
@@ -42,6 +44,8 @@ enum ShelfLayout {
     /// 影を描くための、パネルの外側の透明な余白
     static let outer: CGFloat = 12
     static let clearButtonHeight: CGFloat = 24
+    /// 上の2つの札の、左右の余白（日本語でも、2つ並べて絵の幅に収まるように）
+    static let chipPadding: CGFloat = 8
     /// 画像の下に出す時刻の札
     static let captionHeight: CGFloat = 18
     static let captionGap: CGFloat = 4
@@ -52,6 +56,9 @@ enum ShelfLayout {
     /// 束で、後ろの1枚が上にのぞく高さと、のぞかせる枚数
     static let peek: CGFloat = 7
     static let peekingCount = 2
+    /// しばらく触らないときの、小さい束の絵と、後ろの1枚がのぞく高さ
+    static let shrunkSize = CGSize(width: 56, height: 35)
+    static let shrunkPeek: CGFloat = 3
     /// 画面の使える範囲の隅から、見える面までの間（macOS のサムネイルと同じくらい）
     static let margin: CGFloat = 16
     /// フォルダを読めないときの知らせの大きさ（見える面）
@@ -77,12 +84,18 @@ enum ShelfLayout {
         return EdgeInsets(top: above, leading: 8, bottom: spacing - above, trailing: 8)
     }
 
+    private static func peeking(_ count: Int) -> CGFloat { CGFloat(min(max(count - 1, 0), peekingCount)) }
+
     static func pileSize(count: Int) -> CGSize {
-        let peeking = CGFloat(min(max(count - 1, 0), peekingCount))
-        return CGSize(
+        CGSize(
             width: (outer + padding) * 2 + thumbnailSize.width,
-            height: (outer + padding) * 2 + thumbnailSize.height + peek * peeking
+            height: (outer + padding) * 2 + thumbnailSize.height + peek * peeking(count)
         )
+    }
+
+    /// 小さい束は、内側の余白を持たず、隅に寄せる
+    static func shrunkPileSize(count: Int) -> CGSize {
+        CGSize(width: outer * 2 + shrunkSize.width, height: outer * 2 + shrunkSize.height + shrunkPeek * peeking(count))
     }
 
     static func listSize(_ fit: ShelfFit) -> CGSize {
@@ -106,6 +119,44 @@ enum ShelfLayout {
             y: visible.minY + inset,
             width: size.width,
             height: min(size.height, visible.height - inset * 2)
+        ).integral
+    }
+
+    // MARK: 大きく見せる1枚
+
+    /// トレイの絵と、大きく見せる1枚の間（✕ が絵からはみ出す分も空ける）
+    static let previewGap: CGFloat = 20
+    /// 画面の幅の、どこまで使うか（作業中の画面を覆いきらない）
+    static let previewWidthShare: CGFloat = 0.6
+    /// トレイの絵より、これだけ大きく見せられなければ出さない（小さい範囲を撮ったものは、トレイの絵で足りる）
+    static let previewWorth: CGFloat = 1.3
+
+    /// 大きく見せられる、いちばん大きい絵
+    static func previewRoom(in screen: ScreenGeometry) -> CGSize {
+        let visible = screen.visibleFrame
+        let trayWidth = margin + padding + thumbnailSize.width + previewGap
+        return CGSize(
+            width: max(min(visible.width * previewWidthShare, visible.width - trayWidth - margin), 0),
+            height: max(visible.height - margin * 2, 0)
+        )
+    }
+
+    /// 乗せた1枚（card。画面の座標）の横に、高さの真ん中をそろえて置く。画素より大きくは引き伸ばさない。出すほど大きくならなければ nil
+    static func previewFrame(pixels: CGSize, card: CGRect, corner: ShelfCorner, in screen: ScreenGeometry) -> CGRect? {
+        guard pixels.width > 0, pixels.height > 0, card.width > 0 else { return nil }
+        let natural = CGSize(width: pixels.width / screen.scale, height: pixels.height / screen.scale)
+        let room = previewRoom(in: screen)
+        let scale = min(1, room.width / natural.width, room.height / natural.height)
+        // トレイの絵は、元が小さければ引き伸ばしてある
+        let inTray = min(thumbnailSize.width / natural.width, thumbnailSize.height / natural.height)
+        guard scale >= inTray * previewWorth else { return nil }
+        let size = CGSize(width: natural.width * scale, height: natural.height * scale)
+        let visible = screen.visibleFrame
+        return CGRect(
+            x: corner == .right ? card.minX - previewGap - size.width : card.maxX + previewGap,
+            y: min(max(card.midY - size.height / 2, visible.minY + margin), visible.maxY - margin - size.height),
+            width: size.width,
+            height: size.height
         ).integral
     }
 }

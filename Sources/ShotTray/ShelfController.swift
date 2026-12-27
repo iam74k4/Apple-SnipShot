@@ -12,6 +12,8 @@ final class ShelfStore {
     var newestPlaced = Date.distantPast
     /// ポインタを乗せて広げている（乗せていないときは束）
     var isExpanded = false
+    /// しばらく触らないので、束を小さくしてある
+    var isShrunk = false
     /// いつも広げておく（VoiceOver を使っているとき。束の後ろのものにも届くように）
     var staysExpanded = false
     /// 広げたときの、絵の大きさと枚数（画面の高さに合わせる）
@@ -57,10 +59,13 @@ final class ShelfController {
         var limit = 5
         /// ✕ で、ファイルもゴミ箱に入れる
         var trashesOnClose = false
+        /// しばらく触らなければ、束を小さくする
+        var shrinksWhenIdle = true
     }
 
     let store = ShelfStore()
     let thumbnails: ShotThumbnails
+    let preview = ShotPreview()
     private(set) var panel: ShelfPanel?
     private let watcher = FolderWatcher()
     private var arrivals: ScreenshotArrivals?
@@ -83,7 +88,10 @@ final class ShelfController {
     /// 出している画面
     private var screen: ScreenGeometry?
     private var hoverTimer: Timer?
-    private var shrinkWork: DispatchWorkItem?
+    /// 動きを見せ終えてから、パネルを中身の大きさに合わせる
+    private var fitWork: DispatchWorkItem?
+    /// 触らない間を数える
+    private var idleTimer: Timer?
 
     /// ゴミ箱に入れている途中のもの
     private var trashing: Set<URL> = []
@@ -115,7 +123,7 @@ final class ShelfController {
     /// フォルダを見張る（テストでは false にし、receive を直に呼ぶ）
     var watchesFolder = true
     var fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
-    var writeToPasteboard: (ScreenshotItem) -> Bool = { ShotFiles.write($0, to: .general) }
+    var writeToPasteboard: ([ScreenshotItem]) -> Bool = { ShotFiles.write($0, to: .general) }
     var itemAt: (URL) -> ScreenshotItem? = { ScreenshotFolder.item(at: $0) }
     var openFile: (URL) -> Void = { NSWorkspace.shared.open($0) }
     var revealInFinder: (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
@@ -125,6 +133,8 @@ final class ShelfController {
     var expandDelay: TimeInterval = 0.2
     /// ポインタが出てから束に戻すまで。0 ならすぐ
     var collapseDelay: TimeInterval = 0.45
+    /// 触らなくなってから、束を小さくするまで
+    var shrinkDelay: TimeInterval = 10
     /// ボタンを押している（ドラッグしている間は束に戻さない）
     var isMouseDown: () -> Bool = { NSEvent.pressedMouseButtons != 0 }
     var isVoiceOverOn: () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled }
@@ -137,8 +147,8 @@ final class ShelfController {
 
     /// 新しく撮ったものを積んだ
     var onArrived: (() -> Void)?
-    var onCopied: ((ScreenshotItem) -> Void)?
-    var onCopyFailed: ((ScreenshotItem) -> Void)?
+    var onCopied: (([ScreenshotItem]) -> Void)?
+    var onCopyFailed: (() -> Void)?
     var onTrashed: ((ScreenshotItem) -> Void)?
     var onTrashFailed: ((ScreenshotItem) -> Void)?
     /// フォルダを読めなくなった
@@ -178,6 +188,7 @@ final class ShelfController {
         self.folder = folder
         store.corner = options.corner
         store.trashesOnClose = options.trashesOnClose
+        if !options.shrinksWhenIdle { wake() }
         if loss != store.loss || old.isEnabled != options.isEnabled { report(loss) }
         if options.isEnabled {
             if let folder { settle(in: folder) }
@@ -401,6 +412,7 @@ final class ShelfController {
     /// しまってあれば出し、ポインタのある画面へ移す（広げて見ている間と、引っ張っている間は動かさない）
     private func comeToPointer() {
         store.isPutAway = false
+        wake()
         if !store.isExpanded, !isMouseDown() { screen = nil }
     }
 
@@ -446,18 +458,27 @@ final class ShelfController {
     /// カードをクリックした。並びが変わった直後は受けない（続けて押した ✕ の勢いで、ずれてきた1枚をコピーしない）
     func click(_ item: ScreenshotItem) {
         guard uptime() - lastShift >= Self.removeGuard else { return }
-        copy(item)
+        copy([item])
+    }
+
+    /// 「○枚まとめて」をクリックした
+    func clickAll() {
+        guard uptime() - lastShift >= Self.removeGuard else { return }
+        copy(inOrderTaken)
     }
 
     /// クリップボードに入れる。トレイには残す
-    func copy(_ item: ScreenshotItem) {
-        if writeToPasteboard(item) {
-            onCopied?(item)
+    func copy(_ items: [ScreenshotItem]) {
+        if writeToPasteboard(items) {
+            onCopied?(items)
         } else {
-            onCopyFailed?(item)
+            onCopyFailed?()
             refresh()
         }
     }
+
+    /// まとめて渡すときの順（撮った順。手順を続けて撮ったものが、逆さに並ばないように）
+    private var inOrderTaken: [ScreenshotItem] { store.items.filter { fileExists($0.url) }.reversed() }
 
     /// いつものアプリ（プレビューなど）で開く
     func open(_ item: ScreenshotItem) { openFile(item.url) }
@@ -555,32 +576,88 @@ final class ShelfController {
 
     /// 広げる（先にパネルを大きくしてから並べる）・束に戻す（重ねる動きを見せてからパネルを小さくする）
     func setExpanded(_ expanded: Bool) {
-        shrinkWork?.cancel()
-        shrinkWork = nil
+        fitWork?.cancel()
+        fitWork = nil
         guard expanded != store.isExpanded, !store.items.isEmpty || !expanded else {
             layOut()
             return
         }
         if expanded {
+            wake()
             store.isExpanded = true
             lastSpread = uptime()
             // 広げて見るときに、保存し直されたものが古い絵のままにならないように
             itemsChanged()
             return
         }
-        withAnimation(reducesMotion() ? nil : .snappy(duration: Self.collapseAnimation)) { store.isExpanded = false }
+        preview.hide()
+        animate { store.isExpanded = false }
+    }
+
+    /// 中身を先に小さくして見せ、終わってからパネルを合わせる（先にパネルを小さくすると、動きが切れる）
+    private func animate(_ change: () -> Void) {
+        withAnimation(reducesMotion() ? nil : .snappy(duration: Self.collapseAnimation), change)
         guard collapseDelay > 0 else {
             layOut()
             return
         }
+        fitWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
-                self?.shrinkWork = nil
+                self?.fitWork = nil
                 self?.layOut()
             }
         }
-        shrinkWork = work
+        fitWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.collapseAnimation, execute: work)
+    }
+
+    // MARK: - 触らない間は小さく
+
+    /// 元の大きさに戻し、触らない間を初めから数える
+    private func wake() {
+        idleTimer?.invalidate()
+        idleTimer = nil
+        store.isShrunk = false
+    }
+
+    /// 束を出している間だけ数える。数えている途中なら、そのまま続ける
+    private func countIdle() {
+        guard options.shrinksWhenIdle, store.showsTray, !store.showsList, !store.isShrunk else {
+            idleTimer?.invalidate()
+            idleTimer = nil
+            return
+        }
+        guard idleTimer == nil else { return }
+        let timer = Timer(timeInterval: shrinkDelay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.shrink() }
+        }
+        timer.tolerance = shrinkDelay / 10
+        // 右クリックのメニューを開いている間（.eventTracking）は小さくしない
+        RunLoop.main.add(timer, forMode: .default)
+        idleTimer = timer
+    }
+
+    private func shrink() {
+        idleTimer = nil
+        // 束から引っ張っている間と、ポインタが乗っている間は待つ
+        guard !isMouseDown(), panel?.frame.contains(mouseLocation()) != true else {
+            countIdle()
+            return
+        }
+        animate { store.isShrunk = true }
+    }
+
+    // MARK: - 大きく見せる
+
+    /// 広げたところで、乗せている1枚が変わった。frame はトレイの左上から数えた枠
+    private func hover(_ item: ScreenshotItem?, _ frame: CGRect) {
+        guard let item, let panel, panel.isVisible, let screen, !isMouseDown() else {
+            preview.hide()
+            return
+        }
+        let card = CGRect(x: panel.frame.minX + frame.minX, y: panel.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
+        preview.show(item, beside: card, corner: options.corner, in: screen)
     }
 
     // MARK: - 出す・隠す
@@ -604,12 +681,14 @@ final class ShelfController {
         // 知らせがあれば、先に見せる（積んだものは、読めるようになったらまた見せる）
         let size = store.showsProblem ? Layout.problemPanelSize
             : store.showsList ? Layout.listSize(store.fit)
+            : store.isShrunk ? Layout.shrunkPileSize(count: store.items.count)
             : Layout.pileSize(count: store.items.count)
         Log.shelf.debug("出す \(self.store.items.count)枚 \(Int(size.width))x\(Int(size.height))")
         panel.setFrame(Layout.frame(size: size, corner: options.corner, in: screen), display: true)
         if !panel.isVisible { panel.orderFrontRegardless() }
         locatePointer(in: panel.frame)
         startRefreshing()
+        countIdle()
     }
 
     /// 窓は下の端を動かさずに伸び縮みするので、ポインタが止まっていても、左上からの位置は変わる。
@@ -635,8 +714,10 @@ final class ShelfController {
         screen = nil
         hoverTimer?.invalidate()
         hoverTimer = nil
-        shrinkWork?.cancel()
-        shrinkWork = nil
+        fitWork?.cancel()
+        fitWork = nil
+        wake()
+        preview.hide()
         store.isExpanded = false
         store.pointer = nil
         refreshTimer?.invalidate()
@@ -646,16 +727,30 @@ final class ShelfController {
     /// ドラッグで渡すもの（テストで差し替える）
     var dragItem: (ScreenshotItem) -> NSItemProvider = { NSItemProvider(contentsOf: $0.url) ?? NSItemProvider() }
 
+    /// まとめて引っ張り始める（テストで差し替える）
+    lazy var beginDrag: ([ScreenshotItem], NSView, NSEvent) -> Void = { [weak self] items, view, event in
+        FileDrag.begin(items.map { ($0, self?.thumbnails.images[$0.url]) }, from: view, event: event)
+    }
+
     private func makePanel() -> ShelfPanel {
         let panel = ShelfPanel()
+        // 引っ張る先や、右クリックのメニューを覆わない
+        panel.onPress = { [weak self] in self?.preview.hide() }
         let hosting = ShelfHostingView(rootView: ShelfView(store: store, thumbnails: thumbnails, actions: ShelfActions(
             copy: { [weak self] in self?.click($0) },
+            copyAll: { [weak self] in self?.clickAll() },
             open: { [weak self] in self?.open($0) },
             close: { [weak self] in self?.close($0) },
             remove: { [weak self] in self?.remove($0) },
             reveal: { [weak self] in self?.reveal($0) },
             trash: { [weak self] item in Task { await self?.trash(item) } },
             dragItem: { [weak self] in self?.dragItem($0) ?? NSItemProvider() },
+            dragAll: { [weak self] view, event in
+                guard let self else { return }
+                self.beginDrag(self.inOrderTaken, view, event)
+            },
+            hover: { [weak self] in self?.hover($0, $1) },
+            expand: { [weak self] in self?.setExpanded(true) },
             clearAll: { [weak self] in self?.clearAll() },
             putAway: { [weak self] in self?.putAway(); self?.onPutAway?() },
             dismissProblem: { [weak self] in self?.dismissProblem() },

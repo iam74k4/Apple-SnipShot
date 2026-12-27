@@ -7,6 +7,9 @@
 "すべて外す" = "Clear All";
 "トレイを空にします（ファイルは消しません）" = "Empties the tray (files aren’t deleted)";
 "クリックでコピー" = "Click to Copy";
+"%lld枚まとめて" = "All %lld";
+"%lld枚をまとめてコピー" = "Copy all %lld";
+"クリックで全部をコピー、ドラッグで全部を渡せます" = "Click to copy them all, or drag to attach them all";
 "コピー" = "Copy";
 "開く" = "Open";
 "Finderに表示" = "Show in Finder";
@@ -24,10 +27,24 @@
 /* 知らせ */
 "スクリーンショットをコピーしました" = "Screenshot copied";
 "画面収録をコピーしました" = "Screen recording copied";
+"%lld枚をコピーしました" = "%lld items copied";
 "ファイルを読めませんでした" = "Couldn’t read the file";
+"スクリーンショットを保存しました" = "Screenshot saved";
+"保存できませんでした" = "Couldn’t save the screenshot";
+"撮れませんでした" = "Couldn’t capture the screen";
 "ゴミ箱に入れました" = "Moved to the Trash";
 "ゴミ箱に入れられませんでした" = "Couldn’t move it to the Trash";
 "トレイをしまいました。メニューバーから戻せます" = "Tray hidden. Bring it back from the menu bar";
+
+/* なぞって撮る */
+"撮る" = "Capture";
+"option + command でなぞって撮る" = "Hold option + command to capture";
+"2つのキーを押したままポインタを動かし、離すと、その範囲を撮ります。クリックはしません。" = "Hold both keys and move the pointer to select an area, then let go to capture it. No clicking.";
+"画面収録の許可が要ります" = "Needs Screen Recording permission";
+"システム設定で ShotTray をオンにします。撮るときだけに使います。オンにしても始まらなければ、ShotTray を開き直してください。" = "Turn on ShotTray in System Settings. It’s used only when you capture. If it doesn’t start after that, reopen ShotTray.";
+"システム設定を開く" = "Open System Settings";
+"クリックでやめる" = "Click to cancel";
+"スクリーンショット %@" = "Screenshot %@";
 
 /* 保存先のフォルダ */
 "保存先のフォルダを開けません" = "Can’t open the screenshots folder";
@@ -94,6 +111,8 @@
 "右下" = "Bottom Right";
 "残す枚数" = "Screenshots to keep";
 "%lld枚" = "%lld";
+"しばらく使わないときは小さくする" = "Shrink when not in use";
+"10秒ほど触らないと、隅で小さくなります。ポインタを乗せると戻ります。" = "The tray gets smaller after about 10 seconds. Point at it to bring it back.";
 "✕ を押したとき" = "Clicking ✕";
 "ファイルは残ります。" = "The file stays.";
 "ファイルもゴミ箱に入ります。" = "The file moves to the Trash, too.";

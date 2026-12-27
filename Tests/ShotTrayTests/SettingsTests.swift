@@ -15,17 +15,19 @@ import Testing
     @Test func remembersPreferences() throws {
         try withDefaults { defaults in
             let first = Preferences(defaults: defaults)
-            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.trashesOnClose)
+            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.trashesOnClose && first.shrinksWhenIdle && !first.tracesToCapture)
             var changes = 0
             first.onChange = { changes += 1 }
             first.corner = .left
             first.limit = 3
             first.trashesOnClose = true
+            first.shrinksWhenIdle = false
+            first.tracesToCapture = true
             first.keepsShots = false
             first.keepsShots = false
-            #expect(changes == 4)
+            #expect(changes == 6)
             let second = Preferences(defaults: defaults)
-            #expect(!second.keepsShots && second.corner == .left && second.limit == 3 && second.trashesOnClose)
+            #expect(!second.keepsShots && second.corner == .left && second.limit == 3 && second.trashesOnClose && !second.shrinksWhenIdle && second.tracesToCapture)
         }
     }
 
@@ -45,7 +47,7 @@ import Testing
             @MainActor func height(on screen: CGFloat) -> CGFloat {
                 NSHostingView(rootView: SettingsView(
                     preferences: Preferences(defaults: defaults), access: FolderAccess(defaults: defaults), recent: RecentShots(),
-                    launchAtLogin: LaunchAtLogin(), onChooseFolder: {}, maxHeight: SettingsView.maxHeight(on: screen)
+                    launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}, maxHeight: SettingsView.maxHeight(on: screen)
                 )).fittingSize.height
             }
             #expect(height(on: 600) <= 552)
@@ -193,7 +195,7 @@ import Testing
         let original = try Data(contentsOf: url)
         let pasteboard = NSPasteboard(name: .init("ShotTrayTests-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
-        #expect(ShotFiles.write(ScreenshotItem(url: url, date: .now), to: pasteboard))
+        #expect(ShotFiles.write([ScreenshotItem(url: url, date: .now)], to: pasteboard))
         try FileManager.default.removeItem(at: url)
         #expect(pasteboard.data(forType: .init(type)) == original)
         let tiff = try #require(pasteboard.data(forType: .tiff))
@@ -207,12 +209,21 @@ import Testing
         try png.write(to: url)
         let pasteboard = NSPasteboard(name: .init("ShotTrayTests-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
-        #expect(ShotFiles.write(ScreenshotItem(url: url, date: .now), to: pasteboard))
+        #expect(ShotFiles.write([ScreenshotItem(url: url, date: .now)], to: pasteboard))
         #expect(pasteboard.data(forType: .png) == png)
         #expect(pasteboard.string(forType: .fileURL) == url.absoluteString)
         #expect(ShotFiles.imageThumbnail(of: url)?.width == 8)
+        // まとめてコピーすると、1枚ずつ別の項目になる。順番も変わらない
+        let other = FileManager.default.temporaryDirectory.appending(path: "Screenshot \(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: other) }
+        try pngData(width: 9).write(to: other)
+        #expect(ShotFiles.write([other, url].map { ScreenshotItem(url: $0, date: .now) }, to: pasteboard))
+        #expect(pasteboard.pasteboardItems?.map { $0.string(forType: .fileURL) } == [other.absoluteString, url.absoluteString])
+        #expect(!ShotFiles.write([url, URL(filePath: "/no/such.png")].map { ScreenshotItem(url: $0, date: .now) }, to: pasteboard))
+        #expect(pasteboard.pasteboardItems?.count == 2)
+        #expect(ShotFiles.write([ScreenshotItem(url: url, date: .now)], to: pasteboard))
         // 無くなったファイルでは、クリップボードを空にしない
-        #expect(!ShotFiles.write(ScreenshotItem(url: URL(filePath: "/no/such.png"), date: .now), to: pasteboard))
+        #expect(!ShotFiles.write([ScreenshotItem(url: URL(filePath: "/no/such.png"), date: .now)], to: pasteboard))
         #expect(pasteboard.data(forType: .png) == png)
     }
 }
