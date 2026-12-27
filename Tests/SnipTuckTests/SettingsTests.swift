@@ -135,6 +135,23 @@ import Testing
         }
     }
 
+    /// 保存先を替えたら、1枚届くまで「まだ届いていない」とする（開き直しても続く）。同じフォルダを選び直しただけなら、変えない
+    @Test func waitsForTheFirstShotAfterChoosingAFolder() throws {
+        try withDefaults { defaults in
+            let first = makeAccess(defaults)
+            #expect(!first.awaitsFirstShot)
+            let folder = URL(filePath: "/SnipTuckTests/shots", directoryHint: .isDirectory)
+            first.adopt(folder)
+            #expect(first.awaitsFirstShot && makeAccess(defaults).awaitsFirstShot)
+            first.shotArrived()
+            #expect(!first.awaitsFirstShot && !makeAccess(defaults).awaitsFirstShot)
+            first.adopt(folder)
+            #expect(!first.awaitsFirstShot)
+            first.adopt(URL(filePath: "/SnipTuckTests/other", directoryHint: .isDirectory))
+            #expect(first.awaitsFirstShot)
+        }
+    }
+
     /// 開けなくなったら知らせ、また開けるようになったら戻る。同じ状態のままなら、何度確かめても知らせない
     @Test func noticesWhenTheFolderIsLostAndComesBack() throws {
         try withDefaults { defaults in

@@ -7,6 +7,7 @@ import Observation
 @Observable
 final class FolderAccess {
     static let bookmarkKey = "folderBookmark"
+    static let awaitingKey = "folderAwaitsFirstShot"
 
     /// 前に選んだフォルダを開けないわけ
     enum Loss: Equatable {
@@ -35,6 +36,8 @@ final class FolderAccess {
     /// 前に選んだフォルダを、開けなくなった
     private(set) var loss: Loss?
     var isLost: Bool { loss != nil }
+    /// フォルダを選んでから、まだ1枚も届いていない。macOS の保存先と違うフォルダだと、ずっと届かない（macOS の設定は読めないので、届くまで知らせておく）
+    private(set) var awaitsFirstShot: Bool
     /// フォルダが変わった（選び直した・開けなくなった）
     @ObservationIgnored var onChange: (() -> Void)?
     /// 選んだフォルダの許可を覚えられなかった
@@ -72,6 +75,7 @@ final class FolderAccess {
         self.isReadable = isReadable
         self.canList = canList
         self.disconnectedVolume = disconnectedVolume
+        awaitsFirstShot = defaults.bool(forKey: Self.awaitingKey)
     }
 
     /// 一度でもフォルダを選んだ
@@ -120,8 +124,19 @@ final class FolderAccess {
         }
         begin(url)
         couldNotList = false
-        update(folder: Self.target(of: url), loss: nil)
+        let target = Self.target(of: url)
+        if target != folder { setAwaiting(true) }
+        update(folder: target, loss: nil)
         return true
+    }
+
+    /// 撮ったものが届いた
+    func shotArrived() { setAwaiting(false) }
+
+    private func setAwaiting(_ isAwaiting: Bool) {
+        guard awaitsFirstShot != isAwaiting else { return }
+        awaitsFirstShot = isAwaiting
+        defaults.set(isAwaiting, forKey: Self.awaitingKey)
     }
 
     /// フォルダを読めなかった
@@ -145,7 +160,7 @@ final class FolderAccess {
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
         panel.directoryURL = start ?? folder ?? Self.desktop
-        panel.message = tr("スクショの保存先を選んでください（通常はデスクトップ）")
+        panel.message = tr("macOS の保存先（⇧⌘5 →「オプション」）と同じフォルダを選んでください。通常はデスクトップです。")
         panel.prompt = tr("このフォルダを使う")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }

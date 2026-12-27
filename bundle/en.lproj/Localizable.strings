@@ -54,7 +54,7 @@
 "フォルダを選ぶ…" = "Choose Folder…";
 "フォルダを選び直す…" = "Choose Another Folder…";
 "このフォルダにスクショがありません。通常はデスクトップにあります。" = "There are no screenshots in this folder. They’re usually on the Desktop.";
-"スクショの保存先を選んでください（通常はデスクトップ）" = "Choose where your screenshots are saved (usually the Desktop)";
+"macOS の保存先（⇧⌘5 →「オプション」）と同じフォルダを選んでください。通常はデスクトップです。" = "Choose the same folder as Save to in ⇧⌘5 > Options. It’s usually the Desktop.";
 "このフォルダを使う" = "Use This Folder";
 
 /* メニューバー */
@@ -114,6 +114,8 @@
 "ファイルもゴミ箱に入ります。" = "The file moves to the Trash, too.";
 "古いものから外れます。" = "Older ones leave the tray.";
 "スクショの保存先" = "Screenshots Folder";
+"macOS の保存先（⇧⌘5 →「オプション」）と同じフォルダにします。" = "Use the same folder as Save to in ⇧⌘5 > Options.";
+"まだ届いていません。⇧⌘4 で1枚撮って確かめてください。" = "Nothing has arrived yet. Press ⇧⌘4 to take one and check.";
 "未選択" = "Not chosen";
 "手順を見る" = "Show How";
 "macOS のサムネイル" = "macOS thumbnail";

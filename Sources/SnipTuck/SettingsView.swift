@@ -69,8 +69,16 @@ struct SettingsView: View {
                     Button(access.folder == nil ? tr("フォルダを選ぶ…") : tr("変更…"), action: onChooseFolder)
                 } label: {
                     Text(access.folderName ?? access.loss?.title ?? tr("未選択"))
-                    if let loss = access.loss { Text(loss.detail) }
-                    if recent.looksWrong(access) { Text(RecentShots.wrongFolderNote) }
+                    if let loss = access.loss {
+                        Text(loss.detail)
+                    } else {
+                        Text(tr("macOS の保存先（⇧⌘5 →「オプション」）と同じフォルダにします。"))
+                        if recent.looksWrong(access) {
+                            Text(RecentShots.wrongFolderNote)
+                        } else if access.awaitsFirstShot, preferences.keepsShots {
+                            Text(tr("まだ届いていません。⇧⌘4 で1枚撮って確かめてください。")).foregroundStyle(.primary)
+                        }
+                    }
                 }
                 LabeledContent {
                     Button(tr("手順を見る")) { showsThumbnailHint = true }
