@@ -38,7 +38,7 @@ import Testing
         shelf.watchesFolder = false
         shelf.loadsThumbnails = false
         shelf.fileExists = { !log.missing.contains($0) }
-        shelf.writeToPasteboard = { log.written.append($0); return true }
+        shelf.writeToPasteboard = { log.written += $0; return true }
         shelf.revealInFinder = { _ in }
         shelf.moveToTrash = {
             guard log.canTrash else { throw CocoaError(.fileWriteNoPermission) }
@@ -86,7 +86,7 @@ import Testing
     @Test func copyingKeepsItAndRemovingNeverTouchesTheFile() async {
         let (shelf, log) = await started()
         shelf.receive(.found(shots(1...2)))
-        shelf.copy(shot(1))
+        shelf.copy([shot(1)])
         #expect(log.written == [shot(1)])
         #expect(shelf.items == shots(1...2))
         shelf.remove(shot(2))
@@ -297,6 +297,84 @@ import Testing
         finish(shelf)
     }
 
+    /// しばらく触らないと、同じ隅で小さくなる。乗せる・次に撮る・しまって戻すと、元の大きさに戻る
+    @Test(arguments: ShelfCorner.allCases) func shrinksWhenLeftAlone(_ corner: ShelfCorner) async throws {
+        let (shelf, _) = await started(.init(corner: corner))
+        shelf.shrinkDelay = 0.05
+        shelf.receive(.found(shots(1...3)))
+        let pile = try #require(shelf.panelFrame)
+        #expect(!shelf.store.isShrunk)
+        try await eventually { shelf.store.isShrunk }
+        let small = try #require(shelf.panelFrame)
+        #expect(small.width * small.height < pile.width * pile.height / 5)
+        #expect(small.minY == pile.minY)
+        #expect(corner == .right ? small.maxX == pile.maxX : small.minX == pile.minX)
+        // 広げている間は小さくせず、束に戻ってから数え直す
+        shelf.pointerInside(true)
+        #expect(shelf.store.isExpanded && !shelf.store.isShrunk)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(!shelf.store.isShrunk)
+        shelf.pointerInside(false)
+        #expect(shelf.panelFrame == pile)
+        try await eventually { shelf.store.isShrunk }
+        // 次に撮ると戻る
+        shelf.receive(.found(shots(1...4)))
+        #expect(!shelf.store.isShrunk)
+        #expect(shelf.panelFrame == pile)
+        try await eventually { shelf.store.isShrunk }
+        shelf.putAway()
+        shelf.bringBack()
+        #expect(!shelf.store.isShrunk && shelf.isVisible)
+        finish(shelf)
+    }
+
+    /// 出したままにする設定・引っ張っている間・ポインタが乗っている間・VoiceOver では、小さくしない
+    @Test func staysFullSizeWhenItShould() async throws {
+        let (shelf, _) = await started()
+        shelf.shrinkDelay = 0.03
+        func staysFull(_ what: Comment) async throws {
+            try await Task.sleep(for: .milliseconds(150))
+            #expect(!shelf.store.isShrunk, what)
+        }
+        shelf.isMouseDown = { true }
+        shelf.receive(.found(shots(1...2)))
+        try await staysFull("押している間")
+        let frame = try #require(shelf.panelFrame)
+        shelf.mouseLocation = { CGPoint(x: frame.midX, y: frame.midY) }
+        shelf.isMouseDown = { false }
+        try await staysFull("ポインタが乗っている間")
+        shelf.mouseLocation = { CGPoint(x: frame.midX, y: frame.maxY + 300) }
+        try await eventually { shelf.store.isShrunk }
+        // 設定を切ると、その場で元に戻る
+        shelf.apply(.init(shrinksWhenIdle: false), folder: folder, loss: nil)
+        #expect(!shelf.store.isShrunk)
+        #expect(shelf.panelFrame == frame)
+        try await staysFull("出したままにする設定")
+        shelf.isVoiceOverOn = { true }
+        shelf.apply(.init(), folder: folder, loss: nil)
+        try await staysFull("VoiceOver")
+        finish(shelf)
+    }
+
+    /// 「○枚まとめて」は撮った順に、無くなったファイルを除いてコピーする
+    @Test func copiesEverythingInTheOrderTaken() async {
+        let (shelf, log) = await started()
+        var uptime: TimeInterval = 100
+        shelf.uptime = { uptime }
+        var copied: [Int] = []
+        shelf.onCopied = { copied.append($0.count) }
+        shelf.receive(.found(shots(1...4)))
+        // 並びが変わった直後は受けない（1枚のときと同じ）
+        shelf.clickAll()
+        #expect(log.written.isEmpty)
+        uptime += 1
+        log.missing = [shot(2).url]
+        shelf.clickAll()
+        #expect(log.written == [shot(1), shot(3), shot(4)])
+        #expect(copied == [3])
+        finish(shelf)
+    }
+
     /// 知らせは、残す設定をオフにすると消え、オンに戻すとまた出る（✕ で閉じてあっても）。トレイの中身は、オフにしたときに空になる
     @Test func showsTheProblemAgainWhenTurnedBackOn() async {
         let (shelf, _) = await started()
@@ -439,6 +517,26 @@ import Testing
         #expect(ShelfLayout.fit(5, screenHeight: 697).scale < 1)
         #expect(ShelfLayout.fit(3, screenHeight: 697).scale == 1)
         #expect(ShelfLayout.fit(5, screenHeight: 100).count == 1)
+    }
+
+    /// 大きく見せる1枚は、トレイの横で、画面の中に収まる。画素より大きくはしない
+    @Test(arguments: ShelfCorner.allCases) func placesTheLargeShotBesideTheTray(_ corner: ShelfCorner) throws {
+        let screen = ScreenGeometry(frame: CGRect(x: 0, y: 0, width: 1470, height: 956), visibleFrame: CGRect(x: 0, y: 70, width: 1470, height: 848))
+        let tray = ShelfLayout.frame(size: ShelfLayout.listSize(ShelfLayout.fit(5, screenHeight: 848)), corner: corner, in: screen)
+        for y in [tray.minY + 30, tray.midY, tray.maxY - 150] {
+            let card = CGRect(x: tray.minX + 22, y: y, width: 184, height: 137)
+            for pixels in [CGSize(width: 2940, height: 1912), CGSize(width: 900, height: 2600), CGSize(width: 5120, height: 700)] {
+                let frame = try #require(ShelfLayout.previewFrame(pixels: pixels, card: card, corner: corner, in: screen))
+                #expect(screen.visibleFrame.contains(frame))
+                #expect(!frame.intersects(card.insetBy(dx: -ShelfLayout.previewGap + 1, dy: 0)))
+                #expect(frame.width <= pixels.width / 2 + 1 && frame.height <= pixels.height / 2 + 1)
+                #expect(abs(frame.width / frame.height - pixels.width / pixels.height) < 0.05 * pixels.width / pixels.height)
+            }
+            // 画面全体を撮ったものは、トレイの絵の4倍より大きい（文字が読める）
+            #expect(try #require(ShelfLayout.previewFrame(pixels: CGSize(width: 2940, height: 1912), card: card, corner: corner, in: screen)).width > 184 * 4)
+            // トレイの絵で足りる小さなものは、出さない
+            #expect(ShelfLayout.previewFrame(pixels: CGSize(width: 300, height: 120), card: card, corner: corner, in: screen) == nil)
+        }
     }
 
     @Test func picksTheScreenUnderThePointerOrTheNearest() {

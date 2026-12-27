@@ -8,7 +8,7 @@ import Testing
 @Suite(.serialized) struct InteractionTests {
     private let shots = (1...2).map { ScreenshotItem(url: URL(filePath: "/tmp/Screenshot \($0).png"), date: Date(timeIntervalSince1970: TimeInterval($0))) }
 
-    final class Log { var copied: [ScreenshotItem] = []; var dragged: [ScreenshotItem] = [] }
+    final class Log { var copied: [ScreenshotItem] = []; var dragged: [ScreenshotItem] = []; var draggedTogether: [[ScreenshotItem]] = [] }
 
     private func makeShelf() -> (ShelfController, Log) {
         _ = NSApplication.shared
@@ -17,9 +17,10 @@ import Testing
         shelf.loadsThumbnails = false
         shelf.fileExists = { _ in true }
         shelf.isVoiceOverOn = { false }
-        shelf.writeToPasteboard = { log.copied.append($0); return true }
+        shelf.writeToPasteboard = { log.copied += $0; return true }
         // 空のものを渡すので、何も落とされない
         shelf.dragItem = { log.dragged.append($0); return NSItemProvider() }
+        shelf.beginDrag = { items, _, _ in log.draggedTogether.append(items) }
         return (shelf, log)
     }
 
@@ -166,13 +167,9 @@ import Testing
         shelf.clearAll()
     }
 
-    /// カードを引っ張ると、ドラッグが始まる（クリックとは数えない）
-    @Test func pullingACardStartsADrag() async throws {
-        let (shelf, log) = makeShelf()
-        shelf.place(shots.reversed())
-        try await settle()
-        let panel = try #require(shelf.panel)
-        var point = CGPoint(x: panel.frame.width / 2, y: 70)
+    /// point を押したまま、左上へ引っ張って離す
+    private func pull(from point: CGPoint, in panel: NSWindow) async throws {
+        var point = point
         try send(.leftMouseDown, at: point, to: panel)
         for _ in 0..<8 {
             try await settle(25)
@@ -183,8 +180,120 @@ import Testing
         try await settle(100)
         try send(.leftMouseUp, at: point, to: panel)
         try await settle()
+    }
+
+    /// 広げた1枚を引っ張ると、その1枚のドラッグが始まる（クリックとは数えない）。1枚だけの束も同じ
+    @Test(arguments: [true, false]) func pullingACardStartsADrag(_ isListed: Bool) async throws {
+        let (shelf, log) = makeShelf()
+        shelf.place(isListed ? shots.reversed() : [shots[1]])
+        shelf.setExpanded(isListed)
+        try await settle()
+        let panel = try #require(shelf.panel)
+        try await pull(from: CGPoint(x: panel.frame.width / 2, y: 70), in: panel)
         #expect(log.dragged == [shots[1]])
+        #expect(log.copied.isEmpty && log.draggedTogether.isEmpty)
+        shelf.clearAll()
+    }
+
+    /// 束を引っ張ると、全部をまとめて渡す（撮った順）。小さい束も同じ
+    @Test(arguments: [false, true]) func pullingThePileTakesEverything(_ isShrunk: Bool) async throws {
+        let (shelf, log) = makeShelf()
+        if isShrunk { shelf.shrinkDelay = 0.05 }
+        shelf.place(shots.reversed())
+        try await settle(isShrunk ? 700 : 350)
+        #expect(shelf.store.isShrunk == isShrunk)
+        let panel = try #require(shelf.panel)
+        try await pull(from: CGPoint(x: panel.frame.width / 2, y: isShrunk ? 28 : 70), in: panel)
+        #expect(log.draggedTogether == [shots])
+        #expect(log.copied.isEmpty && log.dragged.isEmpty)
+        shelf.clearAll()
+    }
+
+    /// 「○枚まとめて」は、押すと全部をコピー、引っ張ると全部を渡す。隣の「すべて外す」とは混ざらない
+    @Test(arguments: ShelfCorner.allCases) func takesEverythingFromTheList(_ corner: ShelfCorner) async throws {
+        let (shelf, log) = makeShelf()
+        shelf.apply(.init(isEnabled: false, corner: corner), folder: nil, loss: nil)
+        shelf.place(shots.reversed())
+        shelf.setExpanded(true)
+        try await settle(500)
+        let panel = try #require(shelf.panel)
+        let y = panel.frame.height - ShelfLayout.outer - ShelfLayout.padding - ShelfLayout.clearButtonHeight / 2
+        let edge = ShelfLayout.outer + ShelfLayout.padding
+        // 札は、選んだ隅の側にそろう。右なら右端が「すべて外す」、左なら左端が「○枚まとめて」
+        let (all, clear) = corner == .right ? (panel.frame.width - edge - 130, panel.frame.width - edge - 20) : (edge + 20, edge + 130)
+        try await click(CGPoint(x: all, y: y), in: panel)
+        #expect(log.copied == shots)
+        try await pull(from: CGPoint(x: all, y: y), in: panel)
+        #expect(log.draggedTogether == [shots])
+        #expect(shelf.items.count == 2)
+        try await click(CGPoint(x: clear, y: y), in: panel)
+        #expect(shelf.items.isEmpty)
+        #expect(log.copied == shots && log.draggedTogether.count == 1)
+    }
+
+    /// 小さい束を押すと広がる。何が入るか見えないので、コピーはしない
+    @Test func clickingTheShrunkPileSpreadsIt() async throws {
+        let (shelf, log) = makeShelf()
+        shelf.shrinkDelay = 0.05
+        shelf.place(shots.reversed())
+        try await settle(700)
+        #expect(shelf.store.isShrunk)
+        let panel = try #require(shelf.panel)
+        try await click(CGPoint(x: panel.frame.width / 2, y: 28), in: panel)
+        #expect(shelf.store.isExpanded && !shelf.store.isShrunk)
         #expect(log.copied.isEmpty)
+        shelf.clearAll()
+    }
+
+    /// 束の上に AppKit の受け口を重ねても、右クリックのメニューが出る
+    @Test func keepsTheRightClickMenuOnThePile() async throws {
+        let (shelf, _) = makeShelf()
+        shelf.place(shots.reversed())
+        try await settle()
+        let panel = try #require(shelf.panel), point = CGPoint(x: panel.frame.width / 2, y: 70)
+        let event = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        let hit = try #require(panel.contentView?.hitTest(point))
+        #expect(hit is DragAllView)
+        #expect(hit.menu(for: event)?.items.isEmpty == false)
+        shelf.clearAll()
+    }
+
+    /// 広げて乗せると、その1枚を横に大きく見せる。押すか、トレイから出ると消える
+    @Test(arguments: ShelfCorner.allCases) func showsTheShotUnderThePointerLarge(_ corner: ShelfCorner) async throws {
+        let (shelf, _) = makeShelf()
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = try (1...2).map { number in
+            let url = folder.appending(path: "Screenshot \(number).png")
+            try pngData(width: 1600, height: 1000).write(to: url)
+            return ScreenshotItem(url: url, date: Date(timeIntervalSince1970: TimeInterval(number)))
+        }
+        shelf.preview.delay = 0.05
+        shelf.isMouseDown = { false }
+        shelf.apply(.init(isEnabled: false, corner: corner), folder: nil, loss: nil)
+        shelf.place(files.reversed())
+        shelf.setExpanded(true)
+        try await settle(500)
+        #expect(shelf.preview.item == nil)
+        let tray = try #require(shelf.panel)
+        shelf.store.pointer = CGPoint(x: 114, y: tray.frame.height - 80)
+        try await eventually { shelf.preview.item == files[1] }
+        let large = try #require(shelf.preview.panel)
+        #expect(large.isVisible && large.ignoresMouseEvents && large.sharingType == .none)
+        #expect(!large.frame.insetBy(dx: ShelfLayout.outer, dy: 0).intersects(tray.frame.insetBy(dx: ShelfLayout.outer, dy: 0)))
+        #expect(hiddenScreen.visibleFrame.contains(large.frame.insetBy(dx: ShelfLayout.outer, dy: ShelfLayout.outer)))
+        // 隣の1枚へ移ると、替わる
+        shelf.store.pointer = CGPoint(x: 114, y: tray.frame.height - 80 - shelf.store.fit.itemHeight - shelf.store.fit.spacing)
+        try await eventually { shelf.preview.item == files[0] }
+        // 引っ張る先を覆わないように、押したら消す
+        try send(.leftMouseDown, at: CGPoint(x: 5, y: 5), to: tray)
+        #expect(shelf.preview.item == nil && !large.isVisible)
+        try send(.leftMouseUp, at: CGPoint(x: 5, y: 5), to: tray)
+        shelf.store.pointer = CGPoint(x: 114, y: tray.frame.height - 80)
+        try await eventually { shelf.preview.item == files[1] }
+        shelf.store.pointer = nil
+        try await eventually { shelf.preview.item == nil && !large.isVisible }
         shelf.clearAll()
     }
 }

@@ -12,7 +12,8 @@ final class Toast {
     func show(_ text: String) {
         let hosting = NSHostingView(rootView: ToastView(text: text))
         let size = hosting.fittingSize
-        let panel = self.panel ?? makePanel()
+        let panel = self.panel ?? NSPanel.passive()
+        self.panel = panel
         panel.contentView = hosting
         if let screen = ScreenGeometry.containing(NSEvent.mouseLocation, in: ScreenGeometry.current()) {
             let visible = screen.visibleFrame
@@ -26,22 +27,6 @@ final class Toast {
         }
         RunLoop.main.add(timer, forMode: .common)
         hideTimer = timer
-    }
-
-    private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        panel.hidesOnDeactivate = false
-        panel.isReleasedWhenClosed = false
-        panel.ignoresMouseEvents = true
-        panel.backgroundColor = .clear
-        panel.isOpaque = false
-        panel.hasShadow = false
-        panel.animationBehavior = .none
-        panel.hideFromCaptures()
-        self.panel = panel
-        return panel
     }
 }
 

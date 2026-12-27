@@ -5,7 +5,7 @@
     <!-- Mac App Store の必須条件。開発中も同じ条件で動かし、出すときに初めて壊れているのに気づくことを防ぐ -->
     <key>com.apple.security.app-sandbox</key>
     <true/>
-    <!-- 利用者が選んだフォルダを読む。書く許可は「ゴミ箱に入れる」に要る -->
+    <!-- 利用者が選んだフォルダを読む。書く許可は「ゴミ箱に入れる」のと、なぞって撮ったものの保存に要る -->
     <key>com.apple.security.files.user-selected.read-write</key>
     <true/>
     <!-- 選んだフォルダの許可を覚えて、次の起動でも使う -->

@@ -23,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let recent: RecentShots
     private let toast = Toast()
     private let launchAtLogin = LaunchAtLogin()
+    private let permission = ScreenPermission()
+    private let tracer = Tracer()
     private let progress = WelcomeProgress()
     private let focus = FocusReturn()
     private var statusItem: NSStatusItem?
@@ -62,8 +64,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if !access.hasChosen { showWelcome() }
     }
 
-    /// システム設定でログイン項目を許可して戻ってきたときに、案内を消す
-    func applicationDidBecomeActive(_ notification: Notification) { launchAtLogin.refresh() }
+    /// システム設定でログイン項目や画面収録を許可して戻ってきたときに、案内を消す
+    func applicationDidBecomeActive(_ notification: Notification) {
+        launchAtLogin.refresh()
+        permission.refresh()
+    }
 
     /// 起動しているときに、もう一度アプリを開いた（メニューバーのアイコンが隠れていても、設定に届くように）
     /// hasVisibleWindows は見ない。トレイや知らせの窓も数えられると、出ている間は何も開かなくなる
@@ -115,11 +120,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             self.progress.hasArrived = true
             if self.popover.isShown || self.recent.items.isEmpty { self.loadRecent() }
         }
-        shelf.onCopied = { [weak self] in self?.toast.show($0.isVideo ? tr("画面収録をコピーしました") : tr("スクリーンショットをコピーしました")) }
-        shelf.onCopyFailed = { [weak self] _ in self?.toast.show(tr("ファイルを読めませんでした")) }
+        shelf.onCopied = { [weak self] items in
+            self?.toast.show(items.count > 1 ? tr("%lld枚をコピーしました", items.count) : items.first?.isVideo == true ? tr("画面収録をコピーしました") : tr("スクリーンショットをコピーしました"))
+        }
+        shelf.onCopyFailed = { [weak self] in self?.toast.show(tr("ファイルを読めませんでした")) }
         shelf.onTrashed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れました")) }
         shelf.onTrashFailed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れられませんでした")) }
         shelf.onChooseFolder = { [weak self] in self?.chooseFolder() }
+        permission.onChange = { [weak self] in self?.updateTracing() }
+        tracer.onShot = { [weak self] in await self?.save($0, scale: $1) }
+        tracer.onFailed = { [weak self] in
+            self?.permission.refresh()
+            self?.toast.show(tr("撮れませんでした"))
+        }
         shelf.onPutAway = { [weak self] in self?.toast.show(tr("トレイをしまいました。メニューバーから戻せます")) }
     }
 
@@ -129,18 +142,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             includesVideos: preferences.includesVideos,
             corner: preferences.corner,
             limit: preferences.limit,
-            trashesOnClose: preferences.trashesOnClose
+            trashesOnClose: preferences.trashesOnClose,
+            shrinksWhenIdle: preferences.shrinksWhenIdle
         )
     }
 
     private func applyPreferences() {
         shelf.apply(options, folder: access.folder, loss: access.loss)
         updateRetrying()
+        updateTracing()
     }
 
     private func folderChanged() {
         loadRecent()
         updateRetrying()
+        updateTracing()
+    }
+
+    // MARK: - なぞって撮る
+
+    /// 許可と、保存する場所がそろっている間だけ受け付ける
+    private func updateTracing() {
+        tracer.isOn = preferences.tracesToCapture && permission.isAllowed && access.folder != nil
+    }
+
+    /// 選んだフォルダに保存する。トレイには、macOS で撮ったものと同じ道で積まれる
+    private func save(_ image: CGImage, scale: CGFloat) async {
+        guard let folder = access.folder else { return }
+        let box = ThumbnailBox(image: image), name = ShotFiles.name(at: Date())
+        let result = await Task.detached(priority: .userInitiated) {
+            Result { if let image = box.image { _ = try ShotFiles.save(image, scale: scale, as: name, in: folder) } }
+        }.value
+        switch result {
+        case .success:
+            // 見張りの知らせを待たずに、すぐ積む
+            if preferences.keepsShots { shelf.refresh() } else { toast.show(tr("スクリーンショットを保存しました")) }
+        case .failure(let error):
+            Log.app.error("保存できない \(Log.code(error), privacy: .public)")
+            toast.show(tr("保存できませんでした"))
+            // フォルダを開けなくなっていれば、トレイがそのわけを出す
+            shelf.refresh()
+        }
     }
 
     /// フォルダを開けない間だけ、時々確かめる。トレイに残さない設定なら、メニューを開いたときに確かめれば足りる
@@ -184,7 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         popover.contentViewController = Hosted.controller(RecentMenuView(
             recent: recent, access: access, tray: shelf.store, preferences: preferences,
             actions: RecentMenuActions(
-                copy: { [weak self] in self?.closePopover(); self?.shelf.copy($0) },
+                copy: { [weak self] in self?.closePopover(); self?.shelf.copy([$0]) },
                 place: { [weak self] in
                     self?.closePopover()
                     self?.shelf.place($0)
@@ -244,9 +286,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     @objc private func showSettings() {
         launchAtLogin.refresh()
+        permission.refresh()
         loadRecent()
         let window = settingsWindow ?? makeWindow(title: tr("ShotTray の設定"), content: SettingsView(
-            preferences: preferences, access: access, recent: recent, launchAtLogin: launchAtLogin, onChooseFolder: { [weak self] in self?.chooseFolder() }
+            preferences: preferences, access: access, recent: recent, launchAtLogin: launchAtLogin, permission: permission,
+            onChooseFolder: { [weak self] in self?.chooseFolder() }
         ))
         settingsWindow = window
         present(window)

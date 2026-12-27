@@ -67,6 +67,10 @@ import Testing
         thumbnails.preview(images)
         (store.items, store.now) = (Array(items.prefix(5)), now)
         try await save("shelf-pile", ShelfView(store: store, thumbnails: thumbnails, actions: .none), size: ShelfLayout.pileSize(count: 5))
+        store.isShrunk = true
+        try await save("shelf-shrunk", ShelfView(store: store, thumbnails: thumbnails, actions: .none), size: ShelfLayout.shrunkPileSize(count: 5))
+        try await save("shelf-shrunk-light", ShelfView(store: store, thumbnails: thumbnails, actions: .none), size: ShelfLayout.shrunkPileSize(count: 5), dark: false)
+        try await save("shot-preview", ShotPreviewView(image: try #require(images[items[0].url]), isVideo: false), size: CGSize(width: 824, height: 524))
         store.isExpanded = true
         for (name, height, dark) in [("shelf-list", 805, true), ("shelf-list-light", 805, false), ("shelf-list-low", 560, true)] as [(String, CGFloat, Bool)] {
             store.fit = ShelfLayout.fit(5, screenHeight: height)
@@ -114,12 +118,36 @@ import Testing
         try await save("welcome-arrived", welcome(access(chosen: true), recent, hasArrived: true))
         let preferences = Preferences(defaults: try defaults())
         for (name, dark) in [("settings", true), ("settings-light", false)] {
-            try await save(name, SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}), dark: dark)
+            try await save(name, SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}), dark: dark)
         }
         preferences.trashesOnClose = true
-        try await save("settings-trash", SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
+        try await save("settings-trash", SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}))
         preferences.trashesOnClose = false
+        // なぞって撮る設定を入れて、まだ許可していないとき
+        preferences.tracesToCapture = true
+        try await save("settings-permission", SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}))
         try await save("toast", ToastView(text: tr("スクリーンショットをコピーしました")))
+    }
+
+    /// なぞっている間の幕（明るい地の上。窓は出さない）
+    @Test func shade() throws {
+        let folder = URL(filePath: ProcessInfo.processInfo.environment["SHOTTRAY_PREVIEWS"] ?? "/tmp")
+        let screen = Trace.Screen(id: 0, frame: CGRect(x: 0, y: 0, width: 900, height: 560), scale: 2)
+        let shade = TraceShade(.init(CGPoint(x: 180, y: 420), CGPoint(x: 620, y: 150), on: screen))
+        let layer = try #require(shade.view?.layer)
+        let context = try #require(CGContext(data: nil, width: 1800, height: 1120, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.scaleBy(x: 2, y: 2)
+        context.setFillColor(NSColor(white: 0.95, alpha: 1).cgColor)
+        context.fill(screen.frame)
+        for case let sublayer in layer.sublayers ?? [] {
+            sublayer.displayIfNeeded()
+            context.saveGState()
+            context.translateBy(x: sublayer.frame.minX, y: sublayer.frame.minY)
+            sublayer.render(in: context)
+            context.restoreGState()
+        }
+        let image = try #require(context.makeImage())
+        try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])).write(to: folder.appending(path: "shade.png"))
     }
 
     /// スクショが1枚も無いフォルダを選んだとき
@@ -131,6 +159,6 @@ import Testing
         let preferences = Preferences(defaults: try defaults())
         try await save("wrong-menu", RecentMenuView(recent: recent, access: access, tray: ShelfStore(), preferences: preferences, actions: .none))
         try await save("wrong-welcome", welcome(access, recent))
-        try await save("wrong-settings", SettingsView(preferences: preferences, access: access, recent: recent, launchAtLogin: LaunchAtLogin(), onChooseFolder: {}))
+        try await save("wrong-settings", SettingsView(preferences: preferences, access: access, recent: recent, launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}))
     }
 }

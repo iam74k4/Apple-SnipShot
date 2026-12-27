@@ -21,14 +21,18 @@ Dock には出ません。ふだんは、メニューバーのアイコンから
 | したいこと | すること |
 |---|---|
 | 並べて見る | トレイにポインタを乗せる |
+| 大きく見る | 並んだ1枚にポインタを乗せ、少し待つ |
 | コピーする | 1枚をクリックする |
 | ほかのアプリに添付する | 1枚をドラッグして、相手のアプリに落とす |
+| 全部をまとめて渡す | 広げたトレイの「5枚まとめて」をドラッグする（クリックすると、全部をコピー）。枚数は、トレイにある数に合わせて変わる。広がる前の束をドラッグしても、全部が渡る |
+| なぞって撮る | 設定の「option + command でなぞって撮る」をオンにする。2つのキーを押したままポインタを動かし、離すと撮れる。やめるときは、離す前にクリックする |
 | 開く、Finderに表示、ゴミ箱に入れる | 1枚を右クリックする |
 | 1枚だけ外す | ポインタを乗せて、左上の ✕ を押す |
 | ✕ で、ファイルもゴミ箱に入れる | 設定の「✕ を押したとき」を「ゴミ箱に入れる」にする。✕ が、赤いゴミ箱の印に変わる |
 | 全部外す | 広げたトレイの「すべて外す」を押す |
 | トレイを隠す | 右クリックかメニューバーから「トレイをしまう」を選ぶ。次に撮ったときか、「しまったトレイを戻す」で戻る |
 | 前に撮ったものを使う | メニューバーの一覧から、クリックでコピー、ドラッグで添付する。トレイが空なら、「新しい5枚をトレイに並べる」でまとめて並べる（枚数は、残す枚数に合わせて変わる） |
+| 小さくせず、出したままにする | 設定の「しばらく使わないときは小さくする」をオフにする |
 | 置く隅・残す枚数・画面収録を変える | メニューバーの「設定…」を開く |
 | Mac を起動したら自動で開く | 設定の「ログイン時に開く」をオンにする |
 
@@ -53,6 +57,16 @@ Dock には出ません。ふだんは、メニューバーのアイコンから
 - 「このフォルダに、スクショはありません」: 保存先と違うフォルダを選んでいるかもしれません。上の3を確かめて、選び直します
 - 「保存先のフォルダを開けません」: 「フォルダを選ぶ…」で選び直します
 - 「（ディスクの名前）がつながっていません」: ディスクをつなぐと、自動で続きます
+
+## なぞっても撮れないとき
+
+1. **設定がオフ。** 「option + command でなぞって撮る」をオンにします。初めはオフです
+2. **画面収録の許可が無い。** 設定に「画面収録の許可が要ります」と出ていれば、「システム設定を開く」を押して、ShotTray をオンにします。オンにしても始まらなければ、ShotTray を開き直します
+3. **なぞり方が小さいか、短い。** 押してから、少し長めに動かします。細すぎる範囲は撮りません
+4. **ほかのキーかボタンを押した。** 途中でほかのキーを押すか、クリックすると、やめます。一度離して、押し直します
+5. **フォルダを開けない。** 撮ったものは、選んだフォルダに保存します。フォルダの知らせが出ていれば、先に選び直します
+
+macOS が「ShotTray が画面にアクセスできます」のように、続けて許すかを時々たずねることがあります。続けて使うときは、許可します。
 
 ## スクリーンショットにトレイが写るとき
 
@@ -101,14 +115,18 @@ ShotTray doesn’t appear in the Dock. Use it from its menu bar icon.
 | To do this | Do this |
 |---|---|
 | Spread your screenshots out | Point at the tray |
+| See one larger | Point at it in the expanded tray and wait a moment |
 | Copy | Click a screenshot |
 | Attach to another app | Drag a screenshot and drop it in the app |
+| Attach them all at once | Drag All 5 at the top of the expanded tray (click it to copy them all). The number follows what’s in the tray. Dragging the pile before it expands also takes them all |
+| Capture an area without clicking | Turn on “Hold option + command to capture” in Settings. Hold both keys, move the pointer, and let go. To cancel, click before you let go |
 | Open, Show in Finder, Move to Trash | Right-click a screenshot |
 | Remove one | Point at it and click ✕ at its top left |
 | Move the file to the Trash with ✕ | In Settings, set Clicking ✕ to Move to Trash. The ✕ becomes a red trash can |
 | Remove all | Click Clear All in the expanded tray |
 | Hide the tray | Choose Hide Tray from the right-click menu or the menu bar. It comes back with your next screenshot, or when you choose Show Tray |
 | Use earlier screenshots | Click one in the menu bar list to copy it, or drag it to attach it. When the tray is empty, click Put the Latest 5 in the Tray to fill it (the number follows Screenshots to keep) |
+| Keep the tray full size | Turn off “Shrink when not in use” in Settings |
 | Change the corner, how many to keep, or screen recordings | Open Settings… from the menu bar |
 | Open ShotTray when your Mac starts | Turn on Open at login in Settings |
 
@@ -133,6 +151,16 @@ If you see a message about the folder:
 - “There are no screenshots in this folder”: you may have chosen a different folder from the one macOS saves to. Check step 3 above and choose it again
 - “Can’t open the screenshots folder”: click Choose Folder… and choose it again
 - “(disk name) isn’t connected”: connect the disk, and ShotTray continues by itself
+
+## If holding option and command doesn’t capture
+
+1. **It’s off.** Turn on “Hold option + command to capture” in Settings. It’s off at first
+2. **Screen Recording isn’t allowed.** If Settings shows “Needs Screen Recording permission”, click Open System Settings and turn on ShotTray. If it still doesn’t start, reopen ShotTray
+3. **The movement was too small or too short.** Move a little farther while holding the keys. Very thin areas aren’t captured
+4. **You pressed another key or a button.** Pressing another key or clicking cancels it. Let go and press the two keys again
+5. **The folder can’t be opened.** Captures are saved in the folder you chose. If there’s a message about the folder, choose it again first
+
+macOS may ask from time to time whether ShotTray can keep accessing your screen. Allow it to keep using this feature.
 
 ## If the tray shows up in a screenshot
 

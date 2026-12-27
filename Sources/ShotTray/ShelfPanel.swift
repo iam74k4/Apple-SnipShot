@@ -3,6 +3,9 @@ import SwiftUI
 
 /// 前面のアプリを替えず、キーにもならないパネル。すべての操作スペースとフルスクリーンのアプリの上に出したままにする。影は中身が描く
 final class ShelfPanel: NSPanel {
+    /// どこかを押した（左右どちらのボタンでも）。中身に届く前に呼ぶ
+    var onPress: (() -> Void)?
+
     init() {
         super.init(
             contentRect: NSRect(origin: .zero, size: ShelfLayout.pileSize(count: 1)),
@@ -28,6 +31,29 @@ final class ShelfPanel: NSPanel {
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown || event.type == .rightMouseDown { onPress?() }
+        super.sendEvent(event)
+    }
+}
+
+extension NSPanel {
+    /// 見せるだけの窓（知らせ、大きく見せる1枚）。前面のアプリを替えず、クリックは下のアプリに通す
+    static func passive() -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.ignoresMouseEvents = true
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = false
+        panel.animationBehavior = .none
+        panel.hideFromCaptures()
+        return panel
+    }
 }
 
 extension NSWindow {
