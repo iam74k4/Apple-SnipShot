@@ -5,6 +5,7 @@
 #   make sign       dist/ShotTray.app を作るだけ。CONFIG=release でリリース版（Apple シリコンと Intel の両方）
 #   make check-app  出来上がった .app を調べる。APP=<.app> CONFIG=<debug か release>
 #   make mas        Mac App Store に出す .pkg を作る（docs/app-store.md）
+#   make version / check-version / check-tag / tag   版とタグ（scripts/version.sh。全リポジトリで同じ決まり）
 #   make clean
 
 APP_NAME := ShotTray
@@ -16,8 +17,12 @@ PLIST    := /usr/libexec/PlistBuddy
 
 VERSION   := $(shell $(PLIST) -c "Print :CFBundleShortVersionString" bundle/Info.plist 2>/dev/null)
 BUNDLE_ID := $(shell $(PLIST) -c "Print :CFBundleIdentifier" bundle/Info.plist 2>/dev/null)
-# 表示用の版から導く（1.2.3 → 10203）。同じ版を出し直すときは BUILD_NUMBER= で大きい番号を渡す
-BUILD_NUMBER ?= $(shell echo "$(VERSION)" | awk -F. '{ printf "%d", ($$1*10000)+($$2*100)+$$3 }')
+# いまの時刻（1970 年からの分）。同じ版を出し直しても、必ず前より大きくなる。:= で一度だけ読み、export で
+# 中から呼ぶ make にも同じ番号を渡す（.app と dSYM の番号がずれないようにする）
+ifeq ($(origin BUILD_NUMBER), undefined)
+BUILD_NUMBER := $(shell scripts/version.sh build-number)
+endif
+export BUILD_NUMBER
 
 # 使った SDK の版を、実行ファイルに記録する。Swift 6.4 で既定になった組み立て方（swiftbuild）は、最低の版（14.0）を
 # SDK の版として書き、macOS がそれを見て古い見た目で描くため。最低の版は、コンパイルと同じ Package.swift から取る。
@@ -45,12 +50,23 @@ MAS_ENTITLEMENTS := $(DIST)/mas/$(APP_NAME).entitlements
 PKG  := $(DIST)/$(APP_NAME)-$(VERSION).pkg
 DSYM := $(DIST)/$(APP_NAME)-$(VERSION)-$(BUILD_NUMBER).dSYM.zip
 
-.PHONY: build test icon bundle sign run quit check-app check-version mas check-mas dsym clean
+.PHONY: build test icon bundle sign run quit check-app version check-version check-tag tag mas check-mas dsym clean
 # 同じ .app を触るので、並べて走らせない。run は、書いた順に進むことも当てにしている
 .NOTPARALLEL:
 
+version:
+	@scripts/version.sh show
+
+# origin/main の先頭に、版のタグを打つ。check-tag は確かめるだけ。YES=1 で確認を省く
+check-tag:
+	@scripts/version.sh check
+
+tag:
+	@scripts/version.sh tag $(if $(filter 1 YES yes,$(YES)),--yes)
+
 # 読めないまま進むと、版の無い提出物や、違う版を記録した実行ファイルができる
 check-version:
+	@scripts/version.sh files
 	@echo "$(VERSION)" | grep -Eq '^[0-9]+(\.[0-9]+){1,2}$$' || { echo "error: bundle/Info.plist の CFBundleShortVersionString を版として読めません（$(VERSION)）"; exit 1; }
 	@echo "$(BUILD_NUMBER)" | grep -Eq '^[1-9][0-9]*$$' || { echo "error: BUILD_NUMBER は 1 以上の整数にしてください（$(BUILD_NUMBER)）"; exit 1; }
 	@echo "$(MIN_MACOS)" | grep -Eq '^[0-9]+(\.[0-9]+)+$$' || { echo "error: Package.swift から最低の macOS の版を読めません"; exit 1; }
@@ -117,6 +133,7 @@ mas: check-version check-mas
 	@! pkgutil --check-signature "$(PKG)" | grep -q "no signature" || { rm -f "$(PKG)"; echo "error: $(PKG) に署名が付いていません"; exit 1; }
 	@echo "提出物: $(PKG)"
 	@echo "クラッシュの記録を読むためのもの: $(DSYM)（送ったら dist の外に移す）"
+	@scripts/version.sh at-tag || echo "TestFlight で試すだけなら、このまま送ってよい。審査に出すものは、make tag の後に作り直す"
 
 dsym:
 	@scripts/save-dsym.sh "$(CONTENTS)/MacOS/$(APP_NAME)" "$$(swift build $(SWIFT_FLAGS) --show-bin-path)/$(APP_NAME).dSYM" "$(DSYM)"

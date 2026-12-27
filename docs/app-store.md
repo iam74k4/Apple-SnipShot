@@ -37,7 +37,10 @@ macOS のフローティングサムネールは、アプリからは切れな�
    - Mac App Store 用のプロビジョニングプロファイルを作って、手元に置く（git には入れない）
    - アプリの登録。**ShotTray は仮の名前**なので、使えるかをここで確かめる。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
    - 価格、説明文、スクリーンショット、プライバシーの回答（「データを収集しない」）
-2. 提出物を作る
+2. 審査に出す版のタグを打つ。`develop` を `main` に入れてから、`make check-tag` で確かめて `make tag`
+   - 見るのは `origin/main` の先頭。版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは止まる
+   - TestFlight で試すだけなら、版もタグも変えない。ビルド番号だけが変わる
+3. タグを打ったコミットで、提出物を作る
 
    ```bash
    make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=ShotTray.provisionprofile
@@ -46,9 +49,12 @@ macOS のフローティングサムネールは、アプリからは切れな�
    - 証明書・プロファイル・2つの URL のどれかが足りないと、足りないものを全部言って止まる
    - `dist/mas/ShotTray.app` に組み立てる。ふだん使っている `dist/ShotTray.app` には触らない
    - 出来上がりを `scripts/check-app.sh` で調べ、違うところがあれば `.pkg` を作らない。CI も同じ検査をする
-   - 同じ版を出し直すときは、前より大きい番号を `BUILD_NUMBER=` で渡す
-3. `dist/ShotTray-<版>.pkg` を Transporter で送る。自動で送る仕組みは、AppMixer の `release.yml` と `scripts/asc.py` を持ってこられる
-4. `dist/ShotTray-<版>-<ビルド番号>.dSYM.zip` を、`dist` の外に移して取っておく。クラッシュの記録を関数名に直すのに要る。`make clean` で消える
+   - ビルド番号は、いまの時刻（1970 年からの分）から付く。同じ版を出し直しても重ならない
+4. `dist/ShotTray-<版>.pkg` を Transporter で送る。自動で送る仕組みは、AppMixer の `release.yml` と `scripts/asc.py` を持ってこられる
+5. `dist/ShotTray-<版>-<ビルド番号>.dSYM.zip` を、`dist` の外に移して取っておく。クラッシュの記録を関数名に直すのに要る。`make clean` で消える
+6. 出したら、配信を待たずに `develop` の版と CHANGELOG の見出しを次に上げる。配信が始まったら、そのタグに GitHub Release を作る
+
+リジェクトされて直すときは、版を1つ上げて、新しいタグで出し直す。前のタグは動かさない。版とタグの決まりは、全リポジトリで同じ `scripts/version.sh` が守る（設定は `scripts/version.conf`）。
 
 組み立てで決めていること:
 

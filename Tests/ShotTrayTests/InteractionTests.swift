@@ -109,9 +109,11 @@ import Testing
         var isDown = true
         shelf.isMouseDown = { isDown }
         shelf.place(shots.reversed())
+        // 最初の画面づくりを待ってから始める。続けて始めると、広げる判定（0.2 秒後）がそのぶん遅れ、押している間に来ない
+        try await settle()
         shelf.mouseLocation = { CGPoint(x: -5000, y: -5000) }
         shelf.pointerInside(true)
-        try await settle(250)
+        try await settle(500)
         isDown = false
         try await settle(250)
         #expect(!shelf.store.isExpanded)
