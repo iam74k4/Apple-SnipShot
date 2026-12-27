@@ -1,6 +1,6 @@
 # SnipTuck
 
-撮ったスクリーンショットを画面の隅のトレイに残す macOS アプリ。概要とファイルの役目は README.md、App Store とサンドボックスのことは docs/app-store.md。
+撮ったスクリーンショットを画面の隅のトレイに残す macOS アプリ。概要は README.md、ファイルの役目は docs/development.md、App Store とサンドボックスのことは docs/app-store.md。
 
 ## 決まり
 
