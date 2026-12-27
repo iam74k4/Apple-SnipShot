@@ -26,6 +26,8 @@ App Store のアプリはサンドボックスが必須なので、開発中も�
 - 長く放っておいた後の1枚目が、遅れずに出るか
 - 画面共有や遠隔操作で見たときに、トレイが見えるか（撮影から外しているので、見えないおそれがある）
 - macOS 14〜26 と、Intel の Mac
+- なぞって撮る（2026-12-27 に足した）: 本物の許可の画面、本物のポインタとキー、本物の撮影。確かめたのは、始める・やめる決まり（自動テスト）と、サンドボックスの中で画像を選んだフォルダに保存し、印を付け、トレイに積むところまで（見本の画像を使った）
+- 何枚かをまとめて引っ張り、サンドボックスの中で動くほかのアプリ（メールなど）に渡すこと
 - Apple Distribution で署名した版。手元では開けない見込みなので、TestFlight で確かめる
 
 macOS のフローティングサムネールは、アプリからは切れない見込み（設定を読めないことは確かめた。書けないことは試していない）。出ている間はファイルが保存されないので、初回の設定と設定画面で切り方を見せている。
@@ -92,15 +94,24 @@ macOS のフローティングサムネールは、アプリからは切れな�
 
 ## エンタイトルメントの理由
 
-付けるのはこの3つだけ。通信も、画面収録の許可も使わない。
+付けるのはこの3つだけ。通信は使わない。なぞって撮るのに要る画面収録の許可は、エンタイトルメントではなく、使う人が macOS の画面で与えるもの（下の「画面収録の許可」）。
 
 | エンタイトルメント | 何のために | 外すと | 使うところ |
 |---|---|---|---|
 | `app-sandbox` | Mac App Store の必須の条件（2.4.5 (i)） | 出せない | アプリ全体 |
-| `files.user-selected.read-write` | 利用者が選んだフォルダの一覧とスクショを読む。書く許可は、ファイルをゴミ箱に入れるためだけ（右クリックの「ゴミ箱に入れる」と、設定で選んだときの ✕） | フォルダを読めない。読むだけにすると、ゴミ箱に入れられない | `FolderAccess`、`ShelfController` |
+| `files.user-selected.read-write` | 利用者が選んだフォルダの一覧とスクショを読む。書く許可は、ファイルをゴミ箱に入れる（右クリックの「ゴミ箱に入れる」と、設定で選んだときの ✕）のと、なぞって撮ったものを保存するため | フォルダを読めない。読むだけにすると、ゴミ箱に入れられず、撮ったものを保存できない | `FolderAccess`、`ShelfController`、`ShotFiles` |
 | `files.bookmarks.app-scope` | 選んだフォルダの許可を覚えて、次に開いたときも使う | 開くたびに、フォルダを選び直してもらうことになる | `FolderAccess` |
 
 「外すと」は、Apple の説明から書いた。1つずつ外して試してはいない。
+
+## 画面収録の許可
+
+「option + command でなぞって撮る」だけに使う。設定は初めはオフで、使う人がオンにしたときに初めて求める。オフの間は、画面を撮る命令も、ポインタの見張りも動かない。トレイは、許可が無くてもすべて使える。
+
+- 撮るのは、使う人が2つのキーを押してなぞり、離したときだけ。撮っている間は、画面に幕と枠を出す
+- 自分の窓（トレイ・知らせ・幕）は除いて撮る
+- アクセシビリティと入力監視の許可は使わない。見るのは、ポインタの位置、修飾キーの今の状態、キーが最後に押された時刻だけ。どのキーかは分からない
+- macOS 15 からは、画面収録を許したアプリについて、続けて許すかを macOS が時々たずねる。アプリからは止められない
 
 ## 審査メモ（英文）
 
@@ -115,18 +126,22 @@ HOW TO TEST
 3. Press Shift-Command-3 two or three times. The screenshots appear in the tray at the bottom right of the screen.
 4. Click "Get Started". From here on, the app is in the menu bar.
 5. Move the pointer over the tray. The screenshots spread out. Click one to copy it, then paste it into TextEdit or Mail. Drag one into a Mail message to attach it.
-6. Right-click a screenshot for Copy, Open, Show in Finder, Remove from Tray, Hide Tray, and Move to Trash.
-7. Click the menu bar icon to see the 6 most recent screenshots and Settings.
+6. Point at one screenshot in the spread-out tray to see it larger. Drag "All 3" at the top to attach all of them at once, or click it to copy them all.
+7. Leave the tray alone for about 10 seconds. It shrinks into the corner. Point at it to bring it back.
+8. Right-click a screenshot for Copy, Open, Show in Finder, Remove from Tray, Hide Tray, and Move to Trash.
+9. Click the menu bar icon to see the 6 most recent screenshots and Settings.
+10. Optional: in Settings, turn on "Hold option + command to capture" and allow Screen Recording when macOS asks. If macOS asks you to quit and reopen the app, do so. Then hold Option and Command, move the pointer without clicking, and let go. The selected area is saved in the folder you chose and appears in the tray. Click to cancel.
 
 If you closed the welcome window before choosing a folder, open the app again to bring it back.
 
 GOOD TO KNOW
 - The tray is excluded from screen captures (NSWindow.sharingType = .none), so that it does not cover the user's next screenshot. It may be missing from your own screenshots, recordings, or screen sharing. It is visible on the Mac's display.
-- The app does not capture the screen. macOS takes the screenshots, and the app shows the files it saved. It does not ask for the Screen Recording permission.
+- The tray shows the files macOS saves, and it works without the Screen Recording permission. The app captures the screen itself only when the user turns on "Hold option + command to capture" (off by default) and makes the gesture in step 10. While selecting, the screen dims and the area is outlined.
 - Only screenshots and screen recordings that macOS saves as files appear in the tray. Those copied only to the clipboard with the Control key do not.
 
 PERMISSIONS
-- The app reads only the folder the user chooses (user-selected files). Write access is used only to move a file to the Trash: when the user chooses Move to Trash, or clicks ✕ after setting "Clicking ✕" to "Move to Trash" in Settings (off by default).
+- The app reads only the folder the user chooses (user-selected files). Write access is used to move a file to the Trash (when the user chooses Move to Trash, or clicks ✕ after setting "Clicking ✕" to "Move to Trash" in Settings, off by default) and to save images captured with the gesture in step 10.
+- Screen Recording is requested only when the user turns on "Hold option + command to capture". The app does not use the Accessibility or Input Monitoring permissions. It reads the pointer position, the state of the modifier keys, and the time of the last key press, never which key was pressed.
 - A security-scoped bookmark keeps access to that folder after a relaunch.
 - "Open at login" is off until the user turns it on.
 - The app makes no network connections. There is no account, no in-app purchase, and no data collection.
@@ -137,6 +152,7 @@ PERMISSIONS
 ## 審査で見られそうなところ
 
 - ログイン時に開くのは、利用者がオンにしたときだけ。初回の設定のチェックも、初めはオフ（ガイドライン 2.4.5 (iii)）
+- 画面を撮るのは、使う人がオンにして、なぞったときだけ。撮っている間は幕と枠で分かるようにしてある（2.5.14）。許可は、使う人がオンにしたときに求める
 - 更新は App Store だけ。ライセンスキーは使わない（2.4.5 (vi)(vii)）
 - Dock に出ず、フォルダを選ぶまで何も起きない。「動かない」と受け取られないように、審査メモに手順を書く（2.1）
 - トレイが審査する人の画面の写しに写らない。審査メモに理由を書く

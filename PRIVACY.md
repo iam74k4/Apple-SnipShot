@@ -1,12 +1,13 @@
 # プライバシーポリシー / Privacy Policy
 
-**ShotTray** — 最終更新日 / Last updated: 2026-12-26
+**ShotTray** — 最終更新日 / Last updated: 2026-12-27
 
 ## 日本語
 
 ShotTray は、個人情報を集めません。外部と通信せず、解析や広告の仕組みも入っていません。スクリーンショットも設定も、あなたの Mac の外へ送りません。
 
 - **読むもの**: あなたが選んだフォルダのファイルの一覧（名前、日時、macOS が付けた撮影の印）と、トレイやメニューに並べるスクリーンショット・画面収録だけです
+- **画面を撮るとき**: 設定の「option + command でなぞって撮る」をオンにした場合だけ、あなたが選んだ範囲を撮り、選んだフォルダに画像として保存します。初めはオフで、macOS の画面収録の許可が要ります。あなたが2つのキーを押してなぞったとき以外は、撮りません。オンの間は、ポインタの位置、修飾キー（option など）が押されているか、キーが最後に押された時刻を、その場で見ます。どのキーを押したかは見ず、どれも保存しません
 - **覚えるもの**: 次の3つだけです。Mac の中の、このアプリ専用の場所に保存します
   - 設定（置き場所、残す枚数など）
   - 選んだフォルダの場所と、そのフォルダを開く許可
@@ -31,6 +32,7 @@ ShotTray は、個人情報を集めません。外部と通信せず、解析�
 ShotTray does not collect any personal information. It makes no network connections and contains no analytics or advertising. Your screenshots and settings never leave your Mac through ShotTray.
 
 - **What it reads**: only the list of files in the folder you choose (names, dates, and the mark macOS adds to screenshots), and the screenshots and screen recordings it shows in the tray or menu
+- **When it captures the screen**: only if you turn on “Hold option + command to capture” in Settings. ShotTray then captures the area you select and saves it as an image in the folder you chose. This is off by default and needs the macOS Screen Recording permission. Nothing is captured unless you hold both keys and move the pointer. While it is on, ShotTray looks at the pointer’s position, whether modifier keys such as option are held, and when a key was last pressed. It does not see which key you pressed, and it stores none of this
 - **What it stores**: only these three things, in this app’s own container on your Mac
   - Your settings, such as the tray’s position and how many screenshots to keep
   - The location of the folder you chose and the permission to open it
