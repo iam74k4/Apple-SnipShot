@@ -1,11 +1,11 @@
 import AppKit
-@testable import ShotTray
+@testable import SnipTuck
 import Testing
 
 /// 画面の外に置いた画面。テストのトレイが、使っている人の画面に出ないように
 let hiddenScreen = ScreenGeometry(frame: CGRect(x: -30_000, y: 0, width: 1440, height: 900), visibleFrame: CGRect(x: -30_000, y: 70, width: 1440, height: 805))
 
-func temporaryFolder(_ name: String = "ShotTrayTests") throws -> URL {
+func temporaryFolder(_ name: String = "SnipTuckTests") throws -> URL {
     let folder = FileManager.default.temporaryDirectory.appending(path: "\(name)-\(UUID().uuidString)", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     return folder

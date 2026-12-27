@@ -9,7 +9,7 @@ final class WelcomeProgress {
     var hasArrived = false
 }
 
-/// 初回の設定。フォルダを選んでもらい、macOS のサムネールの切り方を見せる。下の帯で、撮ったものが届くことを確かめてもらう
+/// 初回の設定。フォルダを選んでもらい、macOS のサムネイルの切り方を見せる。下の帯で、撮ったものが届くことを確かめてもらう
 struct WelcomeView: View {
     let access: FolderAccess
     let recent: RecentShots
@@ -25,10 +25,7 @@ struct WelcomeView: View {
                     .resizable()
                     .frame(width: 72, height: 72)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(tr("撮ったスクショを、画面の隅に残します")).font(.system(size: 24, weight: .bold))
-                    Text(tr("使う前に、2つだけ設定します。")).font(.system(size: 14)).foregroundStyle(.secondary)
-                }
+                Text(tr("撮ったスクショを画面の隅に残す")).font(.system(size: 24, weight: .bold))
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 36)
@@ -37,7 +34,7 @@ struct WelcomeView: View {
             Divider()
             step(1, title: tr("スクショの保存先を選ぶ"), detail: recent.looksWrong(access)
                 ? RecentShots.wrongFolderNote
-                : tr("読むのは、選んだフォルダだけです。変えていなければデスクトップです。")) {
+                : tr("通常はデスクトップです。")) {
                 VStack(alignment: .trailing, spacing: 8) {
                     if let name = access.folderName {
                         Label(name, systemImage: recent.looksWrong(access) ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
@@ -54,14 +51,14 @@ struct WelcomeView: View {
                 }
             }
             Divider()
-            step(2, title: tr("macOS のサムネールを切る"), detail: ThumbnailHint.text) { ThumbnailHint() }
+            step(2, title: tr("macOS のサムネイルをオフにする"), detail: ThumbnailHint.text) { ThumbnailHint() }
             Divider()
             HStack(spacing: 20) {
                 status.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).accessibilityElement(children: .combine)
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(tr("ログイン時に開く"), isOn: Binding(get: { launchAtLogin.isOn }, set: { launchAtLogin.set($0) })).toggleStyle(.checkbox)
                     if launchAtLogin.hasFailed {
-                        Text(tr("変えられませんでした。システム設定のログイン項目を確かめてください。"))
+                        Text(tr("変更できませんでした。システム設定のログイン項目を確認してください。"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .frame(width: 170, alignment: .leading)
@@ -94,23 +91,24 @@ struct WelcomeView: View {
         if progress.hasArrived {
             VStack(alignment: .leading, spacing: 4) {
                 Label(tr("トレイに届きました"), systemImage: "checkmark.circle.fill").font(.system(size: 14, weight: .semibold))
-                (Text(tr("クリックでコピー、ドラッグで添付できます。ふだんはメニューバーにいます")) + Text(verbatim: " ") + Text(Image(nsImage: TrayGlyph.menuBarImage)).foregroundStyle(.primary).baselineOffset(-3))
+                (Text(tr("クリックでコピー、ドラッグで添付。設定はメニューバーから")) + Text(verbatim: " ") + Text(Image(nsImage: TrayGlyph.menuBarImage)).foregroundStyle(.primary).baselineOffset(-3))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } else if access.folder != nil {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(tr("⇧⌘4 で、1枚撮ってみてください")).font(.system(size: 14, weight: .semibold))
+                    Text(tr("⇧⌘4 で1枚撮ってみてください")).font(.system(size: 14, weight: .semibold))
                     if let newest = recent.items.first {
                         Text(tr("前に撮ったもの: %@", ScreenshotLabel.age(of: newest.date, now: recent.now))).foregroundStyle(.secondary)
                     }
                 }
-                Text(tr("画面の隅に出てこないときは、⇧⌘5 の「オプション」で保存先を確かめてください。"))
+                Text(tr("出てこないときは、⇧⌘5 の「オプション」で保存先を確認してください。"))
                     .fixedSize(horizontal: false, vertical: true)
             }
         } else {
-            Text(tr("どちらも、あとで設定から見直せます。")).foregroundStyle(.secondary)
+            // 何も置かないと、右のボタンが左へ寄る
+            Color.clear.accessibilityHidden(true)
         }
     }
 
@@ -137,7 +135,7 @@ struct WelcomeView: View {
 /// ⇧⌘5 の「オプション」の、切ってもらう項目の図
 struct ThumbnailHint: View {
     static var text: String {
-        tr("⇧⌘5 を押して「オプション」を開き、「フローティングサムネールを表示」のチェックを外します。切らないと、トレイに出るのが数秒遅れます。")
+        tr("⇧⌘5 の「オプション」でこの項目のチェックを外すと、撮ってすぐトレイに出ます。")
     }
 
     var body: some View {
@@ -152,7 +150,9 @@ struct ThumbnailHint: View {
         .frame(width: 262)
         .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 9))
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.quaternary))
-        .accessibilityHidden(true)
+        // 文は「この項目」としか言わないので、読み上げには項目の名前を渡す
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("フローティングサムネールを表示"))
     }
 
     private func row(_ title: String, isTarget: Bool = false, isChecked: Bool = false) -> some View {

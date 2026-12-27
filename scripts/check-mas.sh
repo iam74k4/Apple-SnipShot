@@ -32,7 +32,7 @@ elif [ ! -s "$PROVISION_PROFILE" ]; then
 fi
 
 # 提出に要る2つのページ。空のまま出すと、アプリの中のリンクも開かない
-app_info=Sources/ShotTray/AppInfo.swift
+app_info=Sources/SnipTuck/AppInfo.swift
 if [ ! -f "$app_info" ]; then
     missing "$app_info がありません。supportURL と privacyURL を書いてください"
 else

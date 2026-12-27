@@ -19,7 +19,7 @@ struct SettingsView: View {
             Section(tr("トレイ")) {
                 Toggle(isOn: $preferences.keepsShots) {
                     Text(tr("撮ったスクショをトレイに残す"))
-                    Text(tr("オフにすると、トレイは空になります。ファイルは残ります。"))
+                    Text(tr("オフにするとトレイが空になります。"))
                 }
                 Toggle(tr("画面収録も残す"), isOn: $preferences.includesVideos)
                 Picker(tr("置き場所"), selection: $preferences.corner) {
@@ -31,12 +31,12 @@ struct SettingsView: View {
                     ForEach(Preferences.limits, id: \.self) { Text(tr("%lld枚", $0)).tag($0) }
                 } label: {
                     Text(tr("残す枚数"))
-                    Text(tr("古いものはトレイから外れます。ファイルは残ります。"))
+                    Text(tr("古いものから外れます。"))
                 }
                 .pickerStyle(.segmented)
                 Toggle(isOn: $preferences.shrinksWhenIdle) {
-                    Text(tr("しばらく使わないときは小さくする"))
-                    Text(tr("10秒ほど触らないと、隅で小さくなります。ポインタを乗せると戻ります。"))
+                    Text(tr("使わないときは小さくする"))
+                    Text(tr("約10秒で縮み、ポインタを乗せると戻ります。"))
                 }
                 Picker(selection: $preferences.trashesOnClose) {
                     Text(tr("トレイから外す")).tag(false)
@@ -53,48 +53,45 @@ struct SettingsView: View {
                     if $0 { permission.ask() }
                 })) {
                     Text(tr("option + command でなぞって撮る"))
-                    Text(tr("2つのキーを押したままポインタを動かし、離すと、その範囲を撮ります。クリックはしません。"))
+                    Text(tr("押したままクリックせずになぞり、離すと撮れます。"))
                 }
                 if preferences.tracesToCapture, !permission.isAllowed {
                     LabeledContent {
                         Button(tr("システム設定を開く"), action: permission.openSystemSettings)
                     } label: {
-                        Text(tr("画面収録の許可が要ります"))
-                        Text(tr("システム設定で ShotTray をオンにします。撮るときだけに使います。オンにしても始まらなければ、ShotTray を開き直してください。"))
+                        Text(tr("画面収録の許可が必要です"))
+                        Text(tr("システム設定で SnipTuck をオンにしてください。始まらないときは、開き直してください。"))
                     }
                 }
             }
-            Section(tr("スクショのあるフォルダ")) {
+            Section(tr("スクショの保存先")) {
                 LabeledContent {
                     Button(access.folder == nil ? tr("フォルダを選ぶ…") : tr("変更…"), action: onChooseFolder)
                 } label: {
-                    Text(access.folderName ?? access.loss?.title ?? tr("まだ選んでいません"))
+                    Text(access.folderName ?? access.loss?.title ?? tr("未選択"))
                     if let loss = access.loss { Text(loss.detail) }
                     if recent.looksWrong(access) { Text(RecentShots.wrongFolderNote) }
                 }
                 LabeledContent {
-                    Button(tr("切り方を見る")) { showsThumbnailHint = true }
+                    Button(tr("手順を見る")) { showsThumbnailHint = true }
                         .popover(isPresented: $showsThumbnailHint, arrowEdge: .trailing) {
                             VStack(alignment: .leading, spacing: 12) {
                                 Text(ThumbnailHint.text).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                                 ThumbnailHint()
-                                Text(tr("戻すときは、同じ項目にもう一度チェックを入れます。切らなくても、トレイは使えます。"))
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             .font(.system(size: 13))
                             .frame(width: 262)
                             .padding(16)
                         }
                 } label: {
-                    Text(tr("macOS のサムネール"))
-                    Text(tr("トレイにすぐ出すには、切っておきます。"))
+                    Text(tr("macOS のサムネイル"))
+                    Text(tr("オフにすると、撮ってすぐトレイに出ます。"))
                 }
             }
             Section(tr("起動")) {
                 Toggle(isOn: Binding(get: { launchAtLogin.isOn }, set: { launchAtLogin.set($0) })) {
                     Text(tr("ログイン時に開く"))
-                    if launchAtLogin.hasFailed { Text(tr("変えられませんでした。システム設定のログイン項目を確かめてください。")) }
+                    if launchAtLogin.hasFailed { Text(tr("変更できませんでした。システム設定のログイン項目を確認してください。")) }
                 }
                 if launchAtLogin.needsApproval {
                     LabeledContent(tr("システム設定で許可してください")) {

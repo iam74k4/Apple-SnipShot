@@ -1,5 +1,5 @@
 import AppKit
-@testable import ShotTray
+@testable import SnipTuck
 import os
 import Testing
 
@@ -559,7 +559,7 @@ import Testing
     }
 
     private func withShelf(_ body: (URL, FolderAccess, ShelfController) async throws -> Void) async throws {
-        let base = try temporaryFolder("ShotTrayReal"), settings = try temporaryFolder("ShotTraySettings")
+        let base = try temporaryFolder("SnipTuckReal"), settings = try temporaryFolder("SnipTuckSettings")
         defer { for folder in [base, settings] { try? FileManager.default.removeItem(at: folder) } }
         let folder = base.appending(path: "before", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -687,7 +687,7 @@ import Testing
 
     /// 一覧を読んでいる最中に名前が変わっても、前か後のどちらかの名前で載る（どちらでも載らないと、消えたとみなしてトレイから外れる）
     @Test func listsAFileThatIsBeingRenamed() async throws {
-        let folder = try temporaryFolder("ShotTrayRename")
+        let folder = try temporaryFolder("SnipTuckRename")
         defer { try? FileManager.default.removeItem(at: folder) }
         for index in 0..<30 { try Data().write(to: folder.appending(path: "Screenshot old \(index).png")) }
         let before = folder.appending(path: "Screenshot 1.png"), after = folder.appending(path: "Screenshot 2.png")

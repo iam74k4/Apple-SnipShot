@@ -2,7 +2,7 @@
 
 ## サンドボックスで確かめたこと（2026-12-26、macOS 27.2.1）
 
-App Store のアプリはサンドボックスが必須なので、開発中もいつも同じ条件（`bundle/ShotTray.entitlements`）で動かす。
+App Store のアプリはサンドボックスが必須なので、開発中もいつも同じ条件（`bundle/SnipTuck.entitlements`）で動かす。
 
 | こと | 結果 |
 |---|---|
@@ -30,14 +30,14 @@ App Store のアプリはサンドボックスが必須なので、開発中も�
 - 何枚かをまとめて引っ張り、サンドボックスの中で動くほかのアプリ（メールなど）に渡すこと
 - Apple Distribution で署名した版。手元では開けない見込みなので、TestFlight で確かめる
 
-macOS のフローティングサムネールは、アプリからは切れない見込み（設定を読めないことは確かめた。書けないことは試していない）。出ている間はファイルが保存されないので、初回の設定と設定画面で切り方を見せている。
+macOS のサムネイルは、アプリからは切れない見込み（設定を読めないことは確かめた。書けないことは試していない）。出ている間はファイルが保存されないので、初回の設定と設定画面で切り方を見せている。
 
 ## 出すまでに要るもの
 
 1. App Store Connect とデベロッパサイトで（所有者がする）
-   - App ID `com.iam74k4.ShotTray` を登録する
+   - App ID `com.iam74k4.SnipTuck` を登録する
    - Mac App Store 用のプロビジョニングプロファイルを作って、手元に置く（git には入れない）
-   - アプリの登録。**ShotTray は仮の名前**なので、使えるかをここで確かめる。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
+   - アプリの登録。名前が使えるかは、ここで初めて分かる（2026-12-28 に、日米の App Store・J-PlatPat・USPTO に同じ名前が無いことは見た。似た名前の商標までは調べていない）。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
    - 価格、説明文、スクリーンショット、プライバシーの回答（「データを収集しない」）
 2. 審査に出す版のタグを打つ。`develop` を `main` に入れてから、`make check-tag` で確かめて `make tag`
    - 見るのは `origin/main` の先頭。版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは止まる
@@ -45,15 +45,15 @@ macOS のフローティングサムネールは、アプリからは切れな�
 3. タグを打ったコミットで、提出物を作る
 
    ```bash
-   make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=ShotTray.provisionprofile
+   make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=SnipTuck.provisionprofile
    ```
 
    - 証明書・プロファイル・2つの URL のどれかが足りないと、足りないものを全部言って止まる
-   - `dist/mas/ShotTray.app` に組み立てる。ふだん使っている `dist/ShotTray.app` には触らない
+   - `dist/mas/SnipTuck.app` に組み立てる。ふだん使っている `dist/SnipTuck.app` には触らない
    - 出来上がりを `scripts/check-app.sh` で調べ、違うところがあれば `.pkg` を作らない。CI も同じ検査をする
    - ビルド番号は、いまの時刻（1970 年からの分）から付く。同じ版を出し直しても重ならない
-4. `dist/ShotTray-<版>.pkg` を Transporter で送る。自動で送る仕組みは、AppMixer の `release.yml` と `scripts/asc.py` を持ってこられる
-5. `dist/ShotTray-<版>-<ビルド番号>.dSYM.zip` を、`dist` の外に移して取っておく。クラッシュの記録を関数名に直すのに要る。`make clean` で消える
+4. `dist/SnipTuck-<版>.pkg` を Transporter で送る。自動で送る仕組みは、AppMixer の `release.yml` と `scripts/asc.py` を持ってこられる
+5. `dist/SnipTuck-<版>-<ビルド番号>.dSYM.zip` を、`dist` の外に移して取っておく。クラッシュの記録を関数名に直すのに要る。`make clean` で消える
 6. 出したら、配信を待たずに `develop` の版と CHANGELOG の見出しを次に上げる。配信が始まったら、そのタグに GitHub Release を作る
 
 リジェクトされて直すときは、版を1つ上げて、新しいタグで出し直す。前のタグは動かさない。版とタグの決まりは、全リポジトリで同じ `scripts/version.sh` が守る（設定は `scripts/version.conf`）。
@@ -70,8 +70,8 @@ macOS のフローティングサムネールは、アプリからは切れな�
 
 | 欄 | 答えの案 | 決まり |
 |---|---|---|
-| 名前 | ShotTray（仮） | 30文字まで。使えるかは登録のときに分かる |
-| バンドル ID | `com.iam74k4.ShotTray` | 1つでもアップロードすると変えられない |
+| 名前 | SnipTuck | 30文字まで。使えるかは登録のときに分かる |
+| バンドル ID | `com.iam74k4.SnipTuck` | 1つでもアップロードすると変えられない |
 | 主な言語 | 英語。日本語を足す | 訳の無い国では、主な言語の文が出る。アプリの画面も、日本語以外は英語 |
 | カテゴリ | 主: 仕事効率化、副: ユーティリティ | 主は `Info.plist` とそろえる |
 | 年齢区分 | すべて「なし」「いいえ」。4+ になる見込み | 必須 |
@@ -90,7 +90,7 @@ macOS のフローティングサムネールは、アプリからは切れな�
 | 公開の方法 | 手動。通った後に製品ページを見てから出す | |
 | 暗号 | 答えは要らない見込み（`ITSAppUsesNonExemptEncryption` で申告してある） | |
 
-2つの URL は `Sources/ShotTray/AppInfo.swift` にも入れる。空の間は、設定の「情報」にリンクが出ない。
+2つの URL は `Sources/SnipTuck/AppInfo.swift` にも入れる。空の間は、設定の「情報」にリンクが出ない。
 
 ## エンタイトルメントの理由
 
@@ -118,7 +118,7 @@ macOS のフローティングサムネールは、アプリからは切れな�
 提出の直前に、出来上がった版でこのとおりに操作して、違うところを直す。
 
 ```text
-ShotTray keeps the screenshots taken with macOS in a small tray in the corner of the screen. It is a menu bar app, so it has no Dock icon. It starts working after you choose a folder in step 1.
+SnipTuck keeps the screenshots taken with macOS in a small tray in the corner of the screen. It is a menu bar app, so it has no Dock icon. It starts working after you choose a folder in step 1.
 
 HOW TO TEST
 1. Open the app. In the welcome window, click "Choose Folder…". The Desktop, where macOS saves screenshots by default, is already open in the panel. Click "Use This Folder".

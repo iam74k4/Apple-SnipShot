@@ -1,191 +1,181 @@
 <!--
 公開ページ（サポート URL）にそのまま載せる文。日本語と英語は同じ中身にする。
 載せる前に: 連絡先を日英とも入れる。下のプライバシーポリシーのリンクを、公開した URL に変える（日英とも）。画面の言葉（「」の中）が、出す版と同じかを見る。
-載せたら、同じ URL を Sources/ShotTray/AppInfo.swift の supportURL と App Store Connect に入れる。
+載せたら、同じ URL を Sources/SnipTuck/AppInfo.swift の supportURL と App Store Connect に入れる。
 -->
 
-# ShotTray の使い方と問い合わせ
-
-macOS で撮ったスクリーンショットを、画面の隅のトレイに残すアプリです。
+# SnipTuck の使い方と問い合わせ
 
 ## はじめに
 
-1. ShotTray を開き、「フォルダを選ぶ…」で、スクリーンショットの保存先を選びます。変えていなければデスクトップです
-2. shift + command + 5 を押して「オプション」を開き、「フローティングサムネールを表示」のチェックを外します。切らなくても使えますが、トレイに出るのが数秒遅れます
-3. shift + command + 4 で1枚撮ります。画面の隅のトレイに出れば、準備は終わりです
+1. 「フォルダを選ぶ…」で、スクリーンショットの保存先を選びます（通常はデスクトップ）
+2. shift + command + 5 の「オプション」で、「フローティングサムネールを表示」のチェックを外します。付いたままだと、トレイに出るのが数秒遅れます
+3. shift + command + 4 で1枚撮り、トレイに出れば準備完了です
 
-Dock には出ません。ふだんは、メニューバーのアイコンから使います。
+Dock には出ません。メニューバーのアイコンから使います。
 
 ## 使い方
 
-| したいこと | すること |
+| したいこと | 操作 |
 |---|---|
 | 並べて見る | トレイにポインタを乗せる |
-| 大きく見る | 並んだ1枚にポインタを乗せ、少し待つ |
+| 大きく見る | 並んだ1枚にポインタを乗せて待つ |
 | コピーする | 1枚をクリックする |
-| ほかのアプリに添付する | 1枚をドラッグして、相手のアプリに落とす |
-| 全部をまとめて渡す | 広げたトレイの「5枚まとめて」をドラッグする（クリックすると、全部をコピー）。枚数は、トレイにある数に合わせて変わる。広がる前の束をドラッグしても、全部が渡る |
-| なぞって撮る | 設定の「option + command でなぞって撮る」をオンにする。2つのキーを押したままポインタを動かし、離すと撮れる。やめるときは、離す前にクリックする |
+| 添付する | 1枚をほかのアプリへドラッグする |
+| まとめて添付する | 「5枚まとめて」をドラッグする（クリックで全部をコピー）。広がる前の束をドラッグしても同じ |
+| なぞって撮る | 設定の「option + command でなぞって撮る」をオンにする。2つのキーを押したままポインタを動かし、離すと撮れる。クリックで中止 |
 | 開く、Finderに表示、ゴミ箱に入れる | 1枚を右クリックする |
-| 1枚だけ外す | ポインタを乗せて、左上の ✕ を押す |
-| ✕ で、ファイルもゴミ箱に入れる | 設定の「✕ を押したとき」を「ゴミ箱に入れる」にする。✕ が、赤いゴミ箱の印に変わる |
-| 全部外す | 広げたトレイの「すべて外す」を押す |
+| 1枚だけ外す | 左上の ✕ を押す |
+| ✕ でファイルもゴミ箱に入れる | 設定の「✕ を押したとき」を「ゴミ箱に入れる」にする |
+| 全部外す | 「すべて外す」を押す |
 | トレイを隠す | 右クリックかメニューバーから「トレイをしまう」を選ぶ。次に撮ったときか、「しまったトレイを戻す」で戻る |
-| 前に撮ったものを使う | メニューバーの一覧から、クリックでコピー、ドラッグで添付する。トレイが空なら、「新しい5枚をトレイに並べる」でまとめて並べる（枚数は、残す枚数に合わせて変わる） |
-| 小さくせず、出したままにする | 設定の「しばらく使わないときは小さくする」をオフにする |
-| 置く隅・残す枚数・画面収録を変える | メニューバーの「設定…」を開く |
-| Mac を起動したら自動で開く | 設定の「ログイン時に開く」をオンにする |
+| 前に撮ったものを使う | メニューバーの一覧でクリックかドラッグする。トレイが空なら「新しい5枚をトレイに並べる」も使える |
+| 小さくしない | 設定の「使わないときは小さくする」をオフにする |
+| 置き場所・残す枚数・画面収録を変える | メニューバーの「設定…」を開く |
+| Mac の起動時に開く | 設定の「ログイン時に開く」をオンにする |
 
-トレイから外しても、ファイルは消えません。ファイルがゴミ箱に移るのは、「ゴミ箱に入れる」を選んだときと、設定で ✕ をゴミ箱に入れるように変えて押したときだけです。
-トレイの中身は、外すか、残す枚数を超えるか、ファイルが無くなるまで残ります。ShotTray を終了しても、Mac を再起動しても、また開けば戻ります。
-「撮ったスクショをトレイに残す」を切ると、トレイは空になり、入れ直しても戻りません（ファイルは残ります）。切っている間も、メニューバーの「新しい5枚をトレイに並べる」で並べられますが、ShotTray を終了すると空に戻ります。
+- トレイから外しても、ファイルは残ります
+- アプリや Mac を再起動しても、トレイの中身は残ります
+- 「撮ったスクショをトレイに残す」をオフにするとトレイは空になり、オンに戻しても中身は戻りません
 
 ## トレイに出ないとき
 
-上から順に確かめてください。
+1. **トレイをしまっている。** メニューバーの「しまったトレイを戻す」を押します
+2. **設定がオフ。** 「撮ったスクショをトレイに残す」をオンにします。画面収録だけ出ないときは、「画面収録も残す」をオンにします
+3. **保存先が違う。** shift + command + 5 →「オプション」の「保存先」と、設定の「スクショの保存先」を同じフォルダにします。「保存先」が「クリップボード」やアプリだと出ません。macOS 27 では、画面収録の保存先が別になっていることがあります
+4. **macOS のサムネイルが出ている。** 消えるまでファイルが保存されません。「はじめに」の2でオフにします
+5. **control キーを足して撮った。** クリップボードだけに入るので、トレイには出ません
+6. **ほかの撮影アプリで撮った。** 出ないことがあります
+7. **SnipTuck を開く前に撮った。** メニューバーの一覧から使えます
 
-1. **トレイをしまってある。** メニューバーに「しまったトレイを戻す」があれば、押します
-2. **「撮ったスクショをトレイに残す」がオフ。** 設定でオンにします。画面収録だけが出ないときは、同じ設定の「画面収録も残す」をオンにします
-3. **保存先が違う。** shift + command + 5 →「オプション」の「保存先」と、ShotTray の設定の「スクショのあるフォルダ」を、同じフォルダにします。「保存先」が「クリップボード」やアプリになっていると、ファイルができないので出ません。画面収録だけが出ないときは、画面収録を選んだ状態でも「保存先」を確かめます（macOS 27 では、別々に覚えていることがあります）
-4. **macOS のサムネールが出ている。** 右下のサムネールが消えるまで、ファイルは保存されません。数秒待つか、「はじめに」の2で切ります
-5. **control キーを足して撮った。** クリップボードだけに入り、ファイルができないので出ません
-6. **ほかの撮影アプリで撮った。** 対象は macOS の撮影だけです。ほかのアプリのものは、出ないことがあります
-7. **ShotTray を開く前に撮った。** 自動では並びません。メニューバーの一覧から、コピーや添付ができます
+フォルダの知らせが出たとき:
 
-フォルダの知らせが出たときは:
-
-- 「このフォルダに、スクショはありません」: 保存先と違うフォルダを選んでいるかもしれません。上の3を確かめて、選び直します
+- 「このフォルダにスクショがありません」: 上の3を確認して、選び直します
 - 「保存先のフォルダを開けません」: 「フォルダを選ぶ…」で選び直します
-- 「（ディスクの名前）がつながっていません」: ディスクをつなぐと、自動で続きます
+- 「（ディスクの名前）がつながっていません」: ディスクをつなぐと再開します
 
 ## なぞっても撮れないとき
 
-1. **設定がオフ。** 「option + command でなぞって撮る」をオンにします。初めはオフです
-2. **画面収録の許可が無い。** 設定に「画面収録の許可が要ります」と出ていれば、「システム設定を開く」を押して、ShotTray をオンにします。オンにしても始まらなければ、ShotTray を開き直します
-3. **なぞり方が小さいか、短い。** 押してから、少し長めに動かします。細すぎる範囲は撮りません
-4. **ほかのキーかボタンを押した。** 途中でほかのキーを押すか、クリックすると、やめます。一度離して、押し直します
-5. **フォルダを開けない。** 撮ったものは、選んだフォルダに保存します。フォルダの知らせが出ていれば、先に選び直します
+1. **設定がオフ。** 「option + command でなぞって撮る」をオンにします
+2. **画面収録の許可がない。** 設定の「システム設定を開く」から、SnipTuck をオンにします。始まらないときは、SnipTuck を開き直します
+3. **範囲が小さいか、押している時間が短い。** 押してから、少し長めに動かします
+4. **途中でほかのキーかボタンを押した。** 離して、やり直します
+5. **保存先を開けない。** フォルダを選び直します
 
-macOS が「ShotTray が画面にアクセスできます」のように、続けて許すかを時々たずねることがあります。続けて使うときは、許可します。
+macOS が、画面へのアクセスを続けて許可するか確認することがあります。使い続けるときは許可してください。
 
 ## スクリーンショットにトレイが写るとき
 
-macOS のバージョンや撮り方によっては、写ることがあります。撮る前に「トレイをしまう」を選んでください。
+撮る前に「トレイをしまう」を選んでください。macOS のバージョンや撮り方によって写ることがあります。
 
 ## やめるとき
 
-1. ShotTray の設定で、「ログイン時に開く」をオフにします
-2. macOS のサムネールを戻します。shift + command + 5 →「オプション」→「フローティングサムネールを表示」にチェックを付けます
-3. メニューバーから「ShotTray を終了」を選びます
-4. Finder の「アプリケーション」で、ShotTray をゴミ箱に入れます
+1. 設定の「ログイン時に開く」をオフにします
+2. shift + command + 5 の「オプション」で、「フローティングサムネールを表示」にチェックを付けます
+3. メニューバーから「SnipTuck を終了」を選びます
+4. 「アプリケーション」フォルダの SnipTuck をゴミ箱に入れます
 
-- 撮ったスクリーンショットは、保存先のフォルダに残ります
-- 先にアプリを消したときは、「システム設定」→「一般」→「ログイン項目と機能拡張」（macOS 14 では「ログイン項目」）に ShotTray が残っていないかを見ます
-- ShotTray の設定のファイルは、Mac に残ることがあります。消すときは、Finder で shift + command + G を押し、`~/Library/Containers` を開いて、ShotTray（`com.iam74k4.ShotTray`）のフォルダだけをゴミ箱に入れます
+- 先にアプリを消したときは、「システム設定」→「一般」→「ログイン項目と機能拡張」（macOS 14 では「ログイン項目」）に SnipTuck が残っていないか確認してください
+- 設定のファイルも消すには、Finder で shift + command + G を押して `~/Library/Containers` を開き、SnipTuck（`com.iam74k4.SnipTuck`）のフォルダをゴミ箱に入れます
 
 ## 問い合わせ
 
 連絡先: **（所有者が決める）**
 
-次のことを書いてください。スクリーンショットの中身は、送らなくてかまいません。
+次のことを書いてください。
 
-- ShotTray のバージョン（設定のいちばん下の「情報」）と、macOS のバージョン
+- SnipTuck のバージョン（設定の「情報」）と macOS のバージョン
 - したことと、起きたこと
 
-購入と返金は Apple が扱います: <https://reportaproblem.apple.com/>
+購入と返金: <https://reportaproblem.apple.com/>
 
 [プライバシーポリシー](../PRIVACY.md)
 
 ---
 
-# ShotTray Help and Contact
-
-ShotTray keeps the screenshots you take with macOS in a tray in the corner of the screen.
+# SnipTuck Help and Contact
 
 ## Getting started
 
-1. Open ShotTray, click Choose Folder…, and choose where your screenshots are saved. It’s the Desktop unless you changed it
-2. Press Shift-Command-5, open Options, and uncheck Show Floating Thumbnail. ShotTray also works with it on, but screenshots reach the tray a few seconds late
+1. Click Choose Folder… and choose where your screenshots are saved (usually the Desktop)
+2. Press Shift-Command-5, open Options, and uncheck Show Floating Thumbnail. With it on, screenshots reach the tray a few seconds late
 3. Press Shift-Command-4 and take a screenshot. When it appears in the tray, you’re ready
 
-ShotTray doesn’t appear in the Dock. Use it from its menu bar icon.
+SnipTuck doesn’t appear in the Dock. Use it from its menu bar icon.
 
 ## Using the tray
 
 | To do this | Do this |
 |---|---|
 | Spread your screenshots out | Point at the tray |
-| See one larger | Point at it in the expanded tray and wait a moment |
+| See one larger | Point at it in the expanded tray and wait |
 | Copy | Click a screenshot |
-| Attach to another app | Drag a screenshot and drop it in the app |
-| Attach them all at once | Drag All 5 at the top of the expanded tray (click it to copy them all). The number follows what’s in the tray. Dragging the pile before it expands also takes them all |
-| Capture an area without clicking | Turn on “Hold option + command to capture” in Settings. Hold both keys, move the pointer, and let go. To cancel, click before you let go |
+| Attach | Drag a screenshot into another app |
+| Attach them all | Drag All 5 (click it to copy them all). Dragging the pile before it expands does the same |
+| Capture an area | Turn on “Hold option + command to capture” in Settings. Hold both keys, move the pointer, and let go. Click to cancel |
 | Open, Show in Finder, Move to Trash | Right-click a screenshot |
-| Remove one | Point at it and click ✕ at its top left |
-| Move the file to the Trash with ✕ | In Settings, set Clicking ✕ to Move to Trash. The ✕ becomes a red trash can |
-| Remove all | Click Clear All in the expanded tray |
+| Remove one | Click ✕ at its top left |
+| Move the file to the Trash with ✕ | In Settings, set Clicking ✕ to Move to Trash |
+| Remove all | Click Clear All |
 | Hide the tray | Choose Hide Tray from the right-click menu or the menu bar. It comes back with your next screenshot, or when you choose Show Tray |
-| Use earlier screenshots | Click one in the menu bar list to copy it, or drag it to attach it. When the tray is empty, click Put the Latest 5 in the Tray to fill it (the number follows Screenshots to keep) |
+| Use earlier screenshots | Click or drag one in the menu bar list. When the tray is empty, you can also click Put the Latest 5 in the Tray |
 | Keep the tray full size | Turn off “Shrink when not in use” in Settings |
-| Change the corner, how many to keep, or screen recordings | Open Settings… from the menu bar |
-| Open ShotTray when your Mac starts | Turn on Open at login in Settings |
+| Change the position, how many to keep, or screen recordings | Open Settings… from the menu bar |
+| Open SnipTuck when your Mac starts | Turn on Open at login in Settings |
 
-Removing a screenshot from the tray doesn’t delete the file. A file goes to the Trash only when you choose Move to Trash, or when you click ✕ after setting it to do so.
-Screenshots stay in the tray until you remove them, newer ones take their place, or the file is gone. They come back when you reopen ShotTray, even after restarting your Mac.
-Turning off “Keep screenshots in the tray” empties the tray, and turning it back on doesn’t refill it (your files stay). While it’s off, you can still click Put the Latest 5 in the Tray in the menu bar, but the tray is empty again after you quit ShotTray.
+- Removing a screenshot from the tray doesn’t delete the file
+- The tray keeps its contents after you restart the app or your Mac
+- Turning off “Keep screenshots in the tray” empties the tray. Turning it back on doesn’t refill it
 
 ## If a screenshot doesn’t appear
 
-Check these in order.
-
-1. **The tray is hidden.** If the menu bar shows Show Tray, click it
-2. **“Keep screenshots in the tray” is off.** Turn it on in Settings. If only screen recordings are missing, turn on “Include screen recordings” there
-3. **The folder is different.** Press Shift-Command-5 and open Options. The “Save to” folder there and the Screenshots Folder in ShotTray’s settings must be the same. If “Save to” is set to Clipboard or an app, no file is saved, so nothing appears. If only screen recordings are missing, select screen recording and check “Save to” again (macOS 27 can keep a separate folder for recordings)
-4. **The macOS thumbnail is showing.** The file isn’t saved until the thumbnail at the bottom right goes away. Wait a few seconds, or turn it off as described in step 2 above
-5. **You held the Control key.** The screenshot went only to the clipboard, so there is no file
-6. **You used another screenshot app.** ShotTray is made for macOS screenshots. Files from other apps may not appear
-7. **You took it before opening ShotTray.** Earlier screenshots aren’t added automatically. You can copy or drag them from the list in the menu bar
+1. **The tray is hidden.** Click Show Tray in the menu bar
+2. **It’s off in Settings.** Turn on “Keep screenshots in the tray”. If only screen recordings are missing, turn on “Include screen recordings”
+3. **The folder is different.** Press Shift-Command-5 and open Options. “Save to” there and the Screenshots Folder in Settings must be the same folder. Nothing appears if “Save to” is set to Clipboard or an app. macOS 27 can keep a separate folder for screen recordings
+4. **The macOS thumbnail is showing.** The file isn’t saved until it goes away. Turn it off as in step 2 of Getting started
+5. **You held the Control key.** The screenshot went only to the clipboard, so it doesn’t appear
+6. **You used another screenshot app.** Its files may not appear
+7. **You took it before opening SnipTuck.** Use the list in the menu bar
 
 If you see a message about the folder:
 
-- “There are no screenshots in this folder”: you may have chosen a different folder from the one macOS saves to. Check step 3 above and choose it again
+- “There are no screenshots in this folder”: check step 3 above and choose the folder again
 - “Can’t open the screenshots folder”: click Choose Folder… and choose it again
-- “(disk name) isn’t connected”: connect the disk, and ShotTray continues by itself
+- “(disk name) isn’t connected”: connect the disk to continue
 
 ## If holding option and command doesn’t capture
 
-1. **It’s off.** Turn on “Hold option + command to capture” in Settings. It’s off at first
-2. **Screen Recording isn’t allowed.** If Settings shows “Needs Screen Recording permission”, click Open System Settings and turn on ShotTray. If it still doesn’t start, reopen ShotTray
-3. **The movement was too small or too short.** Move a little farther while holding the keys. Very thin areas aren’t captured
-4. **You pressed another key or a button.** Pressing another key or clicking cancels it. Let go and press the two keys again
-5. **The folder can’t be opened.** Captures are saved in the folder you chose. If there’s a message about the folder, choose it again first
+1. **It’s off.** Turn on “Hold option + command to capture” in Settings
+2. **Screen Recording isn’t allowed.** Click Open System Settings in Settings and turn on SnipTuck. If it doesn’t start, reopen SnipTuck
+3. **The area was too small, or you let go too soon.** Move a little farther while holding the keys
+4. **You pressed another key or a button.** Let go and try again
+5. **The folder can’t be opened.** Choose the folder again
 
-macOS may ask from time to time whether ShotTray can keep accessing your screen. Allow it to keep using this feature.
+macOS may ask whether SnipTuck can keep accessing your screen. Allow it to keep using this feature.
 
 ## If the tray shows up in a screenshot
 
-This can happen depending on your macOS version and how you capture the screen. Choose Hide Tray before you take the screenshot.
+Choose Hide Tray before you take the screenshot. This can happen depending on your macOS version and how you capture the screen.
 
-## If you stop using ShotTray
+## If you stop using SnipTuck
 
-1. Turn off Open at login in ShotTray’s settings
-2. Turn the macOS thumbnail back on. Press Shift-Command-5, open Options, and check Show Floating Thumbnail
-3. Choose Quit ShotTray from the menu bar
-4. In Finder, open Applications and move ShotTray to the Trash
+1. Turn off Open at login in Settings
+2. Press Shift-Command-5, open Options, and check Show Floating Thumbnail
+3. Choose Quit SnipTuck from the menu bar
+4. Move SnipTuck from the Applications folder to the Trash
 
-- Your screenshots stay in their folder
-- If you deleted the app first, look in System Settings > General > Login Items & Extensions (Login Items in macOS 14) and make sure ShotTray isn’t listed
-- ShotTray’s settings file may stay on your Mac. To delete it, press Shift-Command-G in Finder, go to `~/Library/Containers`, and move only the ShotTray folder (`com.iam74k4.ShotTray`) to the Trash
+- If you deleted the app first, check System Settings > General > Login Items & Extensions (Login Items in macOS 14) and make sure SnipTuck isn’t listed
+- To delete the settings file, press Shift-Command-G in Finder, go to `~/Library/Containers`, and move the SnipTuck folder (`com.iam74k4.SnipTuck`) to the Trash
 
 ## Contact
 
 Contact: **（所有者が決める / to be decided by the owner）**
 
-Please include the following. You don’t need to send the screenshots themselves.
+Please include:
 
-- Your ShotTray version (in About, at the bottom of Settings) and your macOS version
+- Your SnipTuck version (About, in Settings) and macOS version
 - What you did and what happened
 
-Purchases and refunds are handled by Apple: <https://reportaproblem.apple.com/>
+Purchases and refunds: <https://reportaproblem.apple.com/>
 
 [Privacy Policy](../PRIVACY.md)

@@ -1,4 +1,4 @@
-# ShotTray
+# SnipTuck
 
 撮ったスクリーンショットを画面の隅のトレイに残す macOS アプリ。概要とファイルの役目は README.md、App Store とサンドボックスのことは docs/app-store.md。
 
