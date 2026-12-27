@@ -1,6 +1,16 @@
+<img src="docs/images/icon.png" width="96" alt="">
+
 # SnipTuck
 
-撮ったスクリーンショットを画面の隅のトレイに残す、macOS のメニューバーアプリ。Mac App Store で配る予定（未公開）。
+**撮ったスクリーンショットを画面の隅のトレイに残す、macOS のメニューバーアプリ。**
+
+![platform: macOS 14+](https://img.shields.io/badge/platform-macOS%2014%2B-222226?style=flat-square&logo=apple&logoColor=white)
+![language: Swift](https://img.shields.io/badge/language-Swift-F05138?style=flat-square&logo=swift&logoColor=white)
+![license: All Rights Reserved](https://img.shields.io/badge/license-All%20Rights%20Reserved-555555?style=flat-square)
+
+![メニューバーから開いた最近のスクリーンショットと、画面の隅のトレイ。中身は見本](docs/images/screen.png)
+
+## 機能
 
 - macOS の撮影（⇧⌘3・⇧⌘4・⇧⌘5）で保存したスクリーンショットと画面収録を、左下か右下に3枚か5枚まで残す
 - クリックでコピー、ドラッグで添付。右クリックで、開く・Finderに表示・トレイから外す・ゴミ箱に入れる
@@ -9,58 +19,49 @@
 - 使わないときは小さくなる。「トレイをしまう」で隠せる
 - 外してもファイルは残る（✕ でゴミ箱に入れる設定もある）。再起動しても中身は戻る
 - メニューバーから、最近の6枚をコピー・添付
-- option + command を押したままなぞって撮る（初めはオフ。画面収録の許可が要る）
-- 通信しない。日本語と英語。macOS 14 以降
+- option + command を押したままなぞって撮る（初めはオフ）
+- 日本語と英語
 
-クリップボードだけに撮ったもの（⌃ を足した撮影）は出ない。ほかの撮影アプリのものは、出ないことがある。
+## 動作要件
 
-[Nonet](https://github.com/iam74k4/Apple-Nonet) の開発中の版にあった「撮ったスクショを右下に残す」「最近のスクショ」を、独立したアプリに切り出したものです。
+- macOS 14 以降
+- なぞって撮るには「画面収録」の許可
 
-## 動かす
+## インストール
+
+Mac App Store で公開予定。それまでは[ソースからビルド](#開発)する。
+
+## プライバシー
+
+通信しない。詳しくは [`PRIVACY.md`](PRIVACY.md)。
+
+## 既知の制約
+
+- クリップボードだけに撮ったもの（⌃ を足した撮影）は出ない
+- ほかの撮影アプリのものは、出ないことがある
+
+## 開発
 
 ```bash
 make run     # ビルドして起動（いつもサンドボックスの中で動く）
 make test    # 自動テスト
 ```
 
-`make run` は `Apple Development` の証明書があればそれで署名します。無ければ ad-hoc 署名になり、ビルドのたびに保存先のフォルダを選び直すことがあります。
-`dist/SnipTuck.app` が動いていれば、終了させてから入れ替えます。ほかの場所の SnipTuck は止めません。
+確かめるときに使えるコマンドと、ファイルの役目は [docs/development.md](docs/development.md)。
 
-確かめるときに使えるもの（デバッグ版だけ）:
+## ドキュメント
 
-| すること | コマンド |
+| 文書 | 中身 |
 |---|---|
-| 初回の設定から試し直す | `open dist/SnipTuck.app --args --reset` |
-| 選ぶ画面を通さずにフォルダを渡す | `open -a $PWD/dist/SnipTuck.app <フォルダ>` |
-| トレイを撮影に写す（ふだんは写らないようにしてある） | `open dist/SnipTuck.app --args --capturable` |
-| 画面を PNG に書き出す | `SNIPTUCK_PREVIEWS=<フォルダ> swift test --filter PreviewTests` |
-| 動きの記録を見る | `/usr/bin/log stream --level debug --predicate 'subsystem == "com.iam74k4.SnipTuck"'` |
+| [docs/development.md](docs/development.md) | 動かし方、ファイルの役目、文言の足し方 |
+| [docs/app-store.md](docs/app-store.md) | App Store に出す手順、審査メモ、サンドボックスで確かめたこと |
+| [docs/store-listing.md](docs/store-listing.md) | App Store に載せる文と画像 |
+| [docs/release-check.md](docs/release-check.md) | 出す前の確認表 |
+| [docs/support.md](docs/support.md) | 使い方と問い合わせ |
+| [CHANGELOG.md](CHANGELOG.md) | 変更の記録 |
 
-## 中身
+## ライセンス
 
-| ファイル（`Sources/SnipTuck/`） | 役目 |
-|---|---|
-| `AppDelegate` | 部品をつなぐ。メニューバーとウインドウ |
-| `FolderAccess` | 選んだフォルダの許可を覚えて、次の起動でも開く |
-| `Screenshots` | フォルダからスクリーンショットを見分ける。新しく撮ったものを見つける |
-| `FolderWatcher` | フォルダの変化を見張る |
-| `ShelfController`・`ShelfLayout`・`ShelfPanel`・`ShelfView` | トレイ（動き・寸法・窓・見た目） |
-| `ShotPreview` | 乗せた1枚を、横に大きく見せる |
-| `Trace`・`TraceShade`・`Tracer` | なぞって撮る（始める・やめる・どこを撮るかの決まり、幕と枠、許可と撮影） |
-| `ShotThumbnails` | トレイとメニューで使うサムネイル。ファイルが変わったら読み直す |
-| `ShotFiles` | ファイルを小さく読む、クリップボードに入れる、なぞって撮ったものを保存する |
-| `RecentMenu`・`WelcomeView`・`SettingsView`・`Toast` | ほかの画面 |
-| `ClickOrDrag`・`DragAll` | 押すとコピー、引っ張るとドラッグにする（1枚のとき・何枚かまとめて） |
-| `Hosted` | メニューとウインドウを、中身の大きさに合わせて出す |
-| `FocusReturn` | 画面を閉じたら、前に使っていたアプリに戻す |
-| `LaunchAtLogin`・`Preferences` | ログイン時に開く、設定 |
-| `AppInfo` | 版と、公開ページのリンク先 |
-| `Style`・`Localization`・`Log` | 色とボタン、文言、動きの記録 |
+Copyright © 2026 iam74k4. All Rights Reserved. 詳細は [`LICENSE`](LICENSE)。
 
-文言は `tr("日本語の原文")` と書き、英語を `bundle/en.lproj/Localizable.strings` に足します。抜けはテストで落ちます。
-
-- App Store に出す手順、審査メモ、サンドボックスで確かめたこと: [docs/app-store.md](docs/app-store.md)
-- App Store に載せる文と画像: [docs/store-listing.md](docs/store-listing.md)
-- 出す前の確認表: [docs/release-check.md](docs/release-check.md)
-- 公開ページに載せるもの: [使い方と問い合わせ](docs/support.md)、[プライバシーポリシー](PRIVACY.md)
-- 変更の記録: [CHANGELOG.md](CHANGELOG.md)
+[Nonet](https://github.com/iam74k4/Apple-Nonet) の開発中の版にあった「撮ったスクショを右下に残す」「最近のスクショ」を切り出したアプリ。
