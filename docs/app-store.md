@@ -38,8 +38,9 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
    - 済み（2026-12-28）: App ID `com.iam74k4.SnipTuck`（足した機能は無い）、アプリの登録（Apple ID `6852795574`）、日英の文と画像、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（中国本土を除く 174 の国と地域）、プライバシーの回答（「データを収集しない」。公開済み）、審査の連絡先と審査メモ、手動での公開、作品のページ（下の「公開ページ」）
    - プロビジョニングプロファイル「SnipTuck Mac App Store」は作成済み（2027-08-22 まで。証明書は AppMixer と同じ Apple Distribution）。デベロッパサイトからダウンロードして、`SnipTuck.provisionprofile` の名前でこのフォルダに置く（git には入れない）
    - 名前は登録できた。日米の App Store・J-PlatPat・USPTO に同じ名前が無いことも見た（2026-12-28）。似た名前の商標までは調べていない。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
-2. 審査に出す版のタグを打つ。`develop` を `main` に入れてから、`make check-tag` で確かめて `make tag`
-   - 見るのは `origin/main` の先頭。版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは止まる
+2. `develop` を `main` へマージする（Create a merge commit）。`auto-release.yml` が審査に出す版のタグを打つ
+   - 版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは、プルリクエストの `version` のチェックで止まる
+   - `develop` を通さずに `main` へ入れた直しは、`make check-tag` で確かめて `make tag` で打つ
    - TestFlight で試すだけなら、版もタグも変えない。ビルド番号だけが変わる
 3. タグを打ったコミットで、提出物を作る
 

@@ -1,8 +1,7 @@
 name: build
 
-# 走らせるのはプルリクエストだけ。マージの後（main / develop への push）では走らせない。
-# 非公開のリポジトリでは macOS ランナーの時間がそのまま Actions の無料枠を減らすので、
-# マージの前に通したものをもう一度走らせない
+# 走らせるのはプルリクエストだけ。マージの前に通したものを、マージの後（main / develop への push）で
+# もう一度走らせない
 on:
   pull_request:
     branches: [main, develop]
@@ -21,7 +20,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: 道具の版
         run: |
           xcodebuild -version
