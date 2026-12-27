@@ -1,15 +1,15 @@
 import AppKit
-@testable import ShotTray
+@testable import SnipTuck
 import SwiftUI
 import Testing
 
-/// 見た目の確認用に、画面を PNG に書き出す: SHOTTRAY_PREVIEWS=<フォルダ> swift test --filter PreviewTests（英語は SHOTTRAY_LANGUAGE=en も付ける）
+/// 見た目の確認用に、画面を PNG に書き出す: SNIPTUCK_PREVIEWS=<フォルダ> swift test --filter PreviewTests（英語は SNIPTUCK_LANGUAGE=en も付ける）
 @MainActor
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["SHOTTRAY_PREVIEWS"] != nil)) struct PreviewTests {
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["SNIPTUCK_PREVIEWS"] != nil)) struct PreviewTests {
     private let now = Date(timeIntervalSince1970: 100_000)
 
     init() {
-        let language = ProcessInfo.processInfo.environment["SHOTTRAY_LANGUAGE"] ?? "ja"
+        let language = ProcessInfo.processInfo.environment["SNIPTUCK_LANGUAGE"] ?? "ja"
         translationLocale = Locale(identifier: language)
         guard language != "ja" else { return }
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -37,7 +37,7 @@ import Testing
     }
 
     private func save(_ name: String, _ view: some View, size: CGSize? = nil, dark: Bool = true) async throws {
-        let folder = URL(filePath: ProcessInfo.processInfo.environment["SHOTTRAY_PREVIEWS"] ?? "/tmp")
+        let folder = URL(filePath: ProcessInfo.processInfo.environment["SNIPTUCK_PREVIEWS"] ?? "/tmp")
         let hosting = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
         let window = NSWindow(contentRect: CGRect(origin: .zero, size: size ?? hosting.fittingSize), styleMask: [.borderless], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
@@ -52,7 +52,7 @@ import Testing
     }
 
     /// まっさらな設定。置いた一時フォルダは、macOS が片づける
-    private func defaults() throws -> UserDefaults { try temporaryDefaults(in: temporaryFolder("ShotTrayPreview")) }
+    private func defaults() throws -> UserDefaults { try temporaryDefaults(in: temporaryFolder("SnipTuckPreview")) }
 
     private func access(chosen: Bool) throws -> FolderAccess {
         let access = FolderAccess(defaults: try defaults(), makeBookmark: { _ in Data([1]) }, resolveBookmark: { _ in throw CocoaError(.fileNoSuchFile) })
@@ -131,7 +131,7 @@ import Testing
 
     /// なぞっている間の幕（明るい地の上。窓は出さない）
     @Test func shade() throws {
-        let folder = URL(filePath: ProcessInfo.processInfo.environment["SHOTTRAY_PREVIEWS"] ?? "/tmp")
+        let folder = URL(filePath: ProcessInfo.processInfo.environment["SNIPTUCK_PREVIEWS"] ?? "/tmp")
         let screen = Trace.Screen(id: 0, frame: CGRect(x: 0, y: 0, width: 900, height: 560), scale: 2)
         let shade = TraceShade(.init(CGPoint(x: 180, y: 420), CGPoint(x: 620, y: 150), on: screen))
         let layer = try #require(shade.view?.layer)

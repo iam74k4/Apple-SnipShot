@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let popover = NSPopover()
     /// メニューを閉じたら、前のアプリに戻す（設定や Finder へ進むときは戻さない）
     private var returnsFocus = true
-    /// メニューを開く前から、ShotTray が前面だった（設定の窓を使っていた）
+    /// メニューを開く前から、SnipTuck が前面だった（設定の窓を使っていた）
     private var wasActive = false
     /// 設定か初回の窓を押して、メニューを閉じた（その窓を使うつもり）
     private var closedIntoWindow = false
@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     override init() {
         #if DEBUG
-        // 初回の設定から試し直す: open ShotTray.app --args --reset
+        // 初回の設定から試し直す: open SnipTuck.app --args --reset
         if CommandLine.arguments.contains("--reset"), let domain = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: domain)
         }
@@ -84,7 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     #if DEBUG
-    /// 動作の確認用: `open -a ShotTray.app <フォルダ>` で、選ぶ画面を通さずにフォルダを渡す
+    /// 動作の確認用: `open -a SnipTuck.app <フォルダ>` で、選ぶ画面を通さずにフォルダを渡す
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let url = urls.first(where: \.hasDirectoryPath) else { return }
         if !access.adopt(url) { access.onAdoptFailed?() }
@@ -217,7 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func makeStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = TrayGlyph.menuBarImage
-        item.button?.setAccessibilityLabel(tr("ShotTray のメニュー"))
+        item.button?.setAccessibilityLabel(tr("SnipTuck のメニュー"))
         item.button?.target = self
         item.button?.action = #selector(togglePopover)
         statusItem = item
@@ -288,7 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         launchAtLogin.refresh()
         permission.refresh()
         loadRecent()
-        let window = settingsWindow ?? makeWindow(title: tr("ShotTray の設定"), content: SettingsView(
+        let window = settingsWindow ?? makeWindow(title: tr("SnipTuck の設定"), content: SettingsView(
             preferences: preferences, access: access, recent: recent, launchAtLogin: launchAtLogin, permission: permission,
             onChooseFolder: { [weak self] in self?.chooseFolder() }
         ))
@@ -297,7 +297,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private func showWelcome() {
-        let window = welcomeWindow ?? makeWindow(title: tr("ShotTray へようこそ"), content: WelcomeView(
+        let window = welcomeWindow ?? makeWindow(title: tr("SnipTuck へようこそ"), content: WelcomeView(
             access: access,
             recent: recent,
             progress: progress,
@@ -327,7 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let app = NSMenu()
         app.addItem(withTitle: tr("設定…"), action: #selector(showSettings), keyEquivalent: ",").target = self
         app.addItem(.separator())
-        app.addItem(withTitle: tr("ShotTray を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: tr("SnipTuck を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let edit = NSMenu(title: tr("編集"))
         edit.addItem(withTitle: tr("カット"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         edit.addItem(withTitle: tr("コピー"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")

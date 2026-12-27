@@ -1,14 +1,14 @@
-# ShotTray — SwiftPM の実行ファイルから .app を組み立てる（Xcode プロジェクトは使わない）。
+# SnipTuck — SwiftPM の実行ファイルから .app を組み立てる（Xcode プロジェクトは使わない）。
 #
 #   make run        ビルド → .app → 署名 → 起動（いつもサンドボックスの中で動く）。動いていれば入れ替える
 #   make test       自動テスト
-#   make sign       dist/ShotTray.app を作るだけ。CONFIG=release でリリース版（Apple シリコンと Intel の両方）
+#   make sign       dist/SnipTuck.app を作るだけ。CONFIG=release でリリース版（Apple シリコンと Intel の両方）
 #   make check-app  出来上がった .app を調べる。APP=<.app> CONFIG=<debug か release>
 #   make mas        Mac App Store に出す .pkg を作る（docs/app-store.md）
 #   make version / check-version / check-tag / tag   版とタグ（scripts/version.sh。全リポジトリで同じ決まり）
 #   make clean
 
-APP_NAME := ShotTray
+APP_NAME := SnipTuck
 CONFIG   ?= debug
 DIST     := dist
 APP      := $(DIST)/$(APP_NAME).app
@@ -44,7 +44,7 @@ MAS_IDENTITY ?=
 MAS_INSTALLER_IDENTITY ?=
 PROVISION_PROFILE ?=
 TEAM_ID ?= $(shell echo "$(MAS_IDENTITY)" | sed -n 's/.*(\([A-Z0-9]*\))$$/\1/p')
-# 使っている最中の dist/ShotTray.app を消さないよう、初めから別の場所に組み立てる
+# 使っている最中の dist/SnipTuck.app を消さないよう、初めから別の場所に組み立てる
 MAS_APP := $(DIST)/mas/$(APP_NAME).app
 MAS_ENTITLEMENTS := $(DIST)/mas/$(APP_NAME).entitlements
 PKG  := $(DIST)/$(APP_NAME)-$(VERSION).pkg

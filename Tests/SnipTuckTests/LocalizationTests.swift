@@ -6,7 +6,7 @@ import Testing
     private static let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
     private func keysInSource() throws -> Set<String> {
-        let folder = Self.root.appending(path: "Sources/ShotTray")
+        let folder = Self.root.appending(path: "Sources/SnipTuck")
         var keys: Set<String> = []
         for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where file.pathExtension == "swift" {
             let source = try String(contentsOf: file, encoding: .utf8)
@@ -36,7 +36,7 @@ import Testing
 
     /// 画面に出す日本語が、tr を通らずに書かれていないか
     @Test func noJapaneseIsShownWithoutTranslation() throws {
-        let folder = Self.root.appending(path: "Sources/ShotTray")
+        let folder = Self.root.appending(path: "Sources/SnipTuck")
         for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where file.pathExtension == "swift" {
             for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") {
                 let code = line.replacing(#/\/\/.*$/#, with: "").replacing(#/\btr\("(?:[^"\\]|\\.)*"/#, with: "")

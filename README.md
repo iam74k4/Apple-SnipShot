@@ -1,4 +1,4 @@
-# ShotTray
+# SnipTuck
 
 撮ったスクリーンショットを、画面の隅のトレイに残す macOS のメニューバーアプリ。クリックでコピー、ドラッグで添付できます。
 Mac App Store で配る予定です（まだ公開していません）。
@@ -26,21 +26,21 @@ make test    # 自動テスト
 ```
 
 `make run` は `Apple Development` の証明書があればそれで署名します。無ければ ad-hoc 署名になり、ビルドのたびに保存先のフォルダを選び直すことがあります。
-`dist/ShotTray.app` が動いていれば、終了させてから入れ替えます。ほかの場所の ShotTray は止めません。
+`dist/SnipTuck.app` が動いていれば、終了させてから入れ替えます。ほかの場所の SnipTuck は止めません。
 
 確かめるときに使えるもの（デバッグ版だけ）:
 
 | すること | コマンド |
 |---|---|
-| 初回の設定から試し直す | `open dist/ShotTray.app --args --reset` |
-| 選ぶ画面を通さずにフォルダを渡す | `open -a $PWD/dist/ShotTray.app <フォルダ>` |
-| トレイを撮影に写す（ふだんは写らないようにしてある） | `open dist/ShotTray.app --args --capturable` |
-| 画面を PNG に書き出す | `SHOTTRAY_PREVIEWS=<フォルダ> swift test --filter PreviewTests` |
-| 動きの記録を見る | `/usr/bin/log stream --level debug --predicate 'subsystem == "com.iam74k4.ShotTray"'` |
+| 初回の設定から試し直す | `open dist/SnipTuck.app --args --reset` |
+| 選ぶ画面を通さずにフォルダを渡す | `open -a $PWD/dist/SnipTuck.app <フォルダ>` |
+| トレイを撮影に写す（ふだんは写らないようにしてある） | `open dist/SnipTuck.app --args --capturable` |
+| 画面を PNG に書き出す | `SNIPTUCK_PREVIEWS=<フォルダ> swift test --filter PreviewTests` |
+| 動きの記録を見る | `/usr/bin/log stream --level debug --predicate 'subsystem == "com.iam74k4.SnipTuck"'` |
 
 ## 中身
 
-| ファイル（`Sources/ShotTray/`） | 役目 |
+| ファイル（`Sources/SnipTuck/`） | 役目 |
 |---|---|
 | `AppDelegate` | 部品をつなぐ。メニューバーとウインドウ |
 | `FolderAccess` | 選んだフォルダの許可を覚えて、次の起動でも開く |

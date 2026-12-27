@@ -1,4 +1,4 @@
-/* 英語の訳。キーは画面の日本語の原文そのもの（Sources/ShotTray の tr("…")）。抜けは LocalizationTests が見つける */
+/* 英語の訳。キーは画面の日本語の原文そのもの（Sources/SnipTuck の tr("…")）。抜けは LocalizationTests が見つける */
 
 /* トレイ */
 "スクリーンショットのトレイ" = "Screenshot Tray";
@@ -41,7 +41,7 @@
 "option + command でなぞって撮る" = "Hold option + command to capture";
 "2つのキーを押したままポインタを動かし、離すと、その範囲を撮ります。クリックはしません。" = "Hold both keys and move the pointer to select an area, then let go to capture it. No clicking.";
 "画面収録の許可が要ります" = "Needs Screen Recording permission";
-"システム設定で ShotTray をオンにします。撮るときだけに使います。オンにしても始まらなければ、ShotTray を開き直してください。" = "Turn on ShotTray in System Settings. It’s used only when you capture. If it doesn’t start after that, reopen ShotTray.";
+"システム設定で SnipTuck をオンにします。撮るときだけに使います。オンにしても始まらなければ、SnipTuck を開き直してください。" = "Turn on SnipTuck in System Settings. It’s used only when you capture. If it doesn’t start after that, reopen SnipTuck.";
 "システム設定を開く" = "Open System Settings";
 "クリックでやめる" = "Click to cancel";
 "スクリーンショット %@" = "Screenshot %@";
@@ -50,7 +50,7 @@
 "保存先のフォルダを開けません" = "Can’t open the screenshots folder";
 "フォルダを動かしたか、名前を変えたようです。もう一度選んでください。" = "It may have been moved or renamed. Choose it again.";
 "「%@」がつながっていません" = "“%@” isn’t connected";
-"保存先のフォルダがあるディスクです。つなぐと、自動で続けます。" = "Your screenshots folder is on this disk. ShotTray continues when you connect it.";
+"保存先のフォルダがあるディスクです。つなぐと、自動で続けます。" = "Your screenshots folder is on this disk. SnipTuck continues when you connect it.";
 "この知らせを閉じます" = "Closes this message";
 "このフォルダを使えませんでした。もう一度選んでください。" = "Couldn’t use this folder. Choose it again.";
 "フォルダを選ぶ…" = "Choose Folder…";
@@ -60,7 +60,7 @@
 "このフォルダを使う" = "Use This Folder";
 
 /* メニューバー */
-"ShotTray のメニュー" = "ShotTray menu";
+"SnipTuck のメニュー" = "SnipTuck menu";
 "最近のスクショ" = "Recent Screenshots";
 "スクショの保存先を選ぶと、ここに並びます。" = "Choose where your screenshots are saved and they’ll appear here.";
 "スクリーンショットはまだありません" = "No screenshots yet";
@@ -69,7 +69,7 @@
 "新しい%lld枚をトレイに並べる" = "Put the Latest %lld in the Tray";
 "フォルダを開く" = "Open Folder";
 "設定…" = "Settings…";
-"ShotTray を終了" = "Quit ShotTray";
+"SnipTuck を終了" = "Quit SnipTuck";
 "編集" = "Edit";
 "カット" = "Cut";
 "ペースト" = "Paste";
@@ -79,11 +79,11 @@
 "ウインドウを閉じる" = "Close Window";
 
 /* 初回の設定 */
-"ShotTray へようこそ" = "Welcome to ShotTray";
+"SnipTuck へようこそ" = "Welcome to SnipTuck";
 "撮ったスクショを、画面の隅に残します" = "Keep your screenshots within reach";
 "使う前に、2つだけ設定します。" = "Two things to set up first.";
 "スクショの保存先を選ぶ" = "Choose your screenshots folder";
-"読むのは、選んだフォルダだけです。変えていなければデスクトップです。" = "ShotTray reads only the folder you choose. It’s the Desktop unless you changed it.";
+"読むのは、選んだフォルダだけです。変えていなければデスクトップです。" = "SnipTuck reads only the folder you choose. It’s the Desktop unless you changed it.";
 "変更…" = "Change…";
 "macOS のサムネールを切る" = "Turn off the macOS thumbnail";
 "⇧⌘5 を押して「オプション」を開き、「フローティングサムネールを表示」のチェックを外します。切らないと、トレイに出るのが数秒遅れます。" = "Press ⇧⌘5, open Options, and uncheck Show Floating Thumbnail. Otherwise, each screenshot takes a few seconds to reach the tray.";
@@ -96,12 +96,12 @@
 "前に撮ったもの: %@" = "Last one: %@";
 "画面の隅に出てこないときは、⇧⌘5 の「オプション」で保存先を確かめてください。" = "If it doesn’t appear in the corner of the screen, press ⇧⌘5, open Options, and check the folder under Save to.";
 "トレイに届きました" = "It’s in the tray";
-"クリックでコピー、ドラッグで添付できます。ふだんはメニューバーにいます" = "Click it to copy, or drag it to attach. ShotTray lives in the menu bar";
+"クリックでコピー、ドラッグで添付できます。ふだんはメニューバーにいます" = "Click it to copy, or drag it to attach. SnipTuck lives in the menu bar";
 "システム設定で許可…" = "Allow in System Settings…";
 "はじめる" = "Get Started";
 
 /* 設定 */
-"ShotTray の設定" = "ShotTray Settings";
+"SnipTuck の設定" = "SnipTuck Settings";
 "トレイ" = "Tray";
 "撮ったスクショをトレイに残す" = "Keep screenshots in the tray";
 "オフにすると、トレイは空になります。ファイルは残ります。" = "Turning this off empties the tray. Your files stay.";

@@ -105,7 +105,7 @@ struct RecentMenuView: View {
                     MenuRow(title: tr("フォルダを開く"), action: actions.openFolder)
                 }
                 MenuRow(title: tr("設定…"), shortcut: "⌘,", action: actions.openSettings).keyboardShortcut(",")
-                MenuRow(title: tr("ShotTray を終了"), shortcut: "⌘Q", action: actions.quit).keyboardShortcut("q")
+                MenuRow(title: tr("SnipTuck を終了"), shortcut: "⌘Q", action: actions.quit).keyboardShortcut("q")
             }
             .padding(.horizontal, -8)
             .padding(.vertical, -4)

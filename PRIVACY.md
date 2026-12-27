@@ -1,10 +1,10 @@
 # プライバシーポリシー / Privacy Policy
 
-**ShotTray** — 最終更新日 / Last updated: 2026-12-27
+**SnipTuck** — 最終更新日 / Last updated: 2026-12-28
 
 ## 日本語
 
-ShotTray は、個人情報を集めません。外部と通信せず、解析や広告の仕組みも入っていません。スクリーンショットも設定も、あなたの Mac の外へ送りません。
+SnipTuck は、個人情報を集めません。外部と通信せず、解析や広告の仕組みも入っていません。スクリーンショットも設定も、あなたの Mac の外へ送りません。
 
 - **読むもの**: あなたが選んだフォルダのファイルの一覧（名前、日時、macOS が付けた撮影の印）と、トレイやメニューに並べるスクリーンショット・画面収録だけです
 - **画面を撮るとき**: 設定の「option + command でなぞって撮る」をオンにした場合だけ、あなたが選んだ範囲を撮り、選んだフォルダに画像として保存します。初めはオフで、macOS の画面収録の許可が要ります。あなたが2つのキーを押してなぞったとき以外は、撮りません。オンの間は、ポインタの位置、修飾キー（option など）が押されているか、キーが最後に押された時刻を、その場で見ます。どのキーを押したかは見ず、どれも保存しません
@@ -19,7 +19,7 @@ ShotTray は、個人情報を集めません。外部と通信せず、解析�
 ### 消し方
 
 - ファイルの名前: 「トレイから外す」か「すべて外す」で、覚えた名前も消えます
-- 全部: アプリを消しても、設定が Mac に残ることがあります。`~/Library/Containers` の中の、ShotTray（`com.iam74k4.ShotTray`）のフォルダをゴミ箱に入れると消えます
+- 全部: アプリを消しても、設定が Mac に残ることがあります。`~/Library/Containers` の中の、SnipTuck（`com.iam74k4.SnipTuck`）のフォルダをゴミ箱に入れると消えます
 
 ### 連絡先
 
@@ -29,10 +29,10 @@ ShotTray は、個人情報を集めません。外部と通信せず、解析�
 
 ## English
 
-ShotTray does not collect any personal information. It makes no network connections and contains no analytics or advertising. Your screenshots and settings never leave your Mac through ShotTray.
+SnipTuck does not collect any personal information. It makes no network connections and contains no analytics or advertising. Your screenshots and settings never leave your Mac through SnipTuck.
 
 - **What it reads**: only the list of files in the folder you choose (names, dates, and the mark macOS adds to screenshots), and the screenshots and screen recordings it shows in the tray or menu
-- **When it captures the screen**: only if you turn on “Hold option + command to capture” in Settings. ShotTray then captures the area you select and saves it as an image in the folder you chose. This is off by default and needs the macOS Screen Recording permission. Nothing is captured unless you hold both keys and move the pointer. While it is on, ShotTray looks at the pointer’s position, whether modifier keys such as option are held, and when a key was last pressed. It does not see which key you pressed, and it stores none of this
+- **When it captures the screen**: only if you turn on “Hold option + command to capture” in Settings. SnipTuck then captures the area you select and saves it as an image in the folder you chose. This is off by default and needs the macOS Screen Recording permission. Nothing is captured unless you hold both keys and move the pointer. While it is on, SnipTuck looks at the pointer’s position, whether modifier keys such as option are held, and when a key was last pressed. It does not see which key you pressed, and it stores none of this
 - **What it stores**: only these three things, in this app’s own container on your Mac
   - Your settings, such as the tray’s position and how many screenshots to keep
   - The location of the folder you chose and the permission to open it
@@ -44,7 +44,7 @@ ShotTray does not collect any personal information. It makes no network connecti
 ### Deleting your data
 
 - File names: Remove from Tray or Clear All also deletes the stored names
-- Everything: your settings may stay on your Mac after you delete the app. To delete them, move the ShotTray folder (`com.iam74k4.ShotTray`) in `~/Library/Containers` to the Trash
+- Everything: your settings may stay on your Mac after you delete the app. To delete them, move the SnipTuck folder (`com.iam74k4.SnipTuck`) in `~/Library/Containers` to the Trash
 
 ### Contact
 

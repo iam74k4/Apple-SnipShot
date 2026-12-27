@@ -1,6 +1,6 @@
 # App Store に載せる文と画像
 
-App Store Connect の欄に、そのまま貼る文案です。**名前は仮**。動きが変わったら、ここも直します。
+App Store Connect の欄に、そのまま貼る文案です。動きが変わったら、ここも直します。
 
 - 文案は、v1.0 の動きに合わせてある。[release-check.md](release-check.md) で確かめ終わるまでは下書き
 - 価格・ほかの会社の製品の名前・「トレイはスクショに写らない」は書かない
@@ -18,10 +18,10 @@ App Store Connect の欄に、そのまま貼る文案です。**名前は仮**�
 
 ## 日本語
 
-### 名前（仮）
+### 名前
 
 ```text
-ShotTray
+SnipTuck
 ```
 
 ### 副題
@@ -90,10 +90,10 @@ macOS で撮ったスクリーンショットが、画面の隅のトレイに�
 
 ## 英語
 
-### 名前（仮）
+### 名前
 
 ```text
-ShotTray
+SnipTuck
 ```
 
 ### 副題
@@ -111,7 +111,7 @@ New macOS screenshots stay in a small tray in the corner of your screen. Click t
 ### 説明文
 
 ```text
-ShotTray keeps your new screenshots in a small tray in the corner of the screen.
+SnipTuck keeps your new screenshots in a small tray in the corner of the screen.
 Click one to copy it, or drag it into another app to attach it.
 
 WHAT YOU CAN DO
@@ -135,7 +135,7 @@ WHAT IT WORKS WITH
 
 BEFORE YOU START
 1. Choose the folder where your screenshots are saved. It's the Desktop unless you changed it
-2. Press Shift-Command-5, open Options, and turn off Show Floating Thumbnail. ShotTray also works with it on, but screenshots reach the tray a few seconds late
+2. Press Shift-Command-5, open Options, and turn off Show Floating Thumbnail. SnipTuck also works with it on, but screenshots reach the tray a few seconds late
 
 WHAT IT DOESN'T DO
 - It has no markup tools

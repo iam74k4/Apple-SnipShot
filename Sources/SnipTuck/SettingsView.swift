@@ -60,7 +60,7 @@ struct SettingsView: View {
                         Button(tr("システム設定を開く"), action: permission.openSystemSettings)
                     } label: {
                         Text(tr("画面収録の許可が要ります"))
-                        Text(tr("システム設定で ShotTray をオンにします。撮るときだけに使います。オンにしても始まらなければ、ShotTray を開き直してください。"))
+                        Text(tr("システム設定で SnipTuck をオンにします。撮るときだけに使います。オンにしても始まらなければ、SnipTuck を開き直してください。"))
                     }
                 }
             }
