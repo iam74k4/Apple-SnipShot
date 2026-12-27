@@ -18,6 +18,7 @@ make test    # 自動テスト
 | 選ぶ画面を通さずにフォルダを渡す | `open -a $PWD/dist/SnipTuck.app <フォルダ>` |
 | トレイを撮影に写す（ふだんは写らないようにしてある） | `open dist/SnipTuck.app --args --capturable` |
 | 画面を PNG に書き出す | `SNIPTUCK_PREVIEWS=<フォルダ> swift test --filter PreviewTests` |
+| App Store の画像を作る | `make store-images` |
 | 動きの記録を見る | `/usr/bin/log stream --level debug --predicate 'subsystem == "com.iam74k4.SnipTuck"'` |
 
 ## 中身
