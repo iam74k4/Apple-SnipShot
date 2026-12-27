@@ -6,11 +6,12 @@ extension View {
     /// Button に onDrag を付ける形は使わない。macOS 15 では、引っ張ってもドラッグが始まらず、離したときに押したことになる
     func clickOrDrag(
         label: String,
+        shape: some Shape = Rectangle(),
         action: @escaping () -> Void,
         provider: @escaping () -> NSItemProvider,
         @ViewBuilder preview: () -> some View
     ) -> some View {
-        contentShape(Rectangle())
+        contentShape(shape)
             .onTapGesture(perform: action)
             .onDrag(provider, preview: preview)
             .actsAsButton(label: label, action: action)

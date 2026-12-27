@@ -46,7 +46,7 @@ enum ShelfLayout {
     static let clearButtonHeight: CGFloat = 24
     /// 上の2つの札の、左右の余白（日本語でも、2つ並べて絵の幅に収まるように）
     static let chipPadding: CGFloat = 8
-    /// 画像の下に出す時刻の札
+    /// 画像の上に出す時刻の札
     static let captionHeight: CGFloat = 18
     static let captionGap: CGFloat = 4
     static let itemSpacing: CGFloat = 10
@@ -78,10 +78,9 @@ enum ShelfLayout {
         return fit
     }
 
-    /// 広げた1枚の、光る範囲に足す分。絵と札の周りの間を、隣と重ならないように分ける。✕ がはみ出す上の側に多く取る
+    /// 広げた1枚の、光る範囲に足す分。絵と札の周りの間を、隣と半分ずつ分ける。横は ✕ がはみ出す分も足す
     static func reach(spacing: CGFloat) -> EdgeInsets {
-        let above = min(spacing, 8)
-        return EdgeInsets(top: above, leading: 8, bottom: spacing - above, trailing: 8)
+        EdgeInsets(top: spacing / 2, leading: 8, bottom: spacing / 2, trailing: 8)
     }
 
     private static func peeking(_ count: Int) -> CGFloat { CGFloat(min(max(count - 1, 0), peekingCount)) }
@@ -103,6 +102,11 @@ enum ShelfLayout {
             width: (outer + padding) * 2 + thumbnailSize.width,
             height: listChrome + CGFloat(fit.count) * (fit.spacing + fit.itemHeight)
         )
+    }
+
+    /// 中身を置く面。どの見せ方でも収まる大きさ
+    static func canvasSize(in screen: ScreenGeometry) -> CGSize {
+        CGSize(width: max(problemPanelSize.width, pileSize(count: 1).width), height: screen.visibleFrame.height)
     }
 
     static var problemPanelSize: CGSize {

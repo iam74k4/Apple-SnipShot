@@ -67,6 +67,7 @@ final class ShelfController {
     let thumbnails: ShotThumbnails
     let preview = ShotPreview()
     private(set) var panel: ShelfPanel?
+    private var canvas: ShelfCanvas?
     private let watcher = FolderWatcher()
     private var arrivals: ScreenshotArrivals?
     /// 見張っているフォルダの番号
@@ -590,7 +591,7 @@ final class ShelfController {
             itemsChanged()
             return
         }
-        preview.hide()
+        preview.fadeOut()
         animate { store.isExpanded = false }
     }
 
@@ -652,11 +653,11 @@ final class ShelfController {
 
     /// 広げたところで、乗せている1枚が変わった。frame はトレイの左上から数えた枠
     private func hover(_ item: ScreenshotItem?, _ frame: CGRect) {
-        guard let item, let panel, panel.isVisible, let screen, !isMouseDown() else {
-            preview.hide()
+        guard let item, let canvasFrame, isVisible, let screen, !isMouseDown() else {
+            preview.fadeOut()
             return
         }
-        let card = CGRect(x: panel.frame.minX + frame.minX, y: panel.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
+        let card = CGRect(x: canvasFrame.minX + frame.minX, y: canvasFrame.maxY - frame.maxY, width: frame.width, height: frame.height)
         preview.show(item, beside: card, corner: options.corner, in: screen)
     }
 
@@ -684,6 +685,7 @@ final class ShelfController {
             : store.isShrunk ? Layout.shrunkPileSize(count: store.items.count)
             : Layout.pileSize(count: store.items.count)
         Log.shelf.debug("出す \(self.store.items.count)枚 \(Int(size.width))x\(Int(size.height))")
+        canvas?.fit(size: Layout.canvasSize(in: screen), corner: options.corner)
         panel.setFrame(Layout.frame(size: size, corner: options.corner, in: screen), display: true)
         if !panel.isVisible { panel.orderFrontRegardless() }
         locatePointer(in: panel.frame)
@@ -691,11 +693,17 @@ final class ShelfController {
         countIdle()
     }
 
-    /// 窓は下の端を動かさずに伸び縮みするので、ポインタが止まっていても、左上からの位置は変わる。
-    /// 直さないと、別の1枚が光り、同じ所で続けて押した ✕ が効かない
+    /// 中身を置く面の、画面での枠
+    private var canvasFrame: CGRect? {
+        guard let panel, let canvas else { return nil }
+        return ShelfCanvas.frame(size: canvas.size, corner: canvas.corner, in: panel.frame)
+    }
+
+    /// 窓が伸び縮みすると、ポインタが止まっていても、乗っているかどうかが変わる。
+    /// 直さないと、同じ所で続けて押した ✕ が効かない
     private func locatePointer(in frame: CGRect) {
         let mouse = mouseLocation()
-        let point = frame.contains(mouse) ? CGPoint(x: mouse.x - frame.minX, y: frame.maxY - mouse.y) : nil
+        let point = canvasFrame.flatMap { frame.contains(mouse) ? CGPoint(x: mouse.x - $0.minX, y: $0.maxY - mouse.y) : nil }
         if store.pointer != point { store.pointer = point }
     }
 
@@ -762,7 +770,9 @@ final class ShelfController {
             guard self?.store.pointer != point else { return }
             self?.store.pointer = point
         }
-        panel.contentView = hosting
+        let canvas = ShelfCanvas(hosting)
+        panel.contentView = canvas
+        self.canvas = canvas
         self.panel = panel
         return panel
     }
