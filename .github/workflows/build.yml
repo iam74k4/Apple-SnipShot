@@ -28,6 +28,17 @@ jobs:
           echo "macOS SDK $(xcrun --sdk macosx --show-sdk-version)"
       - name: テスト
         run: make test
+        env:
+          SNIPTUCK_FRAMES: ${{ runner.temp }}/frames
+      # 動きの途中のコマ。macOS の版で見え方が違うので、落ちたときに見られるようにする
+      - name: 落ちたときのコマを残す
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frames
+          path: ${{ runner.temp }}/frames
+          retention-days: 7
+          if-no-files-found: ignore
       # 証明書が無いので ad-hoc で署名する。最後に scripts/check-app.sh が、make mas と同じ検査をする
       - name: リリース版を組み立てて、出来上がりを調べる
         run: make sign CONFIG=release

@@ -277,10 +277,24 @@ import Testing
         shelf.clearAll()
     }
 
-    /// 赤い絵の枠を、画面の座標で返す
-    private func redBox(in panel: NSWindow) throws -> CGRect {
+    private func frame(of panel: NSWindow) throws -> NSBitmapImageRep {
         let view = try #require(panel.contentView), rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+
+    /// 落ちたときに見るためのコマ。SNIPTUCK_FRAMES のフォルダに書く（CI が、落ちたときだけ残す）
+    private func keep(_ frames: [(String, NSBitmapImageRep)], _ name: String) throws {
+        guard let folder = ProcessInfo.processInfo.environment["SNIPTUCK_FRAMES"].map({ URL(filePath: $0).appending(path: name) }) else { return }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (index, frame) in frames.enumerated() {
+            try frame.1.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(index) \(frame.0).png"))
+        }
+    }
+
+    /// 赤い絵の枠を、画面の座標で返す
+    private func redBox(in panel: NSWindow, _ frame: NSBitmapImageRep? = nil) throws -> CGRect {
+        let rep = try frame ?? self.frame(of: panel)
         let data = try #require(rep.bitmapData), step = rep.bitsPerPixel / 8, scale = CGFloat(rep.pixelsWide) / panel.frame.width
         var box = CGRect.null
         for y in stride(from: 0, to: rep.pixelsHigh, by: 3) {
@@ -314,20 +328,23 @@ import Testing
         let panel = try #require(shelf.panel), before = try redBox(in: panel)
         shelf.setExpanded(true)
         let start = ProcessInfo.processInfo.systemUptime
-        var boxes: [CGRect] = [], widths: [String] = []
+        var boxes: [CGRect] = [], widths: [String] = [], frames: [(String, NSBitmapImageRep)] = []
         for _ in 0..<12 {
             let time = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
-            boxes.append(try redBox(in: panel))
-            widths.append("\(time)ms \(Int(boxes[boxes.count - 1].width))")
+            let frame = try self.frame(of: panel), box = try redBox(in: panel, frame)
+            boxes.append(box)
+            widths.append("\(time)ms \(Int(box.width))")
+            frames.append(("\(time)ms \(Int(box.width))x\(Int(box.height))", frame))
             try await settle(15)
         }
         try await settle()
         let after = try redBox(in: panel)
+        try keep(frames, "spreading \(count) \(isShrunk) \(reducesMotion)")
         for box in boxes {
             if isShrunk {
                 #expect(before.union(after).insetBy(dx: -6, dy: -6).contains(box), "\(box)")
             } else {
-                #expect(abs(box.midX - before.midX) < 3 && abs(box.midY - before.midY) < 3, "\(box) \(before)")
+                #expect(abs(box.midX - before.midX) < 3 && abs(box.midY - before.midY) < 3, "\(box) \(before): \(widths)")
             }
         }
         if isShrunk {
