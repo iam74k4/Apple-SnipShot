@@ -30,6 +30,9 @@ import Testing
         NSApp.sendEvent(event)
     }
 
+    /// 絵の上の、時刻の札と間の高さ
+    private let caption = ShelfLayout.captionHeight + ShelfLayout.captionGap
+
     private func settle(_ milliseconds: Int = 350) async throws { try await Task.sleep(for: .milliseconds(milliseconds)) }
 
     /// 束のいちばん上（新しい1枚）を、前面でないままの1回のクリックでコピーする
@@ -57,8 +60,8 @@ import Testing
         try await settle()
     }
 
-    /// 束の下のほうへポインタを運ぶと、広がったあとは時刻の札の上になる。そこを押してもコピーする。札の横も同じ
-    @Test(arguments: [CGPoint(x: 114, y: 26), CGPoint(x: 114, y: 32), CGPoint(x: 114, y: 41), CGPoint(x: 30, y: 30)])
+    /// 絵の端でも、絵の上の時刻の札でもコピーする
+    @Test(arguments: [CGPoint(x: 114, y: 26), CGPoint(x: 30, y: 30), CGPoint(x: 200, y: 130), CGPoint(x: 114, y: 150)])
     func clickingAnywhereOnTheNewestCardCopiesIt(_ point: CGPoint) async throws {
         let (shelf, log) = makeShelf()
         shelf.place(shots.reversed())
@@ -76,7 +79,7 @@ import Testing
         shelf.setExpanded(true)
         try await settle()
         let card = CGPoint(x: ShelfLayout.outer + ShelfLayout.padding, y: ShelfLayout.outer + ShelfLayout.padding + shelf.store.fit.itemHeight)
-        for point in [CGPoint(x: card.x - 6, y: card.y - 24), CGPoint(x: card.x + 24, y: card.y + 5)] {
+        for point in [CGPoint(x: card.x - 6, y: card.y - caption - 24), CGPoint(x: card.x + 24, y: card.y - caption + 5), CGPoint(x: card.x + 24, y: card.y + 5)] {
             try await click(point, in: try #require(shelf.panel))
         }
         #expect(log.copied.isEmpty && shelf.items.count == 2)
@@ -129,7 +132,7 @@ import Testing
         shelf.apply(.init(isEnabled: false, trashesOnClose: true), folder: nil, loss: nil)
         shelf.place(many.reversed())
         let panel = try #require(shelf.panel), fit = shelf.store.fit
-        let point = CGPoint(x: ShelfLayout.outer + ShelfLayout.padding + 3, y: ShelfLayout.outer + ShelfLayout.padding + fit.itemHeight * 2 + fit.spacing - 3)
+        let point = CGPoint(x: ShelfLayout.outer + ShelfLayout.padding + 3, y: ShelfLayout.outer + ShelfLayout.padding + fit.itemHeight * 2 + fit.spacing - caption - 3)
         shelf.mouseLocation = { CGPoint(x: panel.frame.minX + point.x, y: panel.frame.minY + point.y) }
         shelf.setExpanded(true)
         try await settle(600)
@@ -154,7 +157,7 @@ import Testing
         let panel = try #require(shelf.panel)
         // 新しいほうから2枚目の、左上の角
         let fit = shelf.store.fit
-        let point = CGPoint(x: ShelfLayout.outer + ShelfLayout.padding - 1, y: ShelfLayout.outer + ShelfLayout.padding + fit.itemHeight * 2 + fit.spacing + 1)
+        let point = CGPoint(x: ShelfLayout.outer + ShelfLayout.padding - 1, y: ShelfLayout.outer + ShelfLayout.padding + fit.itemHeight * 2 + fit.spacing - caption + 1)
         shelf.mouseLocation = { CGPoint(x: panel.frame.minX + point.x, y: panel.frame.minY + point.y) }
         shelf.setExpanded(true)
         try await settle(500)
@@ -259,6 +262,100 @@ import Testing
         shelf.clearAll()
     }
 
+    /// 中身を置く面は窓より大きいが、ポインタを見張るのは窓の中だけ。束でも、広げても、束に戻しても
+    @Test(arguments: ShelfCorner.allCases) func watchesThePointerOnlyInsideTheWindow(_ corner: ShelfCorner) async throws {
+        let (shelf, _) = makeShelf()
+        shelf.apply(.init(isEnabled: false, corner: corner), folder: nil, loss: nil)
+        shelf.place(shots.reversed())
+        let panel = try #require(shelf.panel), content = try #require(panel.contentView?.subviews.first)
+        for isExpanded in [false, true, false] {
+            shelf.setExpanded(isExpanded)
+            try await settle(500)
+            #expect(content.frame.size == ShelfLayout.canvasSize(in: hiddenScreen))
+            #expect(content.convert(content.visibleRect, to: nil) == CGRect(origin: .zero, size: panel.frame.size))
+        }
+        shelf.clearAll()
+    }
+
+    private func frame(of panel: NSWindow) throws -> NSBitmapImageRep {
+        let view = try #require(panel.contentView), rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+
+    /// 落ちたときに見るためのコマ。SNIPTUCK_FRAMES のフォルダに書く（CI が、落ちたときだけ残す）
+    private func keep(_ frames: [(String, NSBitmapImageRep)], _ name: String) throws {
+        guard let folder = ProcessInfo.processInfo.environment["SNIPTUCK_FRAMES"].map({ URL(filePath: $0).appending(path: name) }) else { return }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (index, frame) in frames.enumerated() {
+            try frame.1.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(index) \(frame.0).png"))
+        }
+    }
+
+    /// 赤い絵の枠を、画面の座標で返す
+    private func redBox(in panel: NSWindow, _ frame: NSBitmapImageRep? = nil) throws -> CGRect {
+        let rep = try frame ?? self.frame(of: panel)
+        let data = try #require(rep.bitmapData), step = rep.bitsPerPixel / 8, scale = CGFloat(rep.pixelsWide) / panel.frame.width
+        var box = CGRect.null
+        for y in stride(from: 0, to: rep.pixelsHigh, by: 3) {
+            for x in stride(from: 0, to: rep.pixelsWide, by: 3) {
+                let pixel = data + y * rep.bytesPerRow + x * step
+                if pixel[0] > 200, pixel[1] < 60, pixel[2] < 60 { box = box.union(CGRect(x: x, y: y, width: 3, height: 3)) }
+            }
+        }
+        return CGRect(x: panel.frame.minX + box.minX / scale, y: panel.frame.maxY - box.maxY / scale, width: box.width / scale, height: box.height / scale)
+    }
+
+    /// 広がる途中も終わったあとも、束の1枚目はポインタの下から動かない（窓が大きくなるときに、飛んだり上へずれたりしない）。
+    /// 小さい束からは、元の場所から続けて大きくなる
+    /// 「視差効果を減らす」がオンなら、すぐ最後の大きさになる（CI の Mac はオンになっているので、どちらも決めて試す）
+    @Test(arguments: [(1, false, false), (5, false, false), (5, true, false), (5, true, true)])
+    func spreadingDoesNotMoveTheNewestShot(_ count: Int, _ isShrunk: Bool, _ reducesMotion: Bool) async throws {
+        let (shelf, _) = makeShelf()
+        shelf.reducesMotion = { reducesMotion }
+        shelf.preview.delay = 60
+        shelf.isMouseDown = { false }
+        if isShrunk { shelf.shrinkDelay = 0.1 }
+        let items = (0..<count).map { ScreenshotItem(url: URL(filePath: "/tmp/Screenshot \($0).png"), date: Date(timeIntervalSince1970: TimeInterval(-$0))) }
+        shelf.thumbnails.preview([items[0].url: NSImage(size: CGSize(width: 1600, height: 1000), flipped: true) { rect in
+            NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1).setFill()
+            rect.fill()
+            return true
+        }])
+        shelf.place(items)
+        try await settle(700)
+        #expect(shelf.store.isShrunk == isShrunk)
+        let panel = try #require(shelf.panel), before = try redBox(in: panel)
+        shelf.setExpanded(true)
+        let start = ProcessInfo.processInfo.systemUptime
+        var boxes: [CGRect] = [], widths: [String] = [], frames: [(String, NSBitmapImageRep)] = []
+        for _ in 0..<12 {
+            let time = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+            let frame = try self.frame(of: panel), box = try redBox(in: panel, frame)
+            boxes.append(box)
+            widths.append("\(time)ms \(Int(box.width))")
+            frames.append(("\(time)ms \(Int(box.width))x\(Int(box.height))", frame))
+            try await settle(15)
+        }
+        try await settle()
+        let after = try redBox(in: panel)
+        try keep(frames, "spreading \(count) \(isShrunk) \(reducesMotion)")
+        for box in boxes {
+            if isShrunk {
+                #expect(before.union(after).insetBy(dx: -6, dy: -6).contains(box), "\(box)")
+            } else {
+                #expect(abs(box.midX - before.midX) < 3 && abs(box.midY - before.midY) < 3, "\(box) \(before): \(widths)")
+            }
+        }
+        if isShrunk {
+            // 一瞬で大きくなると、途中の大きさのコマが無い（最初のコマが撮れる速さは、Mac によって違う）
+            #expect(boxes.contains { $0.width < after.width * 0.9 } != reducesMotion, "\(Int(before.width)) → \(Int(after.width)): \(widths)")
+        } else {
+            #expect(abs(after.midY - before.midY) < 2)
+        }
+        shelf.clearAll()
+    }
+
     /// 広げて乗せると、その1枚を横に大きく見せる。押すか、トレイから出ると消える
     @Test(arguments: ShelfCorner.allCases) func showsTheShotUnderThePointerLarge(_ corner: ShelfCorner) async throws {
         let (shelf, _) = makeShelf()
@@ -277,20 +374,23 @@ import Testing
         try await settle(500)
         #expect(shelf.preview.item == nil)
         let tray = try #require(shelf.panel)
-        shelf.store.pointer = CGPoint(x: 114, y: tray.frame.height - 80)
+        // ポインタの位置は、中身を置く面の左上から数える
+        let canvas = ShelfLayout.canvasSize(in: hiddenScreen)
+        let newest = CGPoint(x: corner == .right ? canvas.width - 114 : 114, y: canvas.height - 80)
+        shelf.store.pointer = newest
         try await eventually { shelf.preview.item == files[1] }
         let large = try #require(shelf.preview.panel)
         #expect(large.isVisible && large.ignoresMouseEvents && large.sharingType == .none)
         #expect(!large.frame.insetBy(dx: ShelfLayout.outer, dy: 0).intersects(tray.frame.insetBy(dx: ShelfLayout.outer, dy: 0)))
         #expect(hiddenScreen.visibleFrame.contains(large.frame.insetBy(dx: ShelfLayout.outer, dy: ShelfLayout.outer)))
         // 隣の1枚へ移ると、替わる
-        shelf.store.pointer = CGPoint(x: 114, y: tray.frame.height - 80 - shelf.store.fit.itemHeight - shelf.store.fit.spacing)
+        shelf.store.pointer = CGPoint(x: newest.x, y: newest.y - shelf.store.fit.itemHeight - shelf.store.fit.spacing)
         try await eventually { shelf.preview.item == files[0] }
         // 引っ張る先を覆わないように、押したら消す
         try send(.leftMouseDown, at: CGPoint(x: 5, y: 5), to: tray)
         #expect(shelf.preview.item == nil && !large.isVisible)
         try send(.leftMouseUp, at: CGPoint(x: 5, y: 5), to: tray)
-        shelf.store.pointer = CGPoint(x: 114, y: tray.frame.height - 80)
+        shelf.store.pointer = newest
         try await eventually { shelf.preview.item == files[1] }
         shelf.store.pointer = nil
         try await eventually { shelf.preview.item == nil && !large.isVisible }

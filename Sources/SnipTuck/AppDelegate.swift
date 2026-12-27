@@ -118,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         shelf.onArrived = { [weak self] in
             guard let self else { return }
             self.progress.hasArrived = true
+            self.access.shotArrived()
             if self.popover.isShown || self.recent.items.isEmpty { self.loadRecent() }
         }
         shelf.onCopied = { [weak self] items in

@@ -30,7 +30,7 @@ struct ShelfView: View {
 
     @Namespace private var cards
     /// 「視差効果を減らす」がオンなら、動かさずに切り替える
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    private var reducesMotion: Bool { store.reducesMotion }
     /// 広げたときの、1枚ずつの画像と「すべて外す」の枠（ポインタがどれに乗っているかを見る）
     @State private var frames: [AnyHashable: CGRect] = [:]
 
@@ -49,11 +49,11 @@ struct ShelfView: View {
             if let loss = store.loss {
                 problem(loss)
             } else if store.showsList {
-                list
+                list.transition(ShelfSwap())
             } else if store.isShrunk {
-                shrunkPile
+                shrunkPile.transition(ShelfSwap())
             } else {
-                pile
+                pile.transition(ShelfSwap())
             }
         }
         .padding(Layout.outer)
@@ -90,19 +90,19 @@ struct ShelfView: View {
             if depth == 0 {
                 card(item, dragsAll: store.items.count > 1)
             } else {
-                thumbnail(item).matchedGeometryEffect(id: item.id, in: cards).accessibilityHidden(true)
+                face(item).carried(item.id, in: cards, size: Layout.thumbnailSize).accessibilityHidden(true)
             }
         }
-        .overlay(alignment: .topTrailing) { countBadge(size: 20).offset(x: 7, y: -7) }
+        .overlay(alignment: .topTrailing) { countBadge(size: 20).offset(x: 7, y: -7).swapped(.fading) }
         .padding(Layout.padding)
     }
 
     /// しばらく触らないときの、小さい束。乗せるか押すと、広がる
     private var shrunkPile: some View {
         stack(peek: Layout.shrunkPeek) { _, item in
-            thumbnail(item, size: Layout.shrunkSize, radius: 6).matchedGeometryEffect(id: item.id, in: cards)
+            face(item, radius: 6).carried(item.id, in: cards, size: Layout.shrunkSize)
         }
-        .overlay(alignment: .topTrailing) { countBadge(size: 16).offset(x: 6, y: -6) }
+        .overlay(alignment: .topTrailing) { countBadge(size: 16).offset(x: 6, y: -6).swapped(.fading) }
         .clickOrDragAll(label: tr("スクリーンショットのトレイ"), help: "", action: actions.expand, begin: actions.dragAll)
         .contextMenu { Button(tr("トレイをしまう"), action: actions.putAway) }
     }
@@ -116,6 +116,7 @@ struct ShelfView: View {
                     .scaleEffect(1 - 0.05 * CGFloat(depth), anchor: .top)
                     .offset(y: -peek * CGFloat(depth))
                     .shadow(color: .black.opacity(depth == 0 ? 0.32 : 0.18), radius: depth == 0 ? 6 : 3, y: depth == 0 ? 3 : 1)
+                    .swapped(.carried)
             }
         }
         .padding(.top, peek * CGFloat(max(shown.count - 1, 0)))
@@ -146,8 +147,11 @@ struct ShelfView: View {
                 clearAllButton
             }
             .fixedSize()
+            .swapped(.fading)
             ForEach(Array(shown.enumerated()).reversed(), id: \.element.id) { index, item in
                 card(item, isListed: true, isHovered: hovered == AnyHashable(item.id), size: store.fit.thumbnailSize)
+                    // 束に見えていた分は、その場所から動いてくる。奥にあった分は、浮かび上がらせる
+                    .swapped(index > Layout.peekingCount ? .fading : .carried)
                 // 新しい1枚から順に、少しずつずらして出す
                 .animation(motion(.snappy(duration: 0.3, extraBounce: 0.12).delay(store.isExpanded ? Double(index) * Self.stagger : 0)), value: store.showsList)
             }
@@ -235,11 +239,12 @@ struct ShelfView: View {
 
     /// 1枚。クリックでコピー、ドラッグで添付、右クリックでほかの操作。
     /// ポインタを乗せた1枚は、少し大きくして縁に差し色を付け、左上に ✕、下に「クリックでコピー」を出す。
-    /// 広げたときは時刻の札も付け、札まで押せるようにする（束の下のほうを押す途中で広がると、ポインタの下は札になる）
+    /// 広げたときは、絵の上に時刻の札も付け、札まで押せるようにする（下に付けると、束の1枚目がポインタの下から上へずれる）
     /// 束の1枚目（dragsAll）は、引っ張ると束の全部を渡す
     private func card(_ item: ScreenshotItem, isListed: Bool = false, isHovered: Bool = false, dragsAll: Bool = false, size: CGSize = Layout.thumbnailSize) -> some View {
         clickOrDrag(item, dragsAll: dragsAll, size: size, VStack(spacing: Layout.captionGap) {
-            thumbnail(item, size: size)
+            if isListed { caption(item).swapped(.fading) }
+            face(item)
                 .overlay {
                     if isHovered {
                         RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous).strokeBorder(Style.accent, lineWidth: 2)
@@ -261,9 +266,8 @@ struct ShelfView: View {
                     }
                 }
                 .scaleEffect(isHovered && !reducesMotion ? 1.04 : 1)
-                .matchedGeometryEffect(id: item.id, in: cards)
+                .carried(item.id, in: cards, size: size)
                 .shadow(color: .black.opacity(isListed ? 0.32 : 0), radius: 6, y: 3)
-            if isListed { caption(item).transition(.opacity) }
         })
         .contextMenu {
             Button(tr("コピー")) { actions.copy(item) }
@@ -287,6 +291,7 @@ struct ShelfView: View {
                     help: store.trashesOnClose ? tr("ゴミ箱に入れる") : tr("トレイから外す"),
                     isDestructive: store.trashesOnClose
                 ) { actions.close(item) }
+                    .padding(.top, isListed ? Layout.captionHeight + Layout.captionGap : 0)
                     .transition(.opacity)
                     .accessibilityHidden(true)
             }
@@ -300,18 +305,75 @@ struct ShelfView: View {
         if dragsAll {
             content.clickOrDragAll(label: label, help: "", action: { actions.copy(item) }, begin: actions.dragAll)
         } else {
-            content.clickOrDrag(label: label) {
+            content.clickOrDrag(label: label, shape: ListedCardShape()) {
                 actions.copy(item)
             } provider: {
                 actions.dragItem(item)
             } preview: {
-                thumbnail(item, size: size)
+                face(item).frame(width: size.width, height: size.height)
             }
         }
     }
 
-    private func thumbnail(_ item: ScreenshotItem, size: CGSize = Layout.thumbnailSize, radius: CGFloat = ShelfView.cardRadius) -> some View {
-        ShotThumbnail(image: thumbnails.images[item.url], isVideo: item.isVideo, size: size, radius: radius)
+    private func face(_ item: ScreenshotItem, radius: CGFloat = ShelfView.cardRadius) -> some View {
+        ShotFace(image: thumbnails.images[item.url], isVideo: item.isVideo, radius: radius)
+    }
+}
+
+/// 広げた1枚の、押せる範囲。絵と、その上の時刻の札。
+/// 札の横は外す（左上の ✕ を上に押し損ねたときに、コピーしない）
+struct ListedCardShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let above = ShelfLayout.captionHeight + ShelfLayout.captionGap
+        var path = Path(CGRect(x: rect.minX, y: rect.minY + above, width: rect.width, height: rect.height - above))
+        path.addRect(CGRect(x: rect.midX - rect.width / 4, y: rect.minY, width: rect.width / 2, height: above))
+        return path
+    }
+}
+
+/// 束と、広げたところの入れ替え。入る側の絵は、出る側の絵の場所から濃いまま動かし、出る側の絵はすぐ消す
+/// （両方を薄くしながら重ねると、途中で後ろが透ける）。札や印だけを、ふわっと出し入れする
+struct ShelfSwap: Transition {
+    /// 「視差効果を減らす」がオンのとき、macOS に、両方を薄くする入れ替えへ替えさせない（動かすかどうかは、アプリが決める）
+    static let properties = TransitionProperties(hasMotion: false)
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content.environment(\.shelfSwapPhase, phase)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var shelfSwapPhase = TransitionPhase.identity
+}
+
+/// 入れ替えのときの見せ方
+struct ShelfSwapPart: ViewModifier {
+    enum Kind {
+        /// 出る側の場所から動いてくる（絵）
+        case carried
+        /// ふわっと出し入れする
+        case fading
+    }
+
+    let kind: Kind
+    @Environment(\.shelfSwapPhase) private var phase
+
+    func body(content: Content) -> some View {
+        switch kind {
+        // 濃さだけを、動かさずに切り替える（場所と大きさは動かす）
+        case .carried: content.animation(nil) { $0.opacity(phase == .didDisappear ? 0 : 1) }
+        case .fading: content.opacity(phase.isIdentity ? 1 : 0)
+        }
+    }
+}
+
+extension View {
+    func swapped(_ kind: ShelfSwapPart.Kind) -> some View { modifier(ShelfSwapPart(kind: kind)) }
+
+    /// 束と広げたところで、同じ1枚を場所も大きさも続けて動かす。
+    /// 大きさは最後に決める（先に決めると、小さい束から広げるときに一瞬で大きくなる）
+    func carried(_ id: some Hashable, in cards: Namespace.ID, size: CGSize) -> some View {
+        matchedGeometryEffect(id: id, in: cards).frame(width: size.width, height: size.height)
     }
 }
 
@@ -352,24 +414,35 @@ struct ShotThumbnail: View {
     let radius: CGFloat
 
     var body: some View {
+        ShotFace(image: image, isVideo: isVideo, radius: radius).frame(width: size.width, height: size.height)
+    }
+}
+
+/// 1枚の絵。置いた所の大きさいっぱいに描く
+struct ShotFace: View {
+    let image: NSImage?
+    let isVideo: Bool
+    let radius: CGFloat
+
+    var body: some View {
         Color(white: 0.16)
-            .frame(width: size.width, height: size.height)
             .overlay {
                 if let image {
                     Image(nsImage: image)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: size.width, height: size.height)
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
                         .blur(radius: 12, opaque: true)
                         .opacity(0.55)
                         .clipped()
                     Image(nsImage: image)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: size.width, height: size.height)
                 }
             }
-            .overlay { if isVideo { PlayMark(size: max(size.height * 0.2, 11)) } }
+            .overlay {
+                if isVideo { GeometryReader { proxy in PlayMark(size: max(proxy.size.height * 0.2, 11)).frame(width: proxy.size.width, height: proxy.size.height) } }
+            }
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
             // 白いスクショが、明るい地に溶けないように、外側に細い暗い縁を足す

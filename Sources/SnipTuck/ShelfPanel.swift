@@ -68,6 +68,47 @@ extension NSWindow {
     }
 }
 
+/// トレイの中身を置く面。大きさは変えず、窓に合う側の下の角にそろえて、窓からはみ出す分は見せない。
+/// 中身の大きさまで窓と一緒に変えると、広げるときに束が窓の真ん中へ飛んでから下りてくる
+final class ShelfCanvas: NSView {
+    private let content: NSView
+    /// 面の大きさ（いちばん大きく広げても収まる）と、そろえる側
+    private(set) var size = CGSize.zero
+    private(set) var corner = ShelfCorner.right
+
+    init(_ content: NSView) {
+        self.content = content
+        super.init(frame: .zero)
+        autoresizesSubviews = false
+        // 窓の外にはみ出した所で、ポインタの出入りを拾わない
+        clipsToBounds = true
+        addSubview(content)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    func fit(size: CGSize, corner: ShelfCorner) {
+        (self.size, self.corner) = (size, corner)
+        place()
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        place()
+    }
+
+    private func place() {
+        content.frame = Self.frame(size: size, corner: corner, in: bounds)
+        // 左の隅では、窓が伸び縮みしても面の枠は変わらない。見える範囲に合わせて、見張り直す
+        content.updateTrackingAreas()
+    }
+
+    /// window の中（画面の座標でもよい）での、面の枠
+    static func frame(size: CGSize, corner: ShelfCorner, in window: CGRect) -> CGRect {
+        CGRect(x: corner == .right ? window.maxX - size.width : window.minX, y: window.minY, width: size.width, height: size.height)
+    }
+}
+
 /// アプリが前面でなくても、1回目のクリックでボタンを押せる・ドラッグを始められるホスティングビュー。
 /// ポインタの出入りと位置も、前面でないアプリのパネルに届くように自分で見張る
 final class ShelfHostingView<Content: View>: NSHostingView<Content> {

@@ -127,6 +127,7 @@ import Testing
         let desktop = try temporaryFolder("SnipTuckStore").appending(path: isJapanese ? "デスクトップ" : "Desktop", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: desktop, withIntermediateDirectories: true)
         access.adopt(desktop)
+        access.shotArrived()
         return access
     }
 

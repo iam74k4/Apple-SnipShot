@@ -54,9 +54,10 @@ import Testing
     /// まっさらな設定。置いた一時フォルダは、macOS が片づける
     private func defaults() throws -> UserDefaults { try temporaryDefaults(in: temporaryFolder("SnipTuckPreview")) }
 
-    private func access(chosen: Bool) throws -> FolderAccess {
+    private func access(chosen: Bool, awaits: Bool = false) throws -> FolderAccess {
         let access = FolderAccess(defaults: try defaults(), makeBookmark: { _ in Data([1]) }, resolveBookmark: { _ in throw CocoaError(.fileNoSuchFile) })
         if chosen, let desktop = FolderAccess.desktop { access.adopt(desktop) }
+        if !awaits { access.shotArrived() }
         return access
     }
 
@@ -119,6 +120,10 @@ import Testing
         let preferences = Preferences(defaults: try defaults())
         for (name, dark) in [("settings", true), ("settings-light", false)] {
             try await save(name, SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}), dark: dark)
+        }
+        // 保存先を替えて、まだ1枚も届いていないとき
+        for (name, dark) in [("settings-awaiting", true), ("settings-awaiting-light", false)] {
+            try await save(name, SettingsView(preferences: preferences, access: access(chosen: true, awaits: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}), dark: dark)
         }
         preferences.trashesOnClose = true
         try await save("settings-trash", SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}))
