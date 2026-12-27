@@ -294,8 +294,11 @@ import Testing
 
     /// 広がる途中も終わったあとも、束の1枚目はポインタの下から動かない（窓が大きくなるときに、飛んだり上へずれたりしない）。
     /// 小さい束からは、元の場所から続けて大きくなる
-    @Test(arguments: [(1, false), (5, false), (5, true)]) func spreadingDoesNotMoveTheNewestShot(_ count: Int, _ isShrunk: Bool) async throws {
+    /// 「視差効果を減らす」がオンなら、すぐ最後の大きさになる（CI の Mac はオンになっているので、どちらも決めて試す）
+    @Test(arguments: [(1, false, false), (5, false, false), (5, true, false), (5, true, true)])
+    func spreadingDoesNotMoveTheNewestShot(_ count: Int, _ isShrunk: Bool, _ reducesMotion: Bool) async throws {
         let (shelf, _) = makeShelf()
+        shelf.reducesMotion = { reducesMotion }
         shelf.preview.delay = 60
         shelf.isMouseDown = { false }
         if isShrunk { shelf.shrinkDelay = 0.1 }
@@ -329,7 +332,7 @@ import Testing
         }
         if isShrunk {
             // 一瞬で大きくなると、途中の大きさのコマが無い（最初のコマが撮れる速さは、Mac によって違う）
-            #expect(boxes.contains { $0.width < after.width * 0.9 }, "\(Int(before.width)) → \(Int(after.width)): \(widths)")
+            #expect(boxes.contains { $0.width < after.width * 0.9 } != reducesMotion, "\(Int(before.width)) → \(Int(after.width)): \(widths)")
         } else {
             #expect(abs(after.midY - before.midY) < 2)
         }

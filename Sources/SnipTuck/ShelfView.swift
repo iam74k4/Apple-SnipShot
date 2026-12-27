@@ -30,7 +30,7 @@ struct ShelfView: View {
 
     @Namespace private var cards
     /// 「視差効果を減らす」がオンなら、動かさずに切り替える
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    private var reducesMotion: Bool { store.reducesMotion }
     /// 広げたときの、1枚ずつの画像と「すべて外す」の枠（ポインタがどれに乗っているかを見る）
     @State private var frames: [AnyHashable: CGRect] = [:]
 

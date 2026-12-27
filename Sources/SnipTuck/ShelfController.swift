@@ -31,6 +31,8 @@ final class ShelfStore {
     var now = Date()
     /// トレイの上のポインタの位置（左上が原点。外にあれば nil）
     var pointer: CGPoint?
+    /// 「視差効果を減らす」がオン（動かさずに切り替える）
+    var reducesMotion = false
 
     var showsList: Bool { isExpanded || staysExpanded }
     var showsProblem: Bool { loss != nil && !isLossDismissed }
@@ -597,7 +599,8 @@ final class ShelfController {
 
     /// 中身を先に小さくして見せ、終わってからパネルを合わせる（先にパネルを小さくすると、動きが切れる）
     private func animate(_ change: () -> Void) {
-        withAnimation(reducesMotion() ? nil : .snappy(duration: Self.collapseAnimation), change)
+        store.reducesMotion = reducesMotion()
+        withAnimation(store.reducesMotion ? nil : .snappy(duration: Self.collapseAnimation), change)
         guard collapseDelay > 0 else {
             layOut()
             return
@@ -677,6 +680,7 @@ final class ShelfController {
         screen = screens.first { $0.frame == screen?.frame } ?? ScreenGeometry.containing(mouseLocation(), in: screens)
         guard let screen else { return }
         store.now = now()
+        store.reducesMotion = reducesMotion()
         store.fit = Layout.fit(store.items.count, screenHeight: screen.visibleFrame.height)
         store.staysExpanded = isVoiceOverOn()
         // 知らせがあれば、先に見せる（積んだものは、読めるようになったらまた見せる）
