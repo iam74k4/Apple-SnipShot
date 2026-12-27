@@ -2,19 +2,18 @@ import SwiftUI
 
 /// トレイの中の操作
 struct ShelfActions {
-    var copy: (ScreenshotItem) -> Void = { _ in }
-    var open: (ScreenshotItem) -> Void = { _ in }
+    let copy: (ScreenshotItem) -> Void
+    let open: (ScreenshotItem) -> Void
     /// ✕ を押した
-    var close: (ScreenshotItem) -> Void = { _ in }
-    var remove: (ScreenshotItem) -> Void = { _ in }
-    var reveal: (ScreenshotItem) -> Void = { _ in }
-    var trash: (ScreenshotItem) -> Void = { _ in }
-    var dragItem: (ScreenshotItem) -> NSItemProvider = { _ in NSItemProvider() }
-    var clearAll: () -> Void = {}
-    var putAway: () -> Void = {}
-    var dismissProblem: () -> Void = {}
-    var chooseFolder: () -> Void = {}
-    var turnOff: () -> Void = {}
+    let close: (ScreenshotItem) -> Void
+    let remove: (ScreenshotItem) -> Void
+    let reveal: (ScreenshotItem) -> Void
+    let trash: (ScreenshotItem) -> Void
+    let dragItem: (ScreenshotItem) -> NSItemProvider
+    let clearAll: () -> Void
+    let putAway: () -> Void
+    let dismissProblem: () -> Void
+    let chooseFolder: () -> Void
 }
 
 struct ShelfView: View {
@@ -156,17 +155,9 @@ struct ShelfView: View {
         return VStack(alignment: .leading, spacing: 6) {
             // 長いディスク名は真ん中を縮める（題の終わりの「つながっていません」が切れないように）
             Text(loss.title).font(.system(size: 14, weight: .semibold)).lineLimit(2).truncationMode(.middle).fixedSize(horizontal: false, vertical: true)
-            Text(loss.detail)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(loss.detail).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            HStack(spacing: 8) {
-                Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle(height: 28))
-                Button(tr("オフにする"), action: actions.turnOff)
-                    .help(tr("撮ったスクショをトレイに残すのをやめます"))
-                    .accessibilityHint(tr("撮ったスクショをトレイに残すのをやめます"))
-            }
+            Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle(height: 28))
         }
         .padding(16)
         .frame(width: Layout.problemSize.width, height: Layout.problemSize.height, alignment: .topLeading)
@@ -265,7 +256,7 @@ extension EdgeInsets {
     }
 }
 
-/// 左上の角の ✕。ファイルも消すときは赤くして、外すだけのときと見分けられるようにする
+/// 左上の角の ✕。ファイルも消すときは、赤いゴミ箱の印にして、外すだけのときと見分けられるようにする（色だけに頼らない）
 struct CloseBadge: View {
     let help: String
     var isDestructive = false
@@ -273,8 +264,8 @@ struct CloseBadge: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 8.5, weight: .bold))
+            Image(systemName: isDestructive ? "trash.fill" : "xmark")
+                .font(.system(size: isDestructive ? 9.5 : 8.5, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
                 .background(isDestructive ? Style.destructive : Color(white: 0.24), in: Circle())

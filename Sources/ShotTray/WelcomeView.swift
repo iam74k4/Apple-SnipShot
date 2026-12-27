@@ -71,10 +71,15 @@ struct WelcomeView: View {
                         Button(tr("システム設定で許可…")) { launchAtLogin.openSystemSettings() }.controlSize(.small)
                     }
                 }
-                Button(tr("はじめる"), action: onStart)
-                    .buttonStyle(AccentButtonStyle(height: 36))
-                    .disabled(access.folder == nil)
-                    .keyboardShortcut(.defaultAction)
+                if recent.looksWrong(access) {
+                    // 選び直すほうを勧める（まだ1枚も撮っていないだけかもしれないので、進めなくはしない）
+                    Button(tr("はじめる"), action: onStart).controlSize(.large)
+                } else {
+                    Button(tr("はじめる"), action: onStart)
+                        .buttonStyle(AccentButtonStyle(height: 36))
+                        .disabled(access.folder == nil)
+                        .keyboardShortcut(.defaultAction)
+                }
             }
             .padding(.horizontal, 36)
             .padding(.vertical, 16)
@@ -89,7 +94,7 @@ struct WelcomeView: View {
         if progress.hasArrived {
             VStack(alignment: .leading, spacing: 4) {
                 Label(tr("トレイに届きました"), systemImage: "checkmark.circle.fill").font(.system(size: 14, weight: .semibold))
-                (Text(tr("クリックでコピー、ドラッグで添付できます。ふだんはメニューバーにいます")) + Text(verbatim: " ") + Text(Image(nsImage: TrayGlyph.menuBarImage)))
+                (Text(tr("クリックでコピー、ドラッグで添付できます。ふだんはメニューバーにいます")) + Text(verbatim: " ") + Text(Image(nsImage: TrayGlyph.menuBarImage)).foregroundStyle(.primary).baselineOffset(-3))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -102,7 +107,6 @@ struct WelcomeView: View {
                     }
                 }
                 Text(tr("画面の隅に出てこないときは、⇧⌘5 の「オプション」で保存先を確かめてください。"))
-                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } else {
@@ -119,7 +123,7 @@ struct WelcomeView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.system(size: 16, weight: .semibold)).frame(minHeight: 28)
-                Text(detail).foregroundStyle(.secondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                Text(detail).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 12)
@@ -154,7 +158,6 @@ struct ThumbnailHint: View {
     private func row(_ title: String, isTarget: Bool = false, isChecked: Bool = false) -> some View {
         Text(title)
             .fontWeight(isTarget ? .semibold : .regular)
-            .foregroundStyle(isTarget ? AnyShapeStyle(Style.onAccent) : AnyShapeStyle(.primary))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .padding(.leading, 24)
@@ -163,6 +166,7 @@ struct ThumbnailHint: View {
             .overlay(alignment: .leading) {
                 if isChecked { Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)).padding(.leading, 7) }
             }
-            .background(isTarget ? AnyShapeStyle(Style.accent) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 5))
+            // 差し色にはしない（押せるボタンに見える）
+            .background(Color.primary.opacity(isTarget ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 5))
     }
 }

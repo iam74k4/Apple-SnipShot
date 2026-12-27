@@ -7,16 +7,15 @@ import Testing
 @MainActor
 @Suite struct SettingsTests {
     private func withDefaults(_ body: (UserDefaults) -> Void) throws {
-        let name = "ShotTrayTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        body(defaults)
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        body(try temporaryDefaults(in: folder))
     }
 
     @Test func remembersPreferences() throws {
         try withDefaults { defaults in
             let first = Preferences(defaults: defaults)
-            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.trashesOnClose && !first.hasFinishedWelcome)
+            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.trashesOnClose)
             var changes = 0
             first.onChange = { changes += 1 }
             first.corner = .left

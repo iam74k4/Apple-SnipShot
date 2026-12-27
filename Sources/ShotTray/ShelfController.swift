@@ -8,6 +8,8 @@ import SwiftUI
 final class ShelfStore {
     /// 新しい順
     var items: [ScreenshotItem] = []
+    /// メニューから並べたうちの、一番新しいものの時刻（それより後に撮ったものがあるかを見る）
+    var newestPlaced = Date.distantPast
     /// ポインタを乗せて広げている（乗せていないときは束）
     var isExpanded = false
     /// いつも広げておく（VoiceOver を使っているとき。束の後ろのものにも届くように）
@@ -21,9 +23,7 @@ final class ShelfStore {
     var isPutAway = false
     /// フォルダを読めないわけ
     var loss: FolderAccess.Loss?
-    /// フォルダを読めない。残す設定がオフのときは、知らせ（loss）を出さずに、使えないカードを隠すだけにする
-    var isUnreachable = false
-    /// 読めない知らせを、✕ で閉じた
+    /// 読めない知らせを出さない（✕ で閉じた・残す設定がオフ）
     var isLossDismissed = false
     /// 「3分前」の基準の時刻
     var now = Date()
@@ -33,7 +33,7 @@ final class ShelfStore {
     var showsList: Bool { isExpanded || staysExpanded }
     var showsProblem: Bool { loss != nil && !isLossDismissed }
     /// 積んだものを見せる（フォルダを読めない間は、押しても使えないので見せない）
-    var showsTray: Bool { loss == nil && !isUnreachable && !isPutAway && !items.isEmpty }
+    var showsTray: Bool { loss == nil && !isPutAway && !items.isEmpty }
 }
 
 /// 次に開いたときに、トレイを元に戻すために覚えておくもの
@@ -100,7 +100,7 @@ final class ShelfController {
     static let removeGuard: TimeInterval = 0.2
     /// 束に戻す動きの長さ（見せ終えてからパネルを小さくする）
     nonisolated static let collapseAnimation: TimeInterval = 0.22
-    /// 見張っている間に、一度に読む数（新しい順）。見張り始めの1回だけは全部を読む
+    /// 見張っている間に、新しいかを見分ける数（新しい順）。見張り始めの1回だけは全部を見る
     /// （全部を「もう見たもの」にしないと、奥にあった古いものを書き換えたときに、新しいものに見える）
     nonisolated static let scanLimit = 30
 
@@ -110,8 +110,8 @@ final class ShelfController {
     var now: () -> Date = { Date() }
     /// 間を測るための時計（時刻を合わせ直しても、戻ったり飛んだりしない）
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
-    /// フォルダ、収録も含めるか、読む数
-    var list: @Sendable (URL, Bool, Int) -> ScreenshotListing = { ScreenshotFolder.recent(in: $0, limit: $2, includesVideos: $1) }
+    /// フォルダ、収録も含めるか
+    var list: @Sendable (URL, Bool) -> ScreenshotListing = { ScreenshotFolder.recent(in: $0, includesVideos: $1) }
     /// フォルダを見張る（テストでは false にし、receive を直に呼ぶ）
     var watchesFolder = true
     var fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
@@ -122,7 +122,7 @@ final class ShelfController {
     var moveToTrash: (URL) async throws -> Void = { _ = try await NSWorkspace.shared.recycle([$0]) }
     var loadsThumbnails = true
     /// ポインタが入ってから広げるまで（通りすがりに広げない）。0 ならすぐ
-    var expandDelay: TimeInterval = 0.12
+    var expandDelay: TimeInterval = 0.2
     /// ポインタが出てから束に戻すまで。0 ならすぐ
     var collapseDelay: TimeInterval = 0.45
     /// ボタンを押している（ドラッグしている間は束に戻さない）
@@ -145,9 +145,10 @@ final class ShelfController {
     var onFolderLost: (() -> Void)?
     /// フォルダが消えた・動いた（許可から開き直す）
     var onFolderMoved: (() -> Void)?
-    /// 知らせの「フォルダを選ぶ…」と「オフにする」
+    /// 知らせの「フォルダを選ぶ…」
     var onChooseFolder: (() -> Void)?
-    var onTurnOff: (() -> Void)?
+    /// トレイの右クリックから、しまった（戻し方を知らせる）
+    var onPutAway: (() -> Void)?
 
     var items: [ScreenshotItem] { store.items }
     var isVisible: Bool { panel?.isVisible == true }
@@ -177,8 +178,7 @@ final class ShelfController {
         self.folder = folder
         store.corner = options.corner
         store.trashesOnClose = options.trashesOnClose
-        store.isUnreachable = loss != nil
-        report(options.isEnabled ? loss : nil)
+        if loss != store.loss || old.isEnabled != options.isEnabled { report(loss) }
         if options.isEnabled {
             if let folder { settle(in: folder) }
         } else {
@@ -196,12 +196,12 @@ final class ShelfController {
         itemsChanged()
     }
 
-    /// 開けないわけが変わったときだけ、知らせを出す（✕ で閉じたものを、確かめるたびに出し直さない）
+    /// 開けないわけを知らせる。残す設定がオフなら、使えないカードを隠すだけにする。
+    /// わけか設定が変わったときだけ呼ぶ（✕ で閉じたものを、確かめるたびに出し直さない）
     private func report(_ loss: FolderAccess.Loss?) {
-        guard loss != store.loss else { return }
         store.loss = loss
-        store.isLossDismissed = false
-        if let loss { VoiceOver.announce(loss.title + " " + loss.detail) }
+        store.isLossDismissed = !options.isEnabled
+        if let loss, options.isEnabled { VoiceOver.announce(loss.title + " " + loss.detail) }
     }
 
     /// フォルダの許可とつなぐ: フォルダが変わったら合わせ、読めなくなった・動いたら許可のほうに伝える
@@ -256,7 +256,7 @@ final class ShelfController {
         startTask = Task { [weak self] in
             // 数千枚あると見分ける準備にも時間がかかるので、一覧を読むのと一緒に裏で済ませる
             let ready = await Task.detached(priority: .utility) { () -> ScreenshotArrivals? in
-                guard case .found(let items) = list(folder, includesVideos, .max) else { return nil }
+                guard case .found(let items) = list(folder, includesVideos) else { return nil }
                 if let known { return known.moved(to: items) }
                 // 一覧を読んでいる間に撮ったものは、「もう見たもの」に入れない（すぐ後の scan で積む）
                 let taken = since...since.addingTimeInterval(ProcessInfo.processInfo.systemUptime - started)
@@ -286,7 +286,7 @@ final class ShelfController {
         arrivals = ready
         folderNumber = Self.number(of: folder)
         Log.shelf.debug("見張り始める")
-        pruneMissing()
+        // 無くなったものは、すぐ後の scan で外す（ここで外すと、一覧を読む間に名前が変わったものまで外れる）
         itemsChanged()
         guard watchesFolder else { return }
         watcher.onChange = { [weak self] in self?.scan() }
@@ -322,14 +322,28 @@ final class ShelfController {
         let includesVideos = options.includesVideos
         isScanning = true
         scanTask = Task { [weak self] in
-            let listing = await Task.detached(priority: .userInitiated) { list(folder, includesVideos, Self.scanLimit) }.value
+            func read() async -> ScreenshotListing { await Task.detached(priority: .userInitiated) { list(folder, includesVideos) }.value }
+            var listing = await read()
             guard let self, self.generation == current else { return }
+            if self.isMissing(from: listing) {
+                listing = await read()
+                guard self.generation == current else { return }
+            }
             self.isScanning = false
             self.receive(listing)
             if self.rescanPending {
                 self.rescanPending = false
                 self.scan()
             }
+        }
+    }
+
+    /// トレイの1枚が、前の場所にも、新しい一覧のどこにも無いか。
+    /// 読んでいる最中に名前が変わると、前と後のどちらの名前でも載らないことがある。消えたとみなす前に、もう一度だけ読む
+    private func isMissing(from listing: ScreenshotListing) -> Bool {
+        guard case .found(let items) = listing else { return false }
+        return store.items.contains { old in
+            !fileExists(old.url) && !items.contains { $0.url == old.url || $0.isRenamed(from: old) }
         }
     }
 
@@ -340,12 +354,12 @@ final class ShelfController {
             return
         }
         // 残す設定がオフなら（arrivals が無い）、メニューから出したものを今の様子に合わせるだけで、新しいものは積まない
-        let new = arrivals?.take(from: items) ?? []
+        let arrived = arrivals?.take(from: Array(items.prefix(Self.scanLimit))) ?? []
         follow(items)
-        pruneMissing()
-        // もうトレイにあるもの（メニューから出した・別のアプリが作り直した）は、二重に積まない
-        let arrived = new.filter { item in !store.items.contains { $0.url == item.url } }
+        pruneMissing(listed: items)
         if !arrived.isEmpty {
+            // もうトレイにある場所のもの（先にメニューから出した・同じ名前で撮り直した）は、上に積み直す
+            store.items.removeAll { old in arrived.contains { $0.url == old.url } }
             store.items.insert(contentsOf: arrived.reversed(), at: 0)
             trim()
             comeToPointer()
@@ -375,9 +389,10 @@ final class ShelfController {
         if left.count != store.items.count { store.items = left }
     }
 
-    /// メニューの「新しい○枚をトレイに並べる」。前に撮ったものを新しい順に並べる
+    /// メニューの「新しい○枚をトレイに並べる」。前に撮ったものを新しい順に並べる（トレイにあったものと入れ替える）
     func place(_ items: [ScreenshotItem]) {
         store.items = items
+        store.newestPlaced = items.first?.date ?? .distantPast
         trim()
         comeToPointer()
         itemsChanged()
@@ -396,10 +411,11 @@ final class ShelfController {
     }
 
     /// ファイルが無くなったもの（ゴミ箱に入れた・動かした）をトレイから外す。
-    /// フォルダを開けない間は、ファイルが無いのか見えないだけなのかが分からないので、外さない
-    private func pruneMissing() {
+    /// フォルダを開けない間は、ファイルが無いのか見えないだけなのかが分からないので、外さない。
+    /// 読んだばかりの一覧（listed）にあるものも外さない。読んだ後に名前が変わっただけなら、次の一覧で付け替わる
+    private func pruneMissing(listed: [ScreenshotItem] = []) {
         guard folder != nil else { return }
-        let left = store.items.filter { fileExists($0.url) }
+        let left = store.items.filter { item in fileExists(item.url) || listed.contains { $0.url == item.url } }
         if left.count != store.items.count { store.items = left }
     }
 
@@ -641,10 +657,9 @@ final class ShelfController {
             trash: { [weak self] item in Task { await self?.trash(item) } },
             dragItem: { [weak self] in self?.dragItem($0) ?? NSItemProvider() },
             clearAll: { [weak self] in self?.clearAll() },
-            putAway: { [weak self] in self?.putAway() },
+            putAway: { [weak self] in self?.putAway(); self?.onPutAway?() },
             dismissProblem: { [weak self] in self?.dismissProblem() },
-            chooseFolder: { [weak self] in self?.onChooseFolder?() },
-            turnOff: { [weak self] in self?.onTurnOff?() }
+            chooseFolder: { [weak self] in self?.onChooseFolder?() }
         )))
         hosting.sizingOptions = []
         hosting.onPointerInside = { [weak self] in self?.pointerInside($0) }
@@ -663,6 +678,7 @@ final class ShelfController {
         let timer = Timer(timeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        timer.tolerance = Self.refreshInterval / 5
         RunLoop.main.add(timer, forMode: .common)
         refreshTimer = timer
     }

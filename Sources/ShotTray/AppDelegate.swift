@@ -59,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         connect()
         access.restore()
         applyPreferences()
-        if !preferences.hasFinishedWelcome || !access.hasChosen { showWelcome() }
+        if !access.hasChosen { showWelcome() }
     }
 
     /// システム設定でログイン項目を許可して戻ってきたときに、案内を消す
@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         shelf.onTrashed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れました")) }
         shelf.onTrashFailed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れられませんでした")) }
         shelf.onChooseFolder = { [weak self] in self?.chooseFolder() }
-        shelf.onTurnOff = { [weak self] in self?.preferences.keepsShots = false }
+        shelf.onPutAway = { [weak self] in self?.toast.show(tr("トレイをしまいました。メニューバーから戻せます")) }
     }
 
     private var options: ShelfController.Options {
@@ -135,7 +135,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private func applyPreferences() {
         shelf.apply(options, folder: access.folder, loss: access.loss)
-        if popover.isShown { loadRecent() }
         updateRetrying()
     }
 
@@ -155,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let timer = Timer(timeInterval: Self.retryInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.restoreIfLost() }
         }
+        timer.tolerance = Self.retryInterval / 5
         RunLoop.main.add(timer, forMode: .common)
         retryTimer = timer
     }
@@ -186,9 +186,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             actions: RecentMenuActions(
                 copy: { [weak self] in self?.closePopover(); self?.shelf.copy($0) },
                 place: { [weak self] in
-                    guard let self else { return }
-                    self.closePopover()
-                    self.shelf.place(self.recent.items)
+                    self?.closePopover()
+                    self?.shelf.place($0)
                 },
                 toggleTray: { [weak self] in
                     guard let shelf = self?.shelf else { return }
@@ -239,7 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func windowWillClose(_ notification: Notification) { focus.giveBack() }
 
-    private func loadRecent() { recent.load(from: access.folder, includesVideos: preferences.includesVideos) }
+    private func loadRecent() { recent.load(from: access.folder) }
 
     // MARK: - ウインドウ
 
@@ -260,10 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             progress: progress,
             launchAtLogin: launchAtLogin,
             onChooseFolder: { [weak self] in self?.chooseFolder() },
-            onStart: { [weak self] in
-                self?.preferences.hasFinishedWelcome = true
-                self?.welcomeWindow?.close()
-            }
+            onStart: { [weak self] in self?.welcomeWindow?.close() }
         ))
         welcomeWindow = window
         present(window)

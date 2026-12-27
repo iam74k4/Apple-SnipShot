@@ -22,8 +22,6 @@ final class Preferences {
     var limit: Int { didSet { save(limit, "limit", oldValue) } }
     /// トレイの ✕ で、ファイルもゴミ箱に入れる（オフなら、トレイから外すだけ）
     var trashesOnClose: Bool { didSet { save(trashesOnClose, "trashesOnClose", oldValue) } }
-    /// 初回の設定を終えた
-    var hasFinishedWelcome: Bool { didSet { save(hasFinishedWelcome, "hasFinishedWelcome", oldValue) } }
 
     @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
@@ -36,7 +34,6 @@ final class Preferences {
         let limit = defaults.integer(forKey: "limit")
         self.limit = Self.limits.contains(limit) ? limit : 5
         trashesOnClose = defaults.bool(forKey: "trashesOnClose")
-        hasFinishedWelcome = defaults.bool(forKey: "hasFinishedWelcome")
     }
 
     /// トレイに積んであったもの。次に開いたときに戻す（設定ではないので、変わっても onChange は呼ばない）

@@ -46,22 +46,19 @@ enum ScreenshotFolder {
 
     /// 新しい順に limit 個まで。スクリーンショットとみなすのは、画像（か動画）の拡張子で、macOS の印があるか、
     /// 名前が namePrefixes で始まるもの。隠しファイル（書き終わっていない一時ファイルも）は外す
-    static func recent(
-        in folder: URL,
-        limit: Int,
-        includesVideos: Bool = true,
-        fileManager: FileManager = .default,
-        isScreenCapture: (URL) -> Bool = hasScreenCaptureMark
-    ) -> ScreenshotListing {
-        guard let contents = try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]) else {
+    static func recent(in folder: URL, limit: Int = .max, includesVideos: Bool = true) -> ScreenshotListing {
+        guard let contents = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]) else {
             return .unreadable
         }
         var items = contents.compactMap { url -> ScreenshotItem? in
             guard isPicture(url) || (includesVideos && isVideo(url)) else { return nil }
             // 印はファイルを1つずつ開いて見るので、名前で分かるものは見ない
             let name = url.lastPathComponent
-            guard namePrefixes.contains(where: { name.hasPrefix($0) }) || isScreenCapture(url) else { return nil }
-            return item(at: url)
+            guard namePrefixes.contains(where: { name.hasPrefix($0) }) || hasScreenCaptureMark(url) else { return nil }
+            // 時刻と番号は、一覧と一緒に取った値を使う。1つずつ調べ直すと、その間に名前が変わったものを見失い、消えたとみなしてしまう。
+            // 場所は、渡されたフォルダから作る。/tmp の一覧は /private/tmp になり、覚えた名前から作った場所と合わなくなる
+            guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+            return item(at: folder.appending(path: name, directoryHint: .notDirectory), values: values)
         }
         items.sort { $0.date != $1.date ? $0.date > $1.date : $0.url.lastPathComponent > $1.url.lastPathComponent }
         return .found(Array(items.prefix(max(limit, 0))))
@@ -73,7 +70,11 @@ enum ScreenshotFolder {
     static func item(at url: URL) -> ScreenshotItem? {
         var url = url
         url.removeAllCachedResourceValues()
-        guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile ?? false else { return nil }
+        return (try? url.resourceValues(forKeys: keys)).flatMap { item(at: url, values: $0) }
+    }
+
+    private static func item(at url: URL, values: URLResourceValues) -> ScreenshotItem? {
+        guard values.isRegularFile ?? false else { return nil }
         let created = values.creationDate ?? values.contentModificationDate ?? .distantPast
         // 収録のファイルは撮り始めに作られる。長く撮ったものが「10分前」と出ないように、書き終えた時刻を使う
         let date = isVideo(url) ? max(created, values.contentModificationDate ?? created) : created

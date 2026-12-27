@@ -20,8 +20,7 @@ struct SettingsView: View {
                     Text(tr("撮ったスクショをトレイに残す"))
                     Text(tr("オフにすると、トレイは空になります。ファイルは残ります。"))
                 }
-                .tint(Style.accent)
-                Toggle(tr("画面収録も残す"), isOn: $preferences.includesVideos).tint(Style.accent)
+                Toggle(tr("画面収録も残す"), isOn: $preferences.includesVideos)
                 Picker(tr("置き場所"), selection: $preferences.corner) {
                     Text(tr("左下")).tag(ShelfCorner.left)
                     Text(tr("右下")).tag(ShelfCorner.right)
@@ -43,7 +42,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            Section(tr("スクショの保存先")) {
+            Section(tr("スクショのあるフォルダ")) {
                 LabeledContent {
                     Button(access.folder == nil ? tr("フォルダを選ぶ…") : tr("変更…"), action: onChooseFolder)
                 } label: {
@@ -75,7 +74,6 @@ struct SettingsView: View {
                     Text(tr("ログイン時に開く"))
                     if launchAtLogin.hasFailed { Text(tr("変えられませんでした。システム設定のログイン項目を確かめてください。")) }
                 }
-                .tint(Style.accent)
                 if launchAtLogin.needsApproval {
                     LabeledContent(tr("システム設定で許可してください")) {
                         Button(tr("ログイン項目を開く")) { launchAtLogin.openSystemSettings() }

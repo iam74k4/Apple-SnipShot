@@ -15,9 +15,10 @@ final class FocusReturn {
         $0.activate()
     }
 
-    init() {
+    /// center は、前に出たアプリが変わった知らせの届く所（テストでは、使っている人の操作が混ざらないように差し替える）
+    init(center: NotificationCenter = NSWorkspace.shared.notificationCenter) {
         remember(NSWorkspace.shared.frontmostApplication)
-        observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+        observer = center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             MainActor.assumeIsolated { self?.remember(app) }
         }

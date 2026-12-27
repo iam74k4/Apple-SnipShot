@@ -11,6 +11,27 @@ func temporaryFolder(_ name: String = "ShotTrayTests") throws -> URL {
     return folder
 }
 
+/// 試験だけで使う設定。folder の中に書くので、folder を消せば残らない
+/// （名前で作ると、消しても空のファイルが ~/Library/Preferences に残り、流すたびに増える）。
+/// 試験の中で名前を変えたり動かしたりするフォルダには置かない（書いた値が消えることがある）
+func temporaryDefaults(in folder: URL) throws -> UserDefaults {
+    try #require(UserDefaults(suiteName: folder.appending(path: "defaults").path(percentEncoded: false)))
+}
+
+extension ShelfActions {
+    /// 押しても何もしない
+    static var none: ShelfActions {
+        .init(copy: { _ in }, open: { _ in }, close: { _ in }, remove: { _ in }, reveal: { _ in }, trash: { _ in }, dragItem: { _ in NSItemProvider() },
+              clearAll: {}, putAway: {}, dismissProblem: {}, chooseFolder: {})
+    }
+}
+
+extension RecentMenuActions {
+    static var none: RecentMenuActions {
+        .init(copy: { _ in }, place: { _ in }, toggleTray: {}, chooseFolder: {}, openFolder: {}, openSettings: {}, quit: {})
+    }
+}
+
 @MainActor
 func eventually(_ what: Comment = "", within seconds: Double = 4, _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
     let limit = Date().addingTimeInterval(seconds)

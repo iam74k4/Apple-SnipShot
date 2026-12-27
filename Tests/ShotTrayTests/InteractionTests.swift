@@ -191,22 +191,19 @@ import Testing
 @MainActor
 @Suite struct WrongFolderTests {
     @Test func noticesAFolderWithoutScreenshots() async throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "ShotTrayWrong-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = "ShotTrayTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name); try? FileManager.default.removeItem(at: folder) }
-        let access = FolderAccess(defaults: defaults, makeBookmark: { _ in Data([1]) })
+        let folder = try temporaryFolder("ShotTrayWrong")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let access = FolderAccess(defaults: try temporaryDefaults(in: folder), makeBookmark: { _ in Data([1]) })
         let recent = RecentShots()
         #expect(!recent.looksWrong(access))
         access.adopt(folder)
-        recent.load(from: access.folder, includesVideos: true)
+        recent.load(from: access.folder)
         // 探し終えるまでは、何も言わない
         #expect(!recent.looksWrong(access))
         for _ in 0..<40 where !recent.hasLoaded { try await Task.sleep(for: .milliseconds(50)) }
         #expect(recent.looksWrong(access))
         try Data().write(to: folder.appending(path: "Screenshot 1.png"))
-        recent.load(from: access.folder, includesVideos: true)
+        recent.load(from: access.folder)
         for _ in 0..<40 where recent.items.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
         #expect(!recent.looksWrong(access))
         // 既定の保存先なら、まだ1枚も無くても疑わない
@@ -221,9 +218,64 @@ import Testing
         let recent = RecentShots()
         var asked = 0
         recent.onUnreadable = { asked += 1 }
-        recent.load(from: URL(filePath: "/no/such/folder"), includesVideos: true)
+        recent.load(from: URL(filePath: "/no/such/folder"))
         try await eventually { asked == 1 }
         #expect(!recent.hasLoaded)
+    }
+}
+
+/// メニューの中身
+@MainActor
+@Suite struct RecentMenuTests {
+    /// 「トレイに並べる」は、トレイが空のときだけ出す。残す枚数までで、残さない設定の収録は入れない
+    @Test func offersToFillOnlyAnEmptyTray() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try temporaryDefaults(in: folder)
+        let items = ["6.png", "5.mov", "4.png", "3.png", "2.png", "1.png"].enumerated().map { index, name in
+            ScreenshotItem(url: URL(filePath: "/tmp/Screenshot \(name)"), date: Date(timeIntervalSince1970: 1000 - Double(index)))
+        }
+        let recent = RecentShots(), tray = ShelfStore(), preferences = Preferences(defaults: defaults)
+        recent.preview(items: items, now: .now)
+        let menu = RecentMenuView(recent: recent, access: FolderAccess(defaults: defaults), tray: tray, preferences: preferences, actions: .none)
+        #expect(menu.placeable == Array(items.prefix(5)))
+        preferences.limit = 3
+        preferences.includesVideos = false
+        #expect(menu.placeable == [items[0], items[2], items[3]])
+        tray.items = [items[5]]
+        #expect(menu.placeable.isEmpty)
+        // 残す設定がオフなら自動では積まれないので、並べた後に撮ったものがあれば出す。✕ で上の1枚を外しただけでは出さない
+        preferences.keepsShots = false
+        tray.newestPlaced = items[2].date
+        #expect(menu.placeable == [items[0], items[2], items[3]])
+        tray.newestPlaced = items[0].date
+        #expect(menu.placeable.isEmpty)
+    }
+
+    /// 一覧に見せる6つがすべて収録でも、その前の画像を並べられる
+    @Test func findsPicturesBehindRecordings() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try temporaryDefaults(in: folder)
+        let items = (0..<12).map { index in
+            ScreenshotItem(url: URL(filePath: "/tmp/Screenshot \(index).\(index < 6 ? "mov" : "png")"), date: Date(timeIntervalSince1970: 1000 - Double(index)))
+        }
+        let recent = RecentShots(), preferences = Preferences(defaults: defaults)
+        recent.preview(items: items, now: .now)
+        preferences.includesVideos = false
+        let menu = RecentMenuView(recent: recent, access: FolderAccess(defaults: defaults), tray: ShelfStore(), preferences: preferences, actions: .none)
+        #expect(recent.items == Array(items.prefix(6)))
+        #expect(menu.placeable == Array(items[6..<11]))
+    }
+
+    /// 「画面収録も残す」を切っても、最近の一覧には収録も出る
+    @Test func listsRecordings() async throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data().write(to: folder.appending(path: "Screen Recording 1.mov"))
+        let recent = RecentShots()
+        recent.load(from: folder)
+        try await eventually { recent.items.map(\.isVideo) == [true] }
     }
 }
 
@@ -232,7 +284,7 @@ import Testing
 @Suite struct FocusReturnTests {
     private func make() throws -> (FocusReturn, NSRunningApplication) {
         let other = try #require(NSWorkspace.shared.runningApplications.first { $0 != .current && $0.bundleIdentifier == "com.apple.finder" } ?? NSWorkspace.shared.runningApplications.first { $0 != .current && $0.bundleIdentifier != "com.apple.loginwindow" })
-        let focus = FocusReturn()
+        let focus = FocusReturn(center: NotificationCenter())
         focus.isActive = { true }
         focus.remember(other)
         return (focus, other)
