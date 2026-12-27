@@ -310,9 +310,12 @@ import Testing
         #expect(shelf.store.isShrunk == isShrunk)
         let panel = try #require(shelf.panel), before = try redBox(in: panel)
         shelf.setExpanded(true)
-        var boxes: [CGRect] = []
+        let start = ProcessInfo.processInfo.systemUptime
+        var boxes: [CGRect] = [], widths: [String] = []
         for _ in 0..<12 {
+            let time = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
             boxes.append(try redBox(in: panel))
+            widths.append("\(time)ms \(Int(boxes[boxes.count - 1].width))")
             try await settle(15)
         }
         try await settle()
@@ -324,7 +327,12 @@ import Testing
                 #expect(abs(box.midX - before.midX) < 3 && abs(box.midY - before.midY) < 3, "\(box) \(before)")
             }
         }
-        #expect(isShrunk ? boxes[0].width < before.width * 1.8 : abs(after.midY - before.midY) < 2)
+        if isShrunk {
+            // 一瞬で大きくなると、途中の大きさのコマが無い（最初のコマが撮れる速さは、Mac によって違う）
+            #expect(boxes.contains { $0.width < after.width * 0.9 }, "\(Int(before.width)) → \(Int(after.width)): \(widths)")
+        } else {
+            #expect(abs(after.midY - before.midY) < 2)
+        }
         shelf.clearAll()
     }
 
