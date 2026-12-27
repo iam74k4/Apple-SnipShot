@@ -5,6 +5,7 @@
 #   make sign       dist/SnipTuck.app を作るだけ。CONFIG=release でリリース版（Apple シリコンと Intel の両方）
 #   make check-app  出来上がった .app を調べる。APP=<.app> CONFIG=<debug か release>
 #   make mas        Mac App Store に出す .pkg を作る（docs/app-store.md）
+#   make store-images  App Store の画像を dist/store-images に作る（docs/store-listing.md）
 #   make version / check-version / check-tag / tag   版とタグ（scripts/version.sh。全リポジトリで同じ決まり）
 #   make clean
 
@@ -50,7 +51,7 @@ MAS_ENTITLEMENTS := $(DIST)/mas/$(APP_NAME).entitlements
 PKG  := $(DIST)/$(APP_NAME)-$(VERSION).pkg
 DSYM := $(DIST)/$(APP_NAME)-$(VERSION)-$(BUILD_NUMBER).dSYM.zip
 
-.PHONY: build test icon bundle sign run quit check-app version check-version check-tag tag mas check-mas dsym clean
+.PHONY: build test store-images icon bundle sign run quit check-app version check-version check-tag tag mas check-mas dsym clean
 # 同じ .app を触るので、並べて走らせない。run は、書いた順に進むことも当てにしている
 .NOTPARALLEL:
 
@@ -77,6 +78,9 @@ build: check-version
 
 test:
 	swift test
+
+store-images:
+	@scripts/store-images.sh "$(DIST)/store-images"
 
 icon: bundle/icon/AppIcon.icns
 
