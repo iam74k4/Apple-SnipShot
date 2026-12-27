@@ -24,8 +24,8 @@ final class FolderAccess {
 
         var detail: String {
             switch self {
-            case .moved: tr("フォルダを動かしたか、名前を変えたようです。もう一度選んでください。")
-            case .disconnected: tr("保存先のフォルダがあるディスクです。つなぐと、自動で続けます。")
+            case .moved: tr("フォルダを選び直してください。")
+            case .disconnected: tr("ディスクをつなぐと再開します。")
             }
         }
     }
@@ -145,7 +145,7 @@ final class FolderAccess {
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
         panel.directoryURL = start ?? folder ?? Self.desktop
-        panel.message = tr("スクリーンショットの保存先を選んでください。変えていなければデスクトップです。")
+        panel.message = tr("スクショの保存先を選んでください（通常はデスクトップ）")
         panel.prompt = tr("このフォルダを使う")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }

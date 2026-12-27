@@ -165,7 +165,7 @@ struct ShelfView: View {
             .frame(height: Layout.clearButtonHeight)
         }
         .buttonStyle(ShelfChipButtonStyle(isHovered: hovered == AnyHashable(Self.clearAllKey)))
-        .help(tr("トレイを空にします（ファイルは消しません）"))
+        .help(tr("ファイルは消えません"))
         .background(ShelfFrameReader(key: Self.clearAllKey))
         .transition(.opacity)
     }
@@ -181,7 +181,7 @@ struct ShelfView: View {
         .frame(height: Layout.clearButtonHeight)
         .modifier(ShelfChip(isHovered: isHovered))
         .clickOrDragAll(
-            label: tr("%lld枚をまとめてコピー", store.items.count), help: tr("クリックで全部をコピー、ドラッグで全部を渡せます"),
+            label: tr("%lld枚をまとめてコピー", store.items.count), help: tr("クリックでコピー、ドラッグで添付"),
             action: actions.copyAll, begin: actions.dragAll
         )
         .background(ShelfFrameReader(key: Self.copyAllKey))
@@ -227,7 +227,7 @@ struct ShelfView: View {
         }
         .overlay(shape.strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
         .overlay(alignment: .topLeading) {
-            CloseBadge(help: tr("この知らせを閉じます"), action: actions.dismissProblem).accessibilityLabel(tr("この知らせを閉じます"))
+            CloseBadge(help: tr("閉じる"), action: actions.dismissProblem).accessibilityLabel(tr("閉じる"))
         }
     }
 
@@ -284,7 +284,7 @@ struct ShelfView: View {
         .overlay(alignment: .topLeading) {
             if isHovered {
                 CloseBadge(
-                    help: store.trashesOnClose ? tr("ファイルもゴミ箱に入れます") : tr("トレイから外します（ファイルは消しません）"),
+                    help: store.trashesOnClose ? tr("ゴミ箱に入れる") : tr("トレイから外す"),
                     isDestructive: store.trashesOnClose
                 ) { actions.close(item) }
                     .transition(.opacity)

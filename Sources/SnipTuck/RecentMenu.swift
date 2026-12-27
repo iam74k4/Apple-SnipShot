@@ -30,7 +30,7 @@ final class RecentShots {
     }
 
     static var wrongFolderNote: String {
-        tr("このフォルダに、スクショはありません。保存先を変えていなければ、デスクトップを選んでください。")
+        tr("このフォルダにスクショがありません。通常はデスクトップにあります。")
     }
 
     /// 画面収録も出す（「画面収録も残す」は、トレイだけの設定）
@@ -131,7 +131,7 @@ struct RecentMenuView: View {
         if access.folder == nil {
             VStack(alignment: .leading, spacing: 10) {
                 if let loss = access.loss { Text(loss.title).fontWeight(.medium) }
-                Text(access.loss?.detail ?? tr("スクショの保存先を選ぶと、ここに並びます。"))
+                Text(access.loss?.detail ?? tr("スクショの保存先を選んでください。"))
                     .fixedSize(horizontal: false, vertical: true)
                 Button(tr("フォルダを選ぶ…"), action: actions.chooseFolder).buttonStyle(AccentButtonStyle())
             }

@@ -9,9 +9,9 @@ App Store Connect の欄に、そのまま貼る文案です。動きが変わ�
 | 欄 | 上限 | 日本語 | 英語 |
 |---|---|---|---|
 | 名前 | 30文字 | 8 | 8 |
-| 副題 | 30文字 | 16 | 28 |
-| 宣伝文 | 170文字 | 72 | 147 |
-| 説明文 | 4000文字 | 952 | 2082 |
+| 副題 | 30文字 | 15 | 28 |
+| 宣伝文 | 170文字 | 45 | 91 |
+| 説明文 | 4000文字 | 541 | 1159 |
 | キーワード | 100バイト（UTF-8。漢字とかなは1字3バイト） | 88 | 89 |
 
 キーワードは、3文字以上の語を `,` だけで区切る。名前・副題・カテゴリにある語は繰り返さない（副題に「スクショ」と screenshots があるので、入れていない）。
@@ -27,7 +27,7 @@ SnipTuck
 ### 副題
 
 ```text
-撮ったスクショを、画面の隅に残す
+撮ったスクショを画面の隅に残す
 ```
 
 ### 宣伝文
@@ -35,43 +35,36 @@ SnipTuck
 審査に出さずに、いつでも変えられる欄。
 
 ```text
-macOS で撮ったスクリーンショットが、画面の隅のトレイに残ります。クリックでコピー、ドラッグで添付。フォルダを開いて探さずに、すぐ使えます。
+撮ったスクリーンショットが、画面の隅のトレイに残ります。クリックでコピー、ドラッグで添付。
 ```
 
 ### 説明文
 
 ```text
-撮ったスクリーンショットを、画面の隅のトレイに残すアプリです。
-クリックでコピー、ドラッグでほかのアプリに添付できます。
+撮ったスクリーンショットが、画面の隅のトレイに残ります。
+クリックでコピー、ドラッグで添付できます。
 
-■ できること
-・撮ると、画面の左下か右下のトレイに積まれます
-・ポインタを乗せると、1枚ずつ並びます。残す枚数は、3枚か5枚です
-・並んだ1枚に乗せると、横に大きく見えます
-・何枚かをまとめて、ドラッグで渡したり、コピーしたりできます
-・しばらく触らないと、隅で小さくなります。出したままにもできます
-・option と command を押したままポインタを動かし、離すと、その範囲を撮れます。クリックは要りません（設定でオンにします）
-・右クリックで、開く、Finderに表示、トレイから外す、ゴミ箱に入れる
-・✕ を押したときに、トレイから外すだけか、ファイルもゴミ箱に入れるかを選べます
-・メニューバーから、最近の6枚を見て、コピーや添付ができます。トレイが空なら、まとめて並べることもできます
-・画面収録も残せます。残さない設定にもできます
-・使わないときは、中身を持ったまま、トレイをしまえます
-・トレイから外すだけなら、ファイルは消えません。アプリを終了しても、Mac を再起動しても、また開けばトレイの中身は戻ります
+■ 機能
+・画面の左下か右下に、最大5枚
+・ポインタを乗せると1枚ずつ並び、並んだ1枚に乗せると大きく見えます
+・まとめてコピー、まとめて添付
+・メニューバーから、最近の6枚をコピー・添付
+・option と command を押したままなぞると、その範囲を撮影（設定でオンにします。macOS の画面収録の許可が必要です）
+・使わないときは小さく
+・画面収録にも対応
+・開く、Finderに表示、ゴミ箱に入れる
+・トレイから外しても、ファイルは残ります
+・アプリや Mac を再起動しても、トレイの中身は残ります
 
 ■ 対象
-・macOS の撮影（shift + command + 3、4、5）で、ファイルに保存したスクリーンショットと画面収録です
-・control キーを足して、クリップボードだけに撮ったものは出ません
-・ほかの撮影アプリで撮ったものは、出ないことがあります
+・macOS の撮影（shift + command + 3、4、5）でファイルに保存したもの
+・クリップボードだけに撮ったものは出ません。ほかの撮影アプリのものは、出ないことがあります
 
 ■ 使う前に
-1. スクリーンショットの保存先のフォルダを選びます。変えていなければデスクトップです
-2. shift + command + 5 の「オプション」で、「フローティングサムネールを表示」を切ります。切らなくても使えますが、トレイに出るのが数秒遅れます
+1. スクリーンショットの保存先を選びます（通常はデスクトップ）
+2. shift + command + 5 の「オプション」で「フローティングサムネールを表示」をオフにします。オンのままだと、トレイに出るのが数秒遅れます
 
-■ しないこと
-・画像に書き込む機能はありません
-・画面を撮るのは、option と command でなぞったときだけです。この機能を使うときだけ、macOS の画面収録の許可が要ります。ほかは、許可が無くても使えます
-・通信はしません。読むのは、選んだフォルダだけです
-・アカウントの登録はありません
+通信は行いません。
 ```
 
 ### キーワード
@@ -105,43 +98,36 @@ Keep new screenshots at hand
 ### 宣伝文
 
 ```text
-New macOS screenshots stay in a small tray in the corner of your screen. Click to copy, drag to attach. No need to open a folder and look for them.
+New screenshots stay in a tray in the corner of your screen. Click to copy, drag to attach.
 ```
 
 ### 説明文
 
 ```text
-SnipTuck keeps your new screenshots in a small tray in the corner of the screen.
-Click one to copy it, or drag it into another app to attach it.
+Your new screenshots stay in a small tray in the corner of the screen.
+Click to copy, drag to attach.
 
-WHAT YOU CAN DO
-- Take a screenshot, and it lands in the tray at the bottom left or bottom right
-- Point at the tray to spread your screenshots out. Choose whether to keep up to 3 or up to 5
-- Point at one of them to see it larger
-- Drag them all out at once, or copy them all with one click
-- The tray shrinks into the corner when you're not using it. You can also keep it full size
-- Hold option and command, move the pointer over an area, and let go to capture it. No clicking (turn this on in Settings)
-- Right-click to open a screenshot, show it in Finder, remove it from the tray, or move it to the Trash
-- Choose what ✕ does: only remove the screenshot from the tray, or move the file to the Trash, too
-- See your 6 most recent screenshots from the menu bar. Copy them or drag them, or fill an empty tray with the latest ones
-- Keep screen recordings too, or leave them out
-- Put the tray away when you don't need it. It keeps its contents
-- Removing a screenshot from the tray doesn't delete the file. What's in the tray comes back when you reopen the app, even after restarting your Mac
+FEATURES
+- Up to 5 screenshots at the bottom left or bottom right
+- Point at the tray to spread them out, and at one of them to see it larger
+- Copy or attach them all at once
+- Copy or attach your 6 most recent screenshots from the menu bar
+- Hold option and command and move the pointer to capture an area (turn this on in Settings; needs the macOS Screen Recording permission)
+- Shrinks when you're not using it
+- Works with screen recordings, too
+- Open, Show in Finder, Move to Trash
+- Removing a screenshot from the tray doesn't delete the file
+- The tray keeps its contents after you restart the app or your Mac
 
-WHAT IT WORKS WITH
-- Screenshots and screen recordings that macOS saves as files (Shift-Command-3, 4, or 5)
-- Screenshots copied only to the clipboard with the Control key don't appear
-- Files from other screenshot apps may not appear
+WORKS WITH
+- Files saved by macOS screenshots (Shift-Command-3, 4, or 5)
+- Screenshots copied only to the clipboard don't appear. Files from other screenshot apps may not appear
 
 BEFORE YOU START
-1. Choose the folder where your screenshots are saved. It's the Desktop unless you changed it
-2. Press Shift-Command-5, open Options, and turn off Show Floating Thumbnail. SnipTuck also works with it on, but screenshots reach the tray a few seconds late
+1. Choose where your screenshots are saved (usually the Desktop)
+2. Press Shift-Command-5, open Options, and turn off Show Floating Thumbnail. With it on, screenshots reach the tray a few seconds late
 
-WHAT IT DOESN'T DO
-- It has no markup tools
-- It captures the screen only when you hold option and command and move the pointer. Only that feature needs the macOS Screen Recording permission. Everything else works without it
-- It makes no network connections, and it reads only the folder you choose
-- There is no account to create
+SnipTuck makes no network connections.
 ```
 
 ### キーワード
@@ -167,12 +153,12 @@ This is the first version.
 
 | | 見せるもの | 見出し（日本語） | 見出し（英語） |
 |---|---|---|---|
-| 1 | 作業中の画面の右下に、3枚の束 | 撮ったスクショが、画面の隅に残る | New screenshots stay in the corner |
+| 1 | 作業中の画面の右下に、3枚の束 | 撮ったスクショを画面の隅に残す | New screenshots stay in the corner |
 | 2 | 広げたトレイ。ポインタの下の1枚に「クリックでコピー」 | 乗せると並ぶ。クリックでコピー | Point to spread them out. Click to copy |
-| 3 | 1枚を、書きかけのメールへドラッグしているところ | ドラッグで、そのまま添付 | Drag one out to attach it |
-| 4 | メニューバーから開いた、最近の6枚 | 最近の6枚は、メニューバーから | Your last 6, from the menu bar |
-| 5 | 作業中の画面で、範囲をなぞっているところ（幕と枠、押している2つのキーの図） | 押したままなぞって、離すと撮れる | Hold two keys, move, let go |
-| 6 | 設定の画面（保存先のフォルダと、残す枚数） | 読むのは、選んだフォルダだけ | Reads only the folder you choose |
+| 3 | 1枚を、書きかけのメールへドラッグしているところ | ドラッグで添付 | Drag one out to attach it |
+| 4 | メニューバーから開いた、最近の6枚 | 最近の6枚をメニューバーから | Your last 6, from the menu bar |
+| 5 | 作業中の画面で、範囲をなぞっているところ（幕と枠、押している2つのキーの図） | 押したままなぞって撮る | Hold two keys, move, let go |
+| 6 | 設定の画面（保存先のフォルダと、残す枚数） | 置き場所も枚数も選べる | Choose where and how many |
 
 ## もとにした Apple の説明
 
