@@ -334,6 +334,9 @@ struct ListedCardShape: Shape {
 /// 束と、広げたところの入れ替え。入る側の絵は、出る側の絵の場所から濃いまま動かし、出る側の絵はすぐ消す
 /// （両方を薄くしながら重ねると、途中で後ろが透ける）。札や印だけを、ふわっと出し入れする
 struct ShelfSwap: Transition {
+    /// 「視差効果を減らす」がオンのとき、macOS に、両方を薄くする入れ替えへ替えさせない（動かすかどうかは、アプリが決める）
+    static let properties = TransitionProperties(hasMotion: false)
+
     func body(content: Content, phase: TransitionPhase) -> some View {
         content.environment(\.shelfSwapPhase, phase)
     }
