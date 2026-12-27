@@ -1,12 +1,13 @@
 name: build
 
+# 走らせるのはプルリクエストだけ。マージの後（main / develop への push）では走らせない。
+# 非公開のリポジトリでは macOS ランナーの時間がそのまま Actions の無料枠を減らすので、
+# マージの前に通したものをもう一度走らせない
 on:
   pull_request:
     branches: [main, develop]
-  push:
-    branches: [main, develop]
 
-# 同じブランチの古い実行は取り消す
+# 同じプルリクエストの古い実行は取り消す
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
