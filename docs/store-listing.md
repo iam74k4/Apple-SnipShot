@@ -144,21 +144,23 @@ This is the first version.
 
 ## 画像（6枚）
 
-- 2880×1800 の png か jpg。透明は使えない。1枚以上、10枚まで。日本語と英語で1組ずつ
-- 背景・配置・字の大きさは skill `app-promo-media` に合わせる。1枚に1つのことだけを見せる
-- 画面が決まってから作る。先に作ると撮り直しになる
-- トレイは撮影から外してあるので、そのままでは写らない。デバッグ版を `--capturable` で開くか、`PreviewTests` が書き出す PNG を使う
-- トレイの中のスクショと、3枚目のメールの画面は、作った見本にする。実在の人・会社・ほかのアプリの画面は入れない
-- 検索の結果には、初めの1〜3枚が出る。4枚目か5枚目は、ダークモードの画面にする
+```bash
+make store-images   # dist/store-images/ja と en に、1.png〜6.png
+```
+
+- 2880×1800 の png、透明なし。日本語と英語で1組ずつ、番号の順に入れる。検索の結果には、初めの1〜3枚が出る
+- 文と配置は `scripts/store-images.json`。背景・配置・字の大きさは skill `app-promo-media` に合わせてある
+- 中の画面は、アプリの本物を `StoreImageTests` が書き出す（トレイは撮影に写らないので、撮らない）。画面の見た目や文言を変えたら、作り直す
+- トレイの中のスクショと、3枚目のメールの画面は、作った見本。実在の人・会社・ほかのアプリの画面は入れない
 
 | | 見せるもの | 見出し（日本語） | 見出し（英語） |
 |---|---|---|---|
-| 1 | 作業中の画面の右下に、3枚の束 | 撮ったスクショを画面の隅に残す | New screenshots stay in the corner |
-| 2 | 広げたトレイ。ポインタの下の1枚に「クリックでコピー」 | 乗せると並ぶ。クリックでコピー | Point to spread them out. Click to copy |
-| 3 | 1枚を、書きかけのメールへドラッグしているところ | ドラッグで添付 | Drag one out to attach it |
+| 1 | 画面の右下の束 | 撮ったスクショを画面の隅に残す | New screenshots stay in the corner |
+| 2 | 広げたトレイと、横に大きく見せた1枚 | 乗せると並ぶ。クリックでコピー | Point to spread. Click to copy. |
+| 3 | 1枚を、書きかけのメールへドラッグしているところ | ドラッグでそのまま添付 | Drag one out to attach it |
 | 4 | メニューバーから開いた、最近の6枚 | 最近の6枚をメニューバーから | Your last 6, from the menu bar |
-| 5 | 作業中の画面で、範囲をなぞっているところ（幕と枠、押している2つのキーの図） | 押したままなぞって撮る | Hold two keys, move, let go |
-| 6 | 設定の画面（保存先のフォルダと、残す枚数） | 置き場所も枚数も選べる | Choose where and how many |
+| 5 | 範囲をなぞっているところと、押しているキー | 2つのキーを押してなぞって撮る | Hold two keys, move, let go |
+| 6 | 設定 | 置き場所も枚数も選べる | Choose where and how many |
 
 ## もとにした Apple の説明
 

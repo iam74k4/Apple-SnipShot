@@ -1,4 +1,5 @@
 import Foundation
+@testable import SnipTuck
 import Testing
 
 /// 画面の文言（tr("…")）と英語の訳がそろっているか
@@ -32,6 +33,14 @@ import Testing
         for (key, value) in try english() {
             #expect(key.matches(of: #/%(?:lld|@)/#).map { String($0.0) } == value.matches(of: #/%(?:lld|@)/#).map { String($0.0) }, "\(key)")
         }
+    }
+
+    /// アプリから開くページも、画面と同じ言語にする
+    @Test(arguments: [AppInfo.supportURL, AppInfo.privacyURL]) func pagesOpenInTheSameLanguage(_ address: String) throws {
+        #expect(AppInfo.link(address, locale: Locale(identifier: "ja"))?.absoluteString == address)
+        #expect(AppInfo.link(address, locale: Locale(identifier: "ja_JP"))?.absoluteString == address)
+        #expect(AppInfo.link(address, locale: Locale(identifier: "en"))?.absoluteString == address + "?lang=en")
+        #expect(address.hasPrefix("https://"))
     }
 
     /// 画面に出す日本語が、tr を通らずに書かれていないか
