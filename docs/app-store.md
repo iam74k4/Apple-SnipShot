@@ -34,11 +34,11 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
 
 ## 出すまでに要るもの
 
-1. App Store Connect とデベロッパサイトで（所有者がする）
-   - App ID `com.iam74k4.SnipTuck` を登録する
-   - Mac App Store 用のプロビジョニングプロファイルを作って、手元に置く（git には入れない）
-   - アプリの登録。名前が使えるかは、ここで初めて分かる（2026-12-28 に、日米の App Store・J-PlatPat・USPTO に同じ名前が無いことは見た。似た名前の商標までは調べていない）。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
-   - 価格、説明文、スクリーンショット、プライバシーの回答（「データを収集しない」）
+1. App Store Connect とデベロッパサイトで
+   - 済み（2026-12-28）: App ID `com.iam74k4.SnipTuck`（足した機能は無い）、アプリの登録（Apple ID `6852795574`）、日英の文と画像、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（中国本土を除く 174 の国と地域）、プライバシーの回答（「データを収集しない」。公開済み）、審査メモ、手動での公開、作品のページ（下の「公開ページ」）
+   - プロビジョニングプロファイル「SnipTuck Mac App Store」は作成済み（2027-08-22 まで。証明書は AppMixer と同じ Apple Distribution）。デベロッパサイトからダウンロードして、`SnipTuck.provisionprofile` の名前でこのフォルダに置く（git には入れない）
+   - 残り（所有者がする）: 審査の連絡先
+   - 名前は登録できた。日米の App Store・J-PlatPat・USPTO に同じ名前が無いことも見た（2026-12-28）。似た名前の商標までは調べていない。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
 2. 審査に出す版のタグを打つ。`develop` を `main` に入れてから、`make check-tag` で確かめて `make tag`
    - 見るのは `origin/main` の先頭。版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは止まる
    - TestFlight で試すだけなら、版もタグも変えない。ビルド番号だけが変わる
@@ -48,7 +48,7 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
    make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=SnipTuck.provisionprofile
    ```
 
-   - 証明書・プロファイル・2つの URL のどれかが足りないと、足りないものを全部言って止まる
+   - 証明書・プロファイルが無いか、公開ページが2つとも開けないと、足りないものを全部言って止まる
    - `dist/mas/SnipTuck.app` に組み立てる。ふだん使っている `dist/SnipTuck.app` には触らない
    - 出来上がりを `scripts/check-app.sh` で調べ、違うところがあれば `.pkg` を作らない。CI も同じ検査をする
    - ビルド番号は、いまの時刻（1970 年からの分）から付く。同じ版を出し直しても重ならない
@@ -64,24 +64,26 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
 - 使った SDK の版を実行ファイルに記録する。macOS はこの版を見て、ボタンなどの見た目を決める。Xcode を上げたら、画面を見直す
 - エンタイトルメントは、決めた3つちょうどでなければ止まる。足すときは、下の表に理由を書き、`scripts/check-app.sh` にも足す
 
-## 所有者が App Store Connect で入れるもの
+## App Store Connect の欄と答え
 
 文と画像の案は [store-listing.md](store-listing.md)。住所・電話・氏名・メールアドレスは、画面にだけ入れて、文書にもリポジトリにも書かない。
 
-| 欄 | 答えの案 | 決まり |
+| 欄 | 答え | 決まり |
 |---|---|---|
-| 名前 | SnipTuck | 30文字まで。使えるかは登録のときに分かる |
+| 名前 | SnipTuck | 30文字まで |
 | バンドル ID | `com.iam74k4.SnipTuck` | 1つでもアップロードすると変えられない |
 | 主な言語 | 英語。日本語を足す | 訳の無い国では、主な言語の文が出る。アプリの画面も、日本語以外は英語 |
 | カテゴリ | 主: 仕事効率化、副: ユーティリティ | 主は `Info.plist` とそろえる |
-| 年齢区分 | すべて「なし」「いいえ」。4+ になる見込み | 必須 |
+| 年齢区分 | すべて「なし」「いいえ」。4+ になった | 必須 |
 | コンテンツの権利 | ほかの人のコンテンツは含まない | |
 | アプリのプライバシー | 「いいえ、このアプリからデータを収集しません」 | Mac の中だけで使うものは、収集にあたらない |
-| プライバシーポリシーの URL | **所有者が決める** | 必須。アプリの中からも開けること（5.1.1(i)） |
-| サポート URL | **所有者が決める** | 必須。本物の連絡先が載っていること（1.5） |
-| EU の事業者（トレーダー）の申告 | AppMixer と同じでよいか、所有者が決める | 事業者なら、住所か私書箱・電話・メールが EU の製品ページに出る |
+| プライバシーポリシーの URL | `https://opusmeum.dev/apps/item/sniptuck/privacy`（英語は末尾に `?lang=en`） | 必須。アプリの中からも開けること（5.1.1(i)） |
+| サポート URL | `https://opusmeum.dev/apps/item/sniptuck/support`（英語は末尾に `?lang=en`） | 必須。本物の連絡先が載っていること（1.5） |
+| EU の事業者（トレーダー）の申告 | アカウントの申告（ノントレーダー）が、そのまま効いている | 事業者なら、住所か私書箱・電話・メールが EU の製品ページに出る |
 | アクセシビリティ | 初めは空のままにする。VoiceOver などを確かめてから入れる | 今は任意 |
-| 価格と、売る国 | **所有者が決める** | |
+| 価格 | 無料（2026-12-28 に所有者が決めた） | |
+| 配信する国 | 中国本土を除くすべての国と地域（174）。2026-12-28 に所有者が決めた | あとから足せる |
+| 中国本土の申告 | 配信しないので出さない | 配信するなら、セキュリティアセスメントの証明と報告書、AI 生成コンテンツの申告が要る（「アプリのコンプライアンス」） |
 | 副題・宣伝文・説明文・キーワード・画像 | store-listing.md | 説明文・キーワード・画像は必須 |
 | 著作権 | `2026 iam74k4` | 必須。© は自動で付く。`Info.plist` とそろえる |
 | 審査の連絡先 | **所有者が画面で入れる** | 必須。電話は `+81` から書く |
@@ -90,7 +92,20 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
 | 公開の方法 | 手動。通った後に製品ページを見てから出す | |
 | 暗号 | 答えは要らない見込み（`ITSAppUsesNonExemptEncryption` で申告してある） | |
 
-2つの URL は `Sources/SnipTuck/AppInfo.swift` にも入れる。空の間は、設定の「情報」にリンクが出ない。
+2つの URL は `Sources/SnipTuck/AppInfo.swift` にも入れてあり、設定の「情報」から、画面と同じ言語で開く。
+
+## 公開ページ
+
+OpusMeum の SnipTuck の作品に載せる。2026-12-28 に公開した。作品を非公開に戻すと、2つのページは 404 になる。[support.md](support.md) と [PRIVACY.md](../PRIVACY.md) を直したら、サイトにも貼り直す。書き込みは管理画面（<https://opusmeum.dev/admin>）から行う。
+
+| 欄 | 入れるもの |
+|---|---|
+| 名前・区分・slug | SnipTuck、個人開発、`sniptuck`（App Store とアプリから指すので、変えない） |
+| プラットフォーム・年・状態 | macOS、2026、準備中。配信が始まったら「公開中」にし、App Store へのリンクを足す |
+| 説明 | 撮ったスクリーンショットを画面の隅のトレイに残す、メニューバーのアプリ。クリックでコピー、ドラッグで添付する。 |
+| タグ | Swift、SwiftUI、AppKit |
+| 画像 | `make store-images` の日本語の6枚 |
+| 規約とサポート | [support.md](support.md) と [PRIVACY.md](../PRIVACY.md)。連絡先はサイトの設定のものが出る |
 
 ## エンタイトルメントの理由
 
@@ -156,6 +171,6 @@ PERMISSIONS
 - 更新は App Store だけ。ライセンスキーは使わない（2.4.5 (vi)(vii)）
 - Dock に出ず、フォルダを選ぶまで何も起きない。「動かない」と受け取られないように、審査メモに手順を書く（2.1）
 - トレイが審査する人の画面の写しに写らない。審査メモに理由を書く
-- 仮の文や、開けない URL を残さない（2.1）。公開ページの「（所有者が決める）」を全部埋めてから出す
+- 仮の文や、開けない URL を残さない（2.1）
 
 もとにした Apple の説明: [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)、[App information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/)、[Platform version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/)、[App privacy](https://developer.apple.com/app-store/app-privacy-details/)、[EU の事業者の申告](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)、[アクセシビリティの表示](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/)
