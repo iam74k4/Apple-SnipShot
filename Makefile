@@ -57,7 +57,7 @@ DSYM := $(DIST)/$(APP_NAME)-$(VERSION)-$(BUILD_NUMBER).dSYM.zip
 version:
 	@scripts/version.sh show
 
-# origin/main の先頭に、版のタグを打つ。check-tag は確かめるだけ。YES=1 で確認を省く
+# origin/main の先頭に、版のタグを打つ。ふだんは auto-release.yml が main へのマージで打つ。check-tag は確かめるだけ。YES=1 で確認を省く
 check-tag:
 	@scripts/version.sh check
 
@@ -133,7 +133,7 @@ mas: check-version check-mas
 	@! pkgutil --check-signature "$(PKG)" | grep -q "no signature" || { rm -f "$(PKG)"; echo "error: $(PKG) に署名が付いていません"; exit 1; }
 	@echo "提出物: $(PKG)"
 	@echo "クラッシュの記録を読むためのもの: $(DSYM)（送ったら dist の外に移す）"
-	@scripts/version.sh at-tag || echo "TestFlight で試すだけなら、このまま送ってよい。審査に出すものは、make tag の後に作り直す"
+	@scripts/version.sh at-tag || echo "TestFlight で試すだけなら、このまま送ってよい。審査に出すものは、main へマージした後に作り直す"
 
 dsym:
 	@scripts/save-dsym.sh "$(CONTENTS)/MacOS/$(APP_NAME)" "$$(swift build $(SWIFT_FLAGS) --show-bin-path)/$(APP_NAME).dSYM" "$(DSYM)"

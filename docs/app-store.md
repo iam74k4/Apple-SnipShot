@@ -39,8 +39,9 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
    - Mac App Store 用のプロビジョニングプロファイルを作って、手元に置く（git には入れない）
    - アプリの登録。名前が使えるかは、ここで初めて分かる（2026-12-28 に、日米の App Store・J-PlatPat・USPTO に同じ名前が無いことは見た。似た名前の商標までは調べていない）。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
    - 価格、説明文、スクリーンショット、プライバシーの回答（「データを収集しない」）
-2. 審査に出す版のタグを打つ。`develop` を `main` に入れてから、`make check-tag` で確かめて `make tag`
-   - 見るのは `origin/main` の先頭。版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは止まる
+2. `develop` を `main` へマージする（Create a merge commit）。`auto-release.yml` が審査に出す版のタグを打つ
+   - 版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは、プルリクエストの `version` のチェックで止まる
+   - `develop` を通さずに `main` へ入れた直しは、`make check-tag` で確かめて `make tag` で打つ
    - TestFlight で試すだけなら、版もタグも変えない。ビルド番号だけが変わる
 3. タグを打ったコミットで、提出物を作る
 
