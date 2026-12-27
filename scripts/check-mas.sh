@@ -31,16 +31,16 @@ elif [ ! -s "$PROVISION_PROFILE" ]; then
     missing "PROVISION_PROFILE のファイルがありません（${PROVISION_PROFILE}）"
 fi
 
-# 提出に要る2つのページ。空のまま出すと、アプリの中のリンクも開かない
+# 提出に要る2つのページが、公開されているか
 app_info=Sources/SnipTuck/AppInfo.swift
-if [ ! -f "$app_info" ]; then
-    missing "$app_info がありません。supportURL と privacyURL を書いてください"
-else
-    for name in supportURL privacyURL; do
-        grep -Eq "^ *static let $name = \"https://[^\"]+\"" "$app_info" \
-            || missing "$app_info の $name が空です。公開したページの https:// の場所を書いてください"
-    done
-fi
+for name in supportURL privacyURL; do
+    url=$(sed -n "s/^ *static let $name = \"\(https:[^\"]*\)\".*/\1/p" "$app_info")
+    if [ -z "$url" ]; then
+        missing "$app_info の $name に https:// の場所がありません"
+    elif ! curl -fsSL --max-time 15 -o /dev/null "$url" 2>/dev/null; then
+        missing "$name のページを開けません（$url）"
+    fi
+done
 
 if [ "$failed" != 0 ]; then
     echo "error: App Store に出すものを作れません。上の足りないものをそろえてください（docs/app-store.md）" >&2
