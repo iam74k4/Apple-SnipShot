@@ -41,7 +41,9 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
    - 版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは、プルリクエストの `version` のチェックで止まる
    - `develop` を通さずに `main` へ入れた直しは、`make check-tag` で確かめて `make tag` で打つ
    - TestFlight で試すだけなら、版もタグも変えない。ビルド番号だけが変わる
-3. タグを打ったコミットで、提出物を作る
+3. 審査に出すビルドを決める
+   - TestFlight で確かめたビルドのあと、`Sources`・`bundle`・`Package.swift` と組み立ての手順が変わっていなければ、作り直さずにそれを出す（4 は要らない）。1.0.0 は 29974042（`8aa16d1` から作成）
+   - 変わっていれば、タグを打ったコミットで作り直し、TestFlight で確かめ直す
 
    ```bash
    make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=SnipTuck.provisionprofile
