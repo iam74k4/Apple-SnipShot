@@ -28,21 +28,22 @@ App Store のアプリはサンドボックスが必須なので、開発中も�
 - macOS 14〜26 と、Intel の Mac
 - なぞって撮る（2026-12-27 に足した）: 本物の許可の画面、本物のポインタとキー、本物の撮影。確かめたのは、始める・やめる決まり（自動テスト）と、サンドボックスの中で画像を選んだフォルダに保存し、印を付け、トレイに積むところまで（見本の画像を使った）
 - 何枚かをまとめて引っ張り、サンドボックスの中で動くほかのアプリ（メールなど）に渡すこと
-- Apple Distribution で署名した版。手元では開けない見込みなので、TestFlight で確かめる
 
 macOS のサムネイルは、アプリからは切れない見込み（設定を読めないことは確かめた。書けないことは試していない）。出ている間はファイルが保存されないので、初回の設定と設定画面で切り方を見せている。
 
 ## 出すまでに要るもの
 
 1. App Store Connect とデベロッパサイトで
-   - 済み（2026-12-28）: App ID `com.iam74k4.SnipTuck`（足した機能は無い）、アプリの登録（Apple ID `6852795574`）、日英の文と画像、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（中国本土を除く 174 の国と地域）、プライバシーの回答（「データを収集しない」。公開済み）、審査の連絡先と審査メモ、手動での公開、作品のページ（下の「公開ページ」）
+   - 済み（2026-12-28）: App ID `com.iam74k4.SnipTuck`（足した機能は無い）、アプリの登録（Apple ID `6852795574`）、日英の文・画像・動画、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（中国本土を除く 174 の国と地域）、プライバシーの回答（「データを収集しない」。公開済み）、審査の連絡先と審査メモ、手動での公開、作品のページ（下の「公開ページ」）
    - プロビジョニングプロファイル「SnipTuck Mac App Store」は作成済み（2027-08-22 まで。証明書は AppMixer と同じ Apple Distribution）。デベロッパサイトからダウンロードして、`SnipTuck.provisionprofile` の名前でこのフォルダに置く（git には入れない）
    - 名前は登録できた。日米の App Store・J-PlatPat・USPTO に同じ名前が無いことも見た（2026-12-28）。似た名前の商標までは調べていない。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
 2. `develop` を `main` へマージする（Create a merge commit）。`auto-release.yml` が審査に出す版のタグを打つ
    - 版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは、プルリクエストの `version` のチェックで止まる
    - `develop` を通さずに `main` へ入れた直しは、`make check-tag` で確かめて `make tag` で打つ
    - TestFlight で試すだけなら、版もタグも変えない。ビルド番号だけが変わる
-3. タグを打ったコミットで、提出物を作る
+3. 審査に出すビルドを決める
+   - TestFlight で確かめたビルドのあと、`Sources`・`bundle`・`Package.swift` と組み立ての手順が変わっていなければ、作り直さずにそれを出す（4 は要らない）。1.0.0 は 29974042（`8aa16d1` から作成）
+   - 変わっていれば、タグを打ったコミットで作り直し、TestFlight で確かめ直す
 
    ```bash
    make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=SnipTuck.provisionprofile
@@ -104,7 +105,7 @@ OpusMeum の SnipTuck の作品に載せる。2026-12-28 に公開した。作�
 | プラットフォーム・年・状態 | macOS、2026、準備中。配信が始まったら「公開中」にし、App Store へのリンクを足す |
 | 説明 | 撮ったスクリーンショットを画面の隅のトレイに残す、メニューバーのアプリ。クリックでコピー、ドラッグで添付する。 |
 | タグ | Swift、SwiftUI、AppKit |
-| 画像 | `make store-images` の日本語の6枚 |
+| 画像・動画 | `marketing/app-store/ja` の5枚と `marketing/site/demo.mp4`（App Store の動画と同じ流れを、ドラッグまで。12.8秒。git には入れない） |
 | 規約とサポート | [support.md](support.md) と [PRIVACY.md](../PRIVACY.md)。連絡先はサイトの設定のものが出る |
 
 ## エンタイトルメントの理由
@@ -162,7 +163,7 @@ PERMISSIONS
 - The app makes no network connections. There is no account, no in-app purchase, and no data collection.
 ```
 
-操作を見せる短い動画も添えると伝わりやすい。トレイは撮影に写らないので、デバッグ版を `--capturable` で開いて撮る。
+操作の流れは、App Store のアプリプレビューで見られる。
 
 ## 審査で見られそうなところ
 

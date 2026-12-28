@@ -8,7 +8,7 @@
 ![language: Swift](https://img.shields.io/badge/language-Swift-F05138?style=flat-square&logo=swift&logoColor=white)
 ![license: All Rights Reserved](https://img.shields.io/badge/license-All%20Rights%20Reserved-555555?style=flat-square)
 
-![メニューバーから開いた最近のスクリーンショットと、画面の隅のトレイ。中身は見本](docs/images/screen.png)
+![広げたトレイに2枚が並び、ポインタを乗せた1枚が横に大きく見えている](docs/images/screen.png)
 
 ## 機能
 
