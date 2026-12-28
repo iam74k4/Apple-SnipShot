@@ -203,13 +203,15 @@ import Testing
         #expect(trace.feed(input) == .none)
     }
 
-    /// 札は、選んだ中身を隠さず、画面からはみ出さない
+    /// 札は、選んだ中身を隠さず、ポインタにも隠れず、画面からはみ出さない
     @Test @MainActor func keepsTheLabelOnTheScreen() {
         let size = CGSize(width: 180, height: 15), screen = CGSize(width: 1440, height: 900)
         for rect in [CGRect(x: 100, y: 100, width: 300, height: 200), CGRect(x: 1300, y: 0, width: 140, height: 200), CGRect(x: 0, y: 0, width: 60, height: 60), CGRect(x: 1000, y: 850, width: 440, height: 50)] {
             let label = TraceShade.labelFrame(size, beside: rect, in: screen)
             #expect(CGRect(origin: .zero, size: screen).contains(label))
             #expect(!label.intersects(rect))
+            // 右下へなぞっている間のポインタ
+            #expect(!label.intersects(CGRect(x: rect.maxX, y: rect.minY - 18, width: 13, height: 18)))
         }
     }
 }
