@@ -356,6 +356,23 @@ import Testing
         shelf.clearAll()
     }
 
+    /// 広げたまま1枚外すと、詰める動きが終わってから窓を縮める（先に縮めると、上の1枚が切れる）
+    @Test(arguments: [(4, false), (4, true), (5, false)]) func spreadingTrayShrinksAfterTheRowsClose(_ count: Int, _ reducesMotion: Bool) async throws {
+        let (shelf, _) = makeShelf()
+        shelf.reducesMotion = { reducesMotion }
+        shelf.isMouseDown = { false }
+        shelf.place((0..<count).map { ScreenshotItem(url: URL(filePath: "/tmp/Screenshot \($0).png"), date: Date(timeIntervalSince1970: TimeInterval(-$0))) })
+        shelf.setExpanded(true)
+        try await settle(500)
+        let panel = try #require(shelf.panel), before = panel.frame
+        shelf.remove(shelf.items[2])
+        #expect((panel.frame == before) != reducesMotion)
+        try await settle(500)
+        #expect(panel.frame.size == ShelfLayout.listSize(ShelfLayout.fit(count - 1, screenHeight: hiddenScreen.visibleFrame.height)))
+        #expect(panel.frame.origin == before.origin)
+        shelf.clearAll()
+    }
+
     /// 広げて乗せると、その1枚を横に大きく見せる。押すか、トレイから出ると消える
     @Test(arguments: ShelfCorner.allCases) func showsTheShotUnderThePointerLarge(_ corner: ShelfCorner) async throws {
         let (shelf, _) = makeShelf()

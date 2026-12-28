@@ -75,11 +75,11 @@ final class TraceShade {
         ])
     }
 
-    /// 札は右下に置く。下に入らなければ上に置き、選んだ中身を隠さない
+    /// 札は、ポインタに隠れないだけ離して右下に置く。右に入らなければポインタの左、下に入らなければ上に置き、選んだ中身を隠さない
     static func labelFrame(_ label: CGSize, beside rect: CGRect, in screen: CGSize) -> CGRect {
-        let below = rect.minY - label.height - 6
+        let below = rect.minY - label.height - 6, right = rect.maxX + 16
         return CGRect(
-            x: max(min(rect.maxX + 6, screen.width - label.width - 4), 4),
+            x: right + label.width <= screen.width - 4 ? right : max(rect.maxX - label.width - 6, 4),
             y: below >= 4 ? below : min(rect.maxY + 6, screen.height - label.height - 4),
             width: label.width,
             height: label.height
