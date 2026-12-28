@@ -76,7 +76,7 @@ build: check-version
 	swift build $(SWIFT_FLAGS)
 
 test:
-	swift test
+	@scripts/test.sh
 
 icon: bundle/icon/AppIcon.icns
 

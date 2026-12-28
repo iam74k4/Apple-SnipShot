@@ -48,3 +48,23 @@ func pngData(width: Int = 8, height: Int = 4, color: NSColor = .red) throws -> D
     NSGraphicsContext.restoreGraphicsState()
     return try #require(rep.representation(using: .png, properties: [:]))
 }
+
+/// SwiftUI の onDrag が始める、macOS のドラッグの代わり。始まった回数だけを数える。
+/// 本物を始めると、テストの「離す」は窓にだけ送るので終わらず、残りのテストがドラッグの待ちの中で動く。そこへ人がマウスを
+/// 動かすと、ドラッグの終わりにメインの RunLoop まで止まり、残りのテストを飛ばして終了コード 0 で終わる
+@MainActor
+enum SystemDrag {
+    private(set) static var count = 0
+
+    /// 触れると、このプロセスの間ずっと置き換わる。SwiftUI が使う入口は macOS の版で違うので、あるものをすべて置き換える
+    static let stub: Void = {
+        let begin: @convention(block) (NSView, NSArray, AnyObject, AnyObject) -> NSDraggingSession = { _, _, _, _ in
+            MainActor.assumeIsolated { count += 1 }
+            return NSDraggingSession()
+        }
+        for name in ["beginDraggingSessionWithItems:event:source:", "beginDraggingSessionWithItems:gesture:source:"] {
+            guard let method = class_getInstanceMethod(NSView.self, NSSelectorFromString(name)) else { continue }
+            method_setImplementation(method, imp_implementationWithBlock(begin))
+        }
+    }()
+}
