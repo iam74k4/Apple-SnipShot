@@ -605,11 +605,16 @@ final class ShelfController {
             layOut()
             return
         }
+        fitLater()
+    }
+
+    /// 動きが終わるころに、パネルを中身に合わせる
+    private func fitLater() {
         fitWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 self?.fitWork = nil
-                self?.layOut()
+                self?.layOut(hasSettled: true)
             }
         }
         fitWork = work
@@ -666,7 +671,7 @@ final class ShelfController {
 
     // MARK: - 出す・隠す
 
-    private func layOut() {
+    private func layOut(hasSettled: Bool = false) {
         if store.items.isEmpty { store.isPutAway = false }
         saveMemory()
         guard store.showsProblem || store.showsTray else {
@@ -690,7 +695,13 @@ final class ShelfController {
             : Layout.pileSize(count: store.items.count)
         Log.shelf.debug("出す \(self.store.items.count)枚 \(Int(size.width))x\(Int(size.height))")
         canvas?.fit(size: Layout.canvasSize(in: screen), corner: options.corner)
-        panel.setFrame(Layout.frame(size: size, corner: options.corner, in: screen), display: true)
+        let frame = Layout.frame(size: size, corner: options.corner, in: screen)
+        if !hasSettled, !store.reducesMotion, store.showsList, panel.isVisible, frame != panel.frame, panel.frame.contains(frame) {
+            // 広げたまま外した。詰める動きが終わるまで縮めない（先に縮めると、上の1枚が切れる）
+            fitLater()
+        } else {
+            panel.setFrame(frame, display: true)
+        }
         if !panel.isVisible { panel.orderFrontRegardless() }
         locatePointer(in: panel.frame)
         startRefreshing()
