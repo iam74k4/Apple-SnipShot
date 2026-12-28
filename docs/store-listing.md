@@ -142,25 +142,26 @@ screen capture,screen recording,clipboard,copy,paste,drag,attach,menu bar,shelf,
 This is the first version.
 ```
 
-## 画像（6枚）
+## 動画と画像
 
-```bash
-make store-images   # dist/store-images/ja と en に、1.png〜6.png
-```
+2026-12-28 に、本物のアプリを macOS の既定の壁紙の上で撮り直し、App Store Connect に入れた。撮り方の決まりは skill `app-promo-media`。
 
-- 2880×1800 の png、透明なし。日本語と英語で1組ずつ、番号の順に入れる。検索の結果には、初めの1〜3枚が出る
-- 文と配置は `scripts/store-images.json`。背景・配置・字の大きさは skill `app-promo-media` に合わせてある
-- 中の画面は、アプリの本物を `StoreImageTests` が書き出す（トレイは撮影に写らないので、撮らない）。画面の見た目や文言を変えたら、作り直す
-- トレイの中のスクショと、3枚目のメールの画面は、作った見本。実在の人・会社・ほかのアプリの画面は入れない
+- 置き場は `marketing/app-store/ja` と `en`。動画は大きいので git に入れない
+- トレイは撮影に写らない。デバッグ版を `--capturable` で開いて撮る
+- Safari とテキストエディットは、必ず新しいウインドウで開く。写すのは OpusMeum の使い方のページと、撮影用のメモだけ
+- 画面の見た目や文言を変えたら撮り直す
 
-| | 見せるもの | 見出し（日本語） | 見出し（英語） |
-|---|---|---|---|
-| 1 | 画面の右下の束 | 撮ったスクショを画面の隅に残す | New screenshots stay in the corner |
-| 2 | 広げたトレイと、横に大きく見せた1枚 | 乗せると並ぶ。クリックでコピー | Point to spread. Click to copy. |
-| 3 | 1枚を、書きかけのメールへドラッグしているところ | ドラッグでそのまま添付 | Drag one out to attach it |
-| 4 | メニューバーから開いた、最近の6枚 | 最近の6枚をメニューバーから | Your last 6, from the menu bar |
-| 5 | 範囲をなぞっているところと、押しているキー | 2つのキーを押してなぞって撮る | Hold two keys, move, let go |
-| 6 | 設定 | 置き場所も枚数も選べる | Choose where and how many |
+動画（`preview.mp4`）は1本。1920×1080、30fps、23.2秒、無音の音声つき。範囲を撮る → トレイに届く → 広げて大きく見る → メモへドラッグ → もう1枚をクリックでコピーして貼る。
+
+画像は1440×900 の JPEG。文字は入れない。番号の順に入れる。
+
+| | 見せるもの |
+|---|---|
+| `1-corner` | 画面の右下に残った束 |
+| `2-large` | 広げたトレイと、横に大きく見せた1枚 |
+| `3-drag` | 1枚を、書きかけのメモへドラッグしているところ |
+| `4-menu` | メニューバーから開いた、最近の6枚 |
+| `5-settings` | 設定 |
 
 ## もとにした Apple の説明
 

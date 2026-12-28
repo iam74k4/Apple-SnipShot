@@ -9,3 +9,5 @@ bundle/icon/
 *.provisionprofile
 *.p12
 *.p8
+# 撮った動画は大きいので入れない（docs/store-listing.md）
+marketing/**/*.mp4
