@@ -12,6 +12,7 @@ import Testing
 
     private func makeShelf() -> (ShelfController, Log) {
         _ = NSApplication.shared
+        SystemDrag.stub
         let log = Log(), shelf = ShelfController()
         shelf.screens = { [hiddenScreen] }
         shelf.loadsThumbnails = false
@@ -187,13 +188,14 @@ import Testing
 
     /// 広げた1枚を引っ張ると、その1枚のドラッグが始まる（クリックとは数えない）。1枚だけの束も同じ
     @Test(arguments: [true, false]) func pullingACardStartsADrag(_ isListed: Bool) async throws {
-        let (shelf, log) = makeShelf()
+        let (shelf, log) = makeShelf(), started = SystemDrag.count
         shelf.place(isListed ? shots.reversed() : [shots[1]])
         shelf.setExpanded(isListed)
         try await settle()
         let panel = try #require(shelf.panel)
         try await pull(from: CGPoint(x: panel.frame.width / 2, y: 70), in: panel)
         #expect(log.dragged == [shots[1]])
+        #expect(SystemDrag.count == started + 1)
         #expect(log.copied.isEmpty && log.draggedTogether.isEmpty)
         shelf.clearAll()
     }

@@ -77,7 +77,7 @@ build: check-version
 	swift build $(SWIFT_FLAGS)
 
 test:
-	swift test
+	@scripts/test.sh
 
 store-images:
 	@scripts/store-images.sh "$(DIST)/store-images"
