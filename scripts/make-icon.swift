@@ -1,5 +1,6 @@
 // アプリのアイコンを描く: swift scripts/make-icon.swift <書き出す .iconset>
-// 墨の地に、重なったカード。いちばん手前の1枚が差し色で、撮る範囲の角の印が付く
+// 墨の地に、重なったカード。いちばん手前の1枚が白で、撮る範囲の角の印が付く。
+// アプリの差し色は Mac のアクセントカラーに従うので、どの色とも合うように、アイコンには色を使わない
 import AppKit
 
 let output = URL(filePath: CommandLine.arguments[1])
@@ -7,7 +8,6 @@ try FileManager.default.createDirectory(at: output, withIntermediateDirectories:
 
 func gray(_ value: CGFloat) -> NSColor { NSColor(srgbRed: value, green: value, blue: value * 1.02, alpha: 1) }
 let ink = NSColor(srgbRed: 0.09, green: 0.09, blue: 0.102, alpha: 1)
-let accent = NSColor(srgbRed: 1, green: 0.702, blue: 0.251, alpha: 1)
 
 func draw(_ pixels: Int) -> Data {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
@@ -24,9 +24,9 @@ func draw(_ pixels: Int) -> Data {
     }
     box(100, 100, 824, 824, 186, gray(0.27))
     box(106, 106, 812, 812, 180, ink)
-    box(362, 282, 300, 120, 36, gray(0.44))
-    box(310, 344, 404, 140, 42, gray(0.70))
-    box(256, 414, 512, 340, 58, accent)
+    box(362, 282, 300, 120, 36, gray(0.41))
+    box(310, 344, 404, 140, 42, gray(0.66))
+    box(256, 414, 512, 340, 58, .white)
     ink.setStroke()
     for (x, y, dx, dy) in [(344.0, 502.0, 1.0, 1.0), (680.0, 666.0, -1.0, -1.0)] {
         let mark = NSBezierPath()
