@@ -35,10 +35,10 @@ macOS のサムネールは、アプリからは切れない見込み（設定�
 
 1. App Store Connect とデベロッパサイトで
    - 2027-01-01 に、名前を SnipTuck から SnipShot に変えた。バンドル ID は変えられないので、`com.iam74k4.SnipShot` で登録し直した。前の登録（Apple ID `6852795574`）は使わない
-   - 済み（2027-01-01）: App ID `com.iam74k4.SnipShot`（足した機能は無い）、アプリの登録（Apple ID `6855128173`、SKU `SnipShot`、主な言語は英語）、作品のページ（下の「公開ページ」）
-   - まだ: プロビジョニングプロファイルと、登録の中身。前の登録と同じ答えを入れる: 日英の文・画像・動画、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（中国本土を除く 174 の国と地域）、プライバシーの回答（「データを収集しない」）、審査の連絡先と審査メモ、手動での公開
+   - 済み（2027-01-02）: App ID `com.iam74k4.SnipShot`（足した機能は無い）、プロビジョニングプロファイル（2027-08-22 まで）、アプリの登録（Apple ID `6855128173`、SKU `SnipShot`、主な言語は英語）、作品のページ（下の「公開ページ」）、日英の文、画像（日英5枚ずつ）、日本語の動画2本、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（174）、審査の連絡先（AppMixer と同じ）、審査メモ、手動での公開、プライバシーの回答（「データを収集しない」で公開した）
+   - まだ: ビルド
    - プロビジョニングプロファイルは、デベロッパサイトからダウンロードして、`SnipShot.provisionprofile` の名前でこのフォルダに置く（git には入れない）。証明書は AppMixer と同じ Apple Distribution
-   - 名前は「SnipShot: Screenshot Tray」で登録した。「SnipShot」だけでは「すでに使用されています」と断られた。同じ名前の iPhone のアプリが App Store に2つある（[スクショの整理](https://apps.apple.com/us/app/snipshot/id6748581822)と、[写真の傾きを直すもの](https://apps.apple.com/us/app/snipshot-crop-straighten/id6823190713)。2027-01-01 に日米英で確認）。アプリの中の名前は SnipShot のまま。商標は調べていない
+   - 名前は「SnipShot: Snap, Copy, Paste」で登録した。「SnipShot」だけでは「すでに使用されています」と断られた。同じ名前の iPhone のアプリが App Store に2つある（[スクショの整理](https://apps.apple.com/us/app/snipshot/id6748581822)と、[写真の傾きを直すもの](https://apps.apple.com/us/app/snipshot-crop-straighten/id6823190713)。2027-01-01 に日米英で確認）。アプリの中の名前は SnipShot のまま。商標は調べていない
 2. `develop` を `main` へマージする（Create a merge commit）。`auto-release.yml` が審査に出す版のタグを打つ
    - 版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは、プルリクエストの `version` のチェックで止まる
    - `develop` を通さずに `main` へ入れた直しは、`make check-tag` で確かめて `make tag` で打つ
@@ -73,7 +73,7 @@ macOS のサムネールは、アプリからは切れない見込み（設定�
 
 | 欄 | 答え | 決まり |
 |---|---|---|
-| 名前 | SnipShot: Screenshot Tray | 30文字まで。審査に出すまで変えられる |
+| 名前 | SnipShot: Snap, Copy, Paste | 30文字まで。審査に出すまで変えられる |
 | バンドル ID | `com.iam74k4.SnipShot` | 1つでもアップロードすると変えられない |
 | 主な言語 | 英語。日本語を足す | 訳の無い国では、主な言語の文が出る。アプリの画面も、日本語以外は英語 |
 | カテゴリ | 主: 仕事効率化、副: ユーティリティ | 主は `Info.plist` とそろえる |
@@ -89,7 +89,7 @@ macOS のサムネールは、アプリからは切れない見込み（設定�
 | 中国本土の申告 | 配信しないので出さない | 配信するなら、セキュリティアセスメントの証明と報告書、AI 生成コンテンツの申告が要る（「アプリのコンプライアンス」） |
 | 副題・宣伝文・説明文・キーワード・画像 | store-listing.md | 説明文・キーワード・画像は必須 |
 | 著作権 | `2026 iam74k4` | 必須。© は自動で付く。`Info.plist` とそろえる |
-| 審査の連絡先 | 入力済み（画面にだけ入れる） | 必須。電話は `+81` から書く |
+| 審査の連絡先 | 画面にだけ入れる | 必須。電話は `+81` から書く |
 | 審査用のログイン | 要らない | |
 | 審査メモ | 下の英文 | 4000バイトまで |
 | 公開の方法 | 手動。通った後に製品ページを見てから出す | |
@@ -107,7 +107,7 @@ OpusMeum の SnipShot の作品に載せる。2026-12-28 に公開した。作�
 | プラットフォーム・年・状態 | macOS、2026、準備中。配信が始まったら「公開中」にし、App Store へのリンクを足す |
 | 説明 | 撮ったスクリーンショットを画面の隅のトレイに残す、メニューバーのアプリ。クリックでコピー、ドラッグで添付する。 |
 | タグ | Swift、SwiftUI、AppKit |
-| 画像・動画 | `marketing/app-store/ja` の5枚と、`marketing/site` の `copy.mp4`（コピペ、19.2秒）・`mask.mp4`（マスク、14.4秒）。流れは [store-listing.md](store-listing.md) の動画と同じ。動画は git に入れない。2027-01-01 に撮り直し、同じ日にサイトへ載せた |
+| 画像・動画 | `marketing/app-store/ja` の5枚と、`marketing/site` の `copy.mp4`（コピペ、19.2秒）・`mask.mp4`（マスク、14.4秒）。流れは [store-listing.md](store-listing.md) の動画と同じ。動画は git に入れない。2027-01-01 に撮り直し、同じ日にサイトへ載せた。`4-menu` と `5-settings` は 2027-01-02 に差し替えた |
 | アイコン | `swift scripts/make-icon.swift <出力>.iconset` の `icon_256x256.png`。サイトは絵の余白のぶん左へ寄せるので、余白の無い `docs/images/icon.png` は使わない |
 | 規約とサポート | [support.md](support.md) と [PRIVACY.md](../PRIVACY.md)。連絡先はサイトの設定のものが出る |
 
