@@ -8,20 +8,20 @@ App Store Connect の欄に、そのまま貼る文案です。動きが変わ�
 
 | 欄 | 上限 | 日本語 | 英語 |
 |---|---|---|---|
-| 名前 | 30文字 | 25 | 25 |
+| 名前 | 30文字 | 27 | 27 |
 | 副題 | 30文字 | 15 | 28 |
 | 宣伝文 | 170文字 | 45 | 91 |
 | 説明文 | 4000文字 | 636 | 1387 |
-| キーワード | 100バイト（UTF-8。漢字とかなは1字3バイト） | 88 | 89 |
+| キーワード | 100バイト（UTF-8。漢字とかなは1字3バイト） | 88 | 90 |
 
-キーワードは、3文字以上の語を `,` だけで区切る。名前・副題・カテゴリにある語は繰り返さない（副題に「スクショ」と screenshots があるので、入れていない）。
+キーワードは、3文字以上の語を `,` だけで区切る。名前・副題・カテゴリにある語は繰り返さない（名前に Copy と Paste、副題に「スクショ」と screenshots があるので、入れていない）。
 
 ## 日本語
 
 ### 名前
 
 ```text
-SnipShot: Screenshot Tray
+SnipShot: Snap, Copy, Paste
 ```
 
 ### 副題
@@ -89,7 +89,7 @@ SnipShot: Screenshot Tray
 ### 名前
 
 ```text
-SnipShot: Screenshot Tray
+SnipShot: Snap, Copy, Paste
 ```
 
 ### 副題
@@ -139,7 +139,7 @@ SnipShot makes no network connections.
 ### キーワード
 
 ```text
-screen capture,screen recording,clipboard,copy,paste,drag,attach,menu bar,shelf,thumbnail
+screen capture,screen recording,clipboard,drag,attach,menu bar,shelf,thumbnail,redact,mask
 ```
 
 ### 新機能
@@ -150,7 +150,7 @@ This is the first version.
 
 ## 動画と画像
 
-2027-01-01 に、新しい配色の版を macOS の既定の壁紙の上で撮り直した。`4-menu` と `5-settings` には前の名前（SnipTuck）が写っているので、撮り直してから App Store Connect に入れる。撮り方の決まりは skill `app-promo-media`。
+2027-01-01 に、新しい配色の版を macOS の既定の壁紙の上で撮り直した。`4-menu` と `5-settings` は、名前を変えたので 2027-01-02 に撮り直した。撮り方の決まりは skill `app-promo-media`。
 
 - 置き場は `marketing/app-store/ja` と `en`。動画は大きいので git に入れない
 - トレイは撮影に写らない。デバッグ版を `--capturable` で開いて撮る
