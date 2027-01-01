@@ -105,7 +105,8 @@ OpusMeum の SnipTuck の作品に載せる。2026-12-28 に公開した。作�
 | プラットフォーム・年・状態 | macOS、2026、準備中。配信が始まったら「公開中」にし、App Store へのリンクを足す |
 | 説明 | 撮ったスクリーンショットを画面の隅のトレイに残す、メニューバーのアプリ。クリックでコピー、ドラッグで添付する。 |
 | タグ | Swift、SwiftUI、AppKit |
-| 画像・動画 | `marketing/app-store/ja` の5枚と、`marketing/site` の `copy.mp4`（コピペ、19.2秒）・`mask.mp4`（マスク、14.4秒）。流れは [store-listing.md](store-listing.md) の動画と同じ。動画は git に入れない。2027-01-01 に撮り直し、画像5枚と `copy.mp4` を同じ日にサイトへ載せた。`mask.mp4` はまだ |
+| 画像・動画 | `marketing/app-store/ja` の5枚と、`marketing/site` の `copy.mp4`（コピペ、19.2秒）・`mask.mp4`（マスク、14.4秒）。流れは [store-listing.md](store-listing.md) の動画と同じ。動画は git に入れない。2027-01-01 に撮り直し、同じ日にサイトへ載せた |
+| アイコン | `swift scripts/make-icon.swift <出力>.iconset` の `icon_256x256.png`。サイトは絵の余白のぶん左へ寄せるので、余白の無い `docs/images/icon.png` は使わない |
 | 規約とサポート | [support.md](support.md) と [PRIVACY.md](../PRIVACY.md)。連絡先はサイトの設定のものが出る |
 
 ## エンタイトルメントの理由
