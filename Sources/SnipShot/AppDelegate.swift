@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let focus = FocusReturn()
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
-    /// メニューを閉じたら、前のアプリに戻す（設定や Finder へ進むときは戻さない）
+    /// メニューが閉じ終えたら、前のアプリに戻す（自分で閉じたときは closePopover が先に戻す。設定や Finder へ進むときは戻さない）
     private var returnsFocus = true
     /// メニューを開く前から、SnipShot が前面だった（設定の窓を使っていた）
     private var wasActive = false
@@ -113,8 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             guard let self else { return false }
             return [self.settingsWindow, self.welcomeWindow, self.maskWindow].contains { $0?.isVisible == true }
         }
-        let isActive = focus.isActive
-        focus.isActive = { [weak self] in isActive() && self?.popover.isShown != true }
+        focus.isMenuShown = { [weak self] in self?.popover.isShown == true }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.restoreIfLost() }
         }
@@ -248,7 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 },
                 chooseFolder: { [weak self] in
                     guard let self else { return }
-                    self.closePopover()
+                    self.closePopover(returnsFocus: false)
                     self.chooseFolder(wasActive: self.wasActive)
                 },
                 openFolder: { [weak self] in
@@ -277,8 +276,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private func closePopover(returnsFocus: Bool = true) {
-        self.returnsFocus = returnsFocus
+        self.returnsFocus = false
         popover.performClose(nil)
+        if returnsFocus { focus.giveBack(pastWindows: !wasActive && !closedIntoWindow, closingMenu: true) }
     }
 
     func popoverWillClose(_ notification: Notification) {
@@ -286,6 +286,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         closedIntoWindow = window != nil && [settingsWindow, welcomeWindow, maskWindow].contains(window)
     }
 
+    /// ほかの所を押して閉じたときは、閉じ終えてから確かめる（途中で戻すと、押したアプリから前のアプリへ引き戻してしまう）
     func popoverDidClose(_ notification: Notification) {
         if returnsFocus { focus.giveBack(pastWindows: !wasActive && !closedIntoWindow) }
     }
