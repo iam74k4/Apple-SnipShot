@@ -3,8 +3,7 @@ import SwiftUI
 /// 隠す所を選ぶ画面
 struct MaskView: View {
     let editor: MaskEditor
-    /// 画像を見せる大きさ
-    let size: CGSize
+    let fit: Fit
     let onCancel: () -> Void
     let onFinish: () -> Void
 
@@ -27,7 +26,7 @@ struct MaskView: View {
                     .keyboardShortcut("z")
                     .disabled(!editor.edit.canUndo)
             }
-            MaskCanvas(editor: editor, size: size).frame(maxWidth: .infinity)
+            picture.frame(maxWidth: .infinity)
             HStack(spacing: 10) {
                 Button(tr("キャンセル"), action: onCancel).pressable().keyboardShortcut(.cancelAction)
                 Spacer(minLength: 0)
@@ -47,12 +46,41 @@ struct MaskView: View {
         }
     }
 
-    /// 画面に収まる、いちばん大きい絵。画面で見たのと同じ大きさまで（小さい絵は、文字を選べるように2倍まで広げる）
-    static func imageSize(of picture: ShotFiles.Picture, in screen: CGSize) -> CGSize {
-        let natural = CGSize(width: CGFloat(picture.image.width) / picture.scale, height: CGFloat(picture.image.height) / picture.scale)
-        let room = CGSize(width: max(screen.width * 0.85 - 32, 200), height: max(screen.height * 0.9 - 170, 160))
-        let scale = min(max(min(480 / natural.width, 2), 1), room.width / natural.width, room.height / natural.height)
-        return CGSize(width: (natural.width * scale).rounded(), height: (natural.height * scale).rounded())
+    @ViewBuilder private var picture: some View {
+        Group {
+            if fit.scrolls {
+                ScrollView(.vertical) { MaskCanvas(editor: editor, size: fit.size).frame(maxWidth: .infinity) }
+                    .scrollIndicatorsFlash(onAppear: true)
+                    // スクロールバーを、絵に重ねない
+                    .frame(width: fit.size.width + 36, height: fit.height)
+            } else {
+                MaskCanvas(editor: editor, size: fit.size)
+            }
+        }
+        .overlay {
+            if editor.isReading {
+                ProgressView(tr("文字を読んでいます…")).padding(16).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+        }
+    }
+
+    /// 画像を見せる大きさと、そのうち一度に見える高さ
+    struct Fit: Equatable {
+        var size: CGSize
+        var height: CGFloat
+        var scrolls: Bool { size.height > height }
+
+        /// 画面に収まる、いちばん大きい絵。画面で見たのと同じ大きさまで（小さい絵は、文字を選べるように2倍まで広げる）。
+        /// 縦に長くて、収めると字が読めなくなるものは、幅に合わせて、送って見せる
+        init(_ picture: ShotFiles.Picture, in screen: CGSize) {
+            let natural = CGSize(width: CGFloat(picture.image.width) / picture.scale, height: CGFloat(picture.image.height) / picture.scale)
+            let room = CGSize(width: max(screen.width * 0.85 - 68, 200), height: max(screen.height * 0.9 - 170, 160))
+            let wide = min(max(min(480 / natural.width, 2), 1), room.width / natural.width), whole = min(wide, room.height / natural.height)
+            // 描ける高さには限りがある（16384画素）
+            let scale = whole >= wide * 0.6 ? whole : max(min(wide, 8000 / natural.height), whole)
+            size = CGSize(width: (natural.width * scale).rounded(), height: (natural.height * scale).rounded())
+            height = min(size.height, room.height.rounded())
+        }
     }
 }
 
@@ -83,11 +111,6 @@ struct MaskCanvas: View {
                         context.stroke(Path(onScreen(mark)), with: .color(Style.accent), lineWidth: 1.5)
                     }
                     if let hovered { context.stroke(Path(roundedRect: onScreen(hovered), cornerRadius: 2), with: .color(Style.accent), lineWidth: 1.5) }
-                }
-            }
-            .overlay {
-                if editor.isReading {
-                    ProgressView(tr("文字を読んでいます…")).padding(16).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))

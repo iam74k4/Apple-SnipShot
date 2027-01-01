@@ -140,8 +140,14 @@ import Testing
         let edit = MaskEdit(size: CGSize(width: image.width, height: image.height), marks: [CGRect(x: 80, y: 380, width: 420, height: 50), CGRect(x: 80, y: 560, width: 300, height: 50)])
         let editor = MaskEditor(item: ScreenshotItem(url: URL(filePath: "/tmp/Screenshot 1.png"), date: now), picture: picture, edit: edit)
         for (name, dark) in [("mask", true), ("mask-light", false)] {
-            try await save(name, MaskView(editor: editor, size: MaskView.imageSize(of: picture, in: CGSize(width: 1440, height: 805)), onCancel: {}, onFinish: {}), dark: dark)
+            try await save(name, MaskView(editor: editor, fit: .init(picture, in: CGSize(width: 1440, height: 805)), onCancel: {}, onFinish: {}), dark: dark)
         }
+        // 縦に長い画像（送って見せる）
+        let context = try #require(CGContext(data: nil, width: image.width, height: image.height * 4, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        for index in 0..<4 { context.draw(image, in: CGRect(x: 0, y: image.height * index, width: image.width, height: image.height)) }
+        let tall = ShotFiles.Picture(image: try #require(context.makeImage()), scale: 2)
+        let long = MaskEditor(item: editor.item, picture: tall, edit: MaskEdit(size: CGSize(width: image.width, height: image.height * 4), marks: edit.marks))
+        try await save("mask-tall", MaskView(editor: long, fit: .init(tall, in: CGSize(width: 1440, height: 805)), onCancel: {}, onFinish: {}))
     }
 
     /// なぞっている間の幕（明るい地の上。窓は出さない）

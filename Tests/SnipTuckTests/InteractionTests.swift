@@ -531,6 +531,19 @@ import Testing
         recent.load(from: folder)
         try await eventually { recent.items.map(\.isVideo) == [true] }
     }
+
+    /// 塗った写しがあれば、元のほうは出さない（塗る前のほうを、間違えてコピーしないように）
+    @Test func hidesTheOriginalOfAMaskedCopy() async throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let urls = ["Screenshot 1.png", "Screenshot 1 2.png"].map { folder.appending(path: $0) }
+        for url in urls { try pngData(width: 40, height: 20).write(to: url) }
+        let picture = try #require(ShotFiles.picture(at: urls[0]))
+        let masked = try ShotFiles.saveMasked(picture, [CGRect(x: 0, y: 0, width: 10, height: 10)], of: urls[0], replacing: nil)
+        let recent = RecentShots()
+        recent.load(from: folder)
+        try await eventually { Set(recent.all.map(\.url.lastPathComponent)) == [masked.lastPathComponent, "Screenshot 1 2.png"] }
+    }
 }
 
 /// 閉じたら、前に使っていたアプリに戻す

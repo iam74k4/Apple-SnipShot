@@ -8,7 +8,7 @@ import SwiftUI
 final class RecentShots {
     /// 一覧に見せる数
     private static let limit = 6
-    /// 見つけたもの全部（新しい順）。トレイに並べるものは、見せる6つより後ろからも選ぶことがある
+    /// 見つけたもの全部（新しい順）。塗った写しがあれば、元のほうは入れない。トレイに並べるものは、見せる6つより後ろからも選ぶことがある
     private(set) var all: [ScreenshotItem] = []
     /// 一覧に見せるもの
     var items: [ScreenshotItem] { Array(all.prefix(Self.limit)) }
@@ -52,7 +52,7 @@ final class RecentShots {
                 self.onUnreadable?()
                 return
             }
-            self.all = found
+            self.all = ShotFiles.withoutMaskedOriginals(found)
             self.hasLoaded = true
             self.thumbnails.show(self.items, for: .menu)
         }
