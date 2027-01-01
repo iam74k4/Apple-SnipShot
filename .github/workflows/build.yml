@@ -30,6 +30,13 @@ jobs:
         run: make test
         env:
           SNIPTUCK_FRAMES: ${{ runner.temp }}/frames
+      # テストがプロセスごと落ちると、どこで落ちたかはこの記録にしか残らない（書かれるまで数秒かかる）
+      - name: 落ちた場所の記録を集める
+        if: failure()
+        run: |
+          sleep 10
+          mkdir -p "$RUNNER_TEMP/frames"
+          cp ~/Library/Logs/DiagnosticReports/*.ips "$RUNNER_TEMP/frames/" 2>/dev/null || echo "記録は無い"
       # 動きの途中のコマ。macOS の版で見え方が違うので、落ちたときに見られるようにする
       - name: 落ちたときのコマを残す
         if: failure()
