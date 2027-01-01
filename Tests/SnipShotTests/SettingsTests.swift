@@ -1,5 +1,5 @@
 import AppKit
-@testable import SnipTuck
+@testable import SnipShot
 import ServiceManagement
 import SwiftUI
 import Testing
@@ -88,7 +88,7 @@ import Testing
     @Test func staysLostUntilTheFolderCanBeListed() throws {
         try withDefaults { defaults in
             var canList = false, changes = 0
-            let folder = URL(filePath: "/SnipTuckTests/shots", directoryHint: .isDirectory)
+            let folder = URL(filePath: "/SnipShotTests/shots", directoryHint: .isDirectory)
             let access = FolderAccess(defaults: defaults, makeBookmark: { _ in Data([1]) }, resolveBookmark: { _ in (folder, false) },
                                       isReadable: { _ in true }, canList: { _ in canList }, disconnectedVolume: { _ in nil })
             access.adopt(folder)
@@ -129,7 +129,7 @@ import Testing
             let first = makeAccess(defaults)
             first.restore()
             #expect(first.folder == nil && !first.isLost && !first.hasChosen)
-            let folder = URL(filePath: "/SnipTuckTests/shots", directoryHint: .isDirectory)
+            let folder = URL(filePath: "/SnipShotTests/shots", directoryHint: .isDirectory)
             #expect(first.adopt(folder))
             let second = makeAccess(defaults)
             second.restore()
@@ -142,14 +142,14 @@ import Testing
         try withDefaults { defaults in
             let first = makeAccess(defaults)
             #expect(!first.awaitsFirstShot)
-            let folder = URL(filePath: "/SnipTuckTests/shots", directoryHint: .isDirectory)
+            let folder = URL(filePath: "/SnipShotTests/shots", directoryHint: .isDirectory)
             first.adopt(folder)
             #expect(first.awaitsFirstShot && makeAccess(defaults).awaitsFirstShot)
             first.shotArrived()
             #expect(!first.awaitsFirstShot && !makeAccess(defaults).awaitsFirstShot)
             first.adopt(folder)
             #expect(!first.awaitsFirstShot)
-            first.adopt(URL(filePath: "/SnipTuckTests/other", directoryHint: .isDirectory))
+            first.adopt(URL(filePath: "/SnipShotTests/other", directoryHint: .isDirectory))
             #expect(first.awaitsFirstShot)
         }
     }
@@ -161,7 +161,7 @@ import Testing
             let access = makeAccess(defaults, isReadable: { _ in isReadable })
             var changes = 0
             access.onChange = { changes += 1 }
-            access.adopt(URL(filePath: "/SnipTuckTests/shots", directoryHint: .isDirectory))
+            access.adopt(URL(filePath: "/SnipShotTests/shots", directoryHint: .isDirectory))
             isReadable = false
             access.markLost()
             #expect(access.isLost && access.folder == nil && access.hasChosen)
@@ -212,7 +212,7 @@ import Testing
         CGImageDestinationAddImageFromSource(destination, source, 0, nil)
         try #require(CGImageDestinationFinalize(destination))
         let original = try Data(contentsOf: url)
-        let pasteboard = NSPasteboard(name: .init("SnipTuckTests-\(UUID().uuidString)"))
+        let pasteboard = NSPasteboard(name: .init("SnipShotTests-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
         #expect(ShotFiles.write([ScreenshotItem(url: url, date: .now)], to: pasteboard))
         try FileManager.default.removeItem(at: url)
@@ -226,7 +226,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: url) }
         let png = try pngData()
         try png.write(to: url)
-        let pasteboard = NSPasteboard(name: .init("SnipTuckTests-\(UUID().uuidString)"))
+        let pasteboard = NSPasteboard(name: .init("SnipShotTests-\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }
         #expect(ShotFiles.write([ScreenshotItem(url: url, date: .now)], to: pasteboard))
         #expect(pasteboard.data(forType: .png) == png)

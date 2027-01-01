@@ -1,5 +1,5 @@
 import AppKit
-@testable import SnipTuck
+@testable import SnipShot
 import SwiftUI
 import Testing
 
@@ -19,7 +19,7 @@ import Testing
 
     /// 本物のフォルダに、撮ったものを置いたトレイ
     private func make(_ count: Int = 1) async throws -> (Masker, ShelfController, Log, URL) {
-        let folder = try temporaryFolder("SnipTuckMask"), log = Log(), reading = found
+        let folder = try temporaryFolder("SnipShotMask"), log = Log(), reading = found
         let shelf = ShelfController()
         shelf.screens = { [hiddenScreen] }
         shelf.mouseLocation = { CGPoint(x: hiddenScreen.frame.midX, y: 400) }
@@ -193,68 +193,71 @@ private func blankPicture(_ width: Int, _ height: Int) throws -> ShotFiles.Pictu
     return .init(image: try #require(context.makeImage()), scale: 2)
 }
 
-/// 塗る面を、本物のクリックとドラッグで動かす
-@MainActor
-@Suite(.serialized) struct MaskCanvasTests {
-    @Test func clickingAndDraggingPaint() async throws {
-        let image = try #require(NSImage(size: CGSize(width: 400, height: 200), flipped: true) { NSColor.white.setFill(); $0.fill(); return true }.cgImage(forProposedRect: nil, context: nil, hints: nil))
-        let words: [SecretReader.Word] = [.init(rect: CGRect(x: 20, y: 20, width: 80, height: 20), line: 0), .init(rect: CGRect(x: 110, y: 20, width: 80, height: 20), line: 0)]
-        let item = ScreenshotItem(url: URL(filePath: "/tmp/Screenshot.png"), date: Date())
-        let editor = MaskEditor(item: item, picture: .init(image: image, scale: 2), edit: MaskEdit(size: CGSize(width: 400, height: 200), words: words))
-        // 画像の半分の大きさで見せる（2画素が1pt）
-        let window = NSPanel(contentRect: CGRect(origin: hiddenScreen.frame.origin, size: CGSize(width: 200, height: 100)), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = ShelfHostingView(rootView: MaskCanvas(editor: editor, size: CGSize(width: 200, height: 100)))
-        window.orderFrontRegardless()
-        defer { window.close() }
-        func stroke(_ points: CGPoint...) async throws {
-            for (index, point) in (points + [points[points.count - 1]]).enumerated() {
-                let type: NSEvent.EventType = index == 0 ? .leftMouseDown : index == points.count ? .leftMouseUp : .leftMouseDragged
-                NSApp.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: point.x / 2, y: 100 - point.y / 2), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+/// InteractionTests と続けて流す。どちらもマウスを押すので、重なると、片方が押している間にもう片方の「押した」が届かない
+extension InteractionTests {
+    /// 塗る面を、本物のクリックとドラッグで動かす
+    @MainActor
+    @Suite(.serialized) struct MaskCanvasTests {
+        @Test func clickingAndDraggingPaint() async throws {
+            let image = try #require(NSImage(size: CGSize(width: 400, height: 200), flipped: true) { NSColor.white.setFill(); $0.fill(); return true }.cgImage(forProposedRect: nil, context: nil, hints: nil))
+            let words: [SecretReader.Word] = [.init(rect: CGRect(x: 20, y: 20, width: 80, height: 20), line: 0), .init(rect: CGRect(x: 110, y: 20, width: 80, height: 20), line: 0)]
+            let item = ScreenshotItem(url: URL(filePath: "/tmp/Screenshot.png"), date: Date())
+            let editor = MaskEditor(item: item, picture: .init(image: image, scale: 2), edit: MaskEdit(size: CGSize(width: 400, height: 200), words: words))
+            // 画像の半分の大きさで見せる（2画素が1pt）
+            let window = NSPanel(contentRect: CGRect(origin: hiddenScreen.frame.origin, size: CGSize(width: 200, height: 100)), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = ShelfHostingView(rootView: MaskCanvas(editor: editor, size: CGSize(width: 200, height: 100)))
+            window.orderFrontRegardless()
+            defer { window.close() }
+            func stroke(_ points: CGPoint...) async throws {
+                for (index, point) in (points + [points[points.count - 1]]).enumerated() {
+                    let type: NSEvent.EventType = index == 0 ? .leftMouseDown : index == points.count ? .leftMouseUp : .leftMouseDragged
+                    NSApp.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: point.x / 2, y: 100 - point.y / 2), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+                    try await Task.sleep(for: .milliseconds(30))
+                }
+            }
+            try await Task.sleep(for: .milliseconds(200))
+            try await stroke(CGPoint(x: 40, y: 30))
+            #expect(editor.edit.marks == [words[0].rect])
+            try await stroke(CGPoint(x: 40, y: 30))
+            #expect(editor.edit.marks.isEmpty)
+            try await stroke(CGPoint(x: 40, y: 30), CGPoint(x: 100, y: 30), CGPoint(x: 150, y: 30))
+            #expect(editor.edit.marks == [CGRect(x: 20, y: 20, width: 170, height: 20)])
+            try await stroke(CGPoint(x: 60, y: 90), CGPoint(x: 150, y: 130), CGPoint(x: 260, y: 180))
+            #expect(editor.edit.marks.last == CGRect(x: 60, y: 90, width: 200, height: 90))
+            editor.isSaving = true
+            try await stroke(CGPoint(x: 40, y: 30))
+            #expect(editor.edit.marks.count == 2)
+        }
+
+        /// 送った先でも、押した所の単語が塗れる
+        @Test func paintsAfterScrolling() async throws {
+            let picture = try blankPicture(1000, 6000), word = SecretReader.Word(rect: CGRect(x: 100, y: 5800, width: 400, height: 60), line: 0)
+            let item = ScreenshotItem(url: URL(filePath: "/tmp/Screenshot.png"), date: Date())
+            let editor = MaskEditor(item: item, picture: picture, edit: MaskEdit(size: CGSize(width: 1000, height: 6000), words: [word]))
+            let hosting = NSHostingView(rootView: MaskView(editor: editor, fit: .init(picture, in: CGSize(width: 1200, height: 800)), onCancel: {}, onFinish: {}))
+            let window = NSPanel(contentRect: CGRect(origin: hiddenScreen.frame.origin, size: hosting.fittingSize), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = hosting
+            window.orderFrontRegardless()
+            defer { window.close() }
+            try await Task.sleep(for: .milliseconds(200))
+            func scroller(in view: NSView) -> NSScrollView? { view as? NSScrollView ?? view.subviews.lazy.compactMap(scroller).first }
+            let scroll = try #require(scroller(in: hosting)), document = try #require(scroll.documentView)
+            #expect(document.frame.height == 3000)
+            document.scroll(CGPoint(x: 0, y: document.isFlipped ? 3000 : 0))
+            scroll.reflectScrolledClipView(scroll.contentView)
+            try await Task.sleep(for: .milliseconds(200))
+            let left = (document.frame.width - 500) / 2, y = 5830.0 / 2
+            let point = document.convert(CGPoint(x: left + 100, y: document.isFlipped ? y : 3000 - y), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                NSApp.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
                 try await Task.sleep(for: .milliseconds(30))
             }
+            #expect(editor.edit.marks == [word.rect])
         }
-        try await Task.sleep(for: .milliseconds(200))
-        try await stroke(CGPoint(x: 40, y: 30))
-        #expect(editor.edit.marks == [words[0].rect])
-        try await stroke(CGPoint(x: 40, y: 30))
-        #expect(editor.edit.marks.isEmpty)
-        try await stroke(CGPoint(x: 40, y: 30), CGPoint(x: 100, y: 30), CGPoint(x: 150, y: 30))
-        #expect(editor.edit.marks == [CGRect(x: 20, y: 20, width: 170, height: 20)])
-        try await stroke(CGPoint(x: 60, y: 90), CGPoint(x: 150, y: 130), CGPoint(x: 260, y: 180))
-        #expect(editor.edit.marks.last == CGRect(x: 60, y: 90, width: 200, height: 90))
-        editor.isSaving = true
-        try await stroke(CGPoint(x: 40, y: 30))
-        #expect(editor.edit.marks.count == 2)
-    }
-
-    /// 送った先でも、押した所の単語が塗れる
-    @Test func paintsAfterScrolling() async throws {
-        let picture = try blankPicture(1000, 6000), word = SecretReader.Word(rect: CGRect(x: 100, y: 5800, width: 400, height: 60), line: 0)
-        let item = ScreenshotItem(url: URL(filePath: "/tmp/Screenshot.png"), date: Date())
-        let editor = MaskEditor(item: item, picture: picture, edit: MaskEdit(size: CGSize(width: 1000, height: 6000), words: [word]))
-        let hosting = NSHostingView(rootView: MaskView(editor: editor, fit: .init(picture, in: CGSize(width: 1200, height: 800)), onCancel: {}, onFinish: {}))
-        let window = NSPanel(contentRect: CGRect(origin: hiddenScreen.frame.origin, size: hosting.fittingSize), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = hosting
-        window.orderFrontRegardless()
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(200))
-        func scroller(in view: NSView) -> NSScrollView? { view as? NSScrollView ?? view.subviews.lazy.compactMap(scroller).first }
-        let scroll = try #require(scroller(in: hosting)), document = try #require(scroll.documentView)
-        #expect(document.frame.height == 3000)
-        document.scroll(CGPoint(x: 0, y: document.isFlipped ? 3000 : 0))
-        scroll.reflectScrolledClipView(scroll.contentView)
-        try await Task.sleep(for: .milliseconds(200))
-        let left = (document.frame.width - 500) / 2, y = 5830.0 / 2
-        let point = document.convert(CGPoint(x: left + 100, y: document.isFlipped ? y : 3000 - y), to: nil)
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            NSApp.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
-            try await Task.sleep(for: .milliseconds(30))
-        }
-        #expect(editor.edit.marks == [word.rect])
     }
 }
 

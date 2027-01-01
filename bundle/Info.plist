@@ -6,13 +6,13 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleName</key>
-    <string>SnipTuck</string>
+    <string>SnipShot</string>
     <key>CFBundleDisplayName</key>
-    <string>SnipTuck</string>
+    <string>SnipShot</string>
     <key>CFBundleIdentifier</key>
-    <string>com.iam74k4.SnipTuck</string>
+    <string>com.iam74k4.SnipShot</string>
     <key>CFBundleExecutable</key>
-    <string>SnipTuck</string>
+    <string>SnipShot</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

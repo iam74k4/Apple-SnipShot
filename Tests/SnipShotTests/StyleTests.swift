@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
-@testable import SnipTuck
+@testable import SnipShot
 
 /// 差し色は使う人が選ぶので、どれを選んでも、その上の文字が読めることを確かめる
 @MainActor

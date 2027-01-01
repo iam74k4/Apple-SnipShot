@@ -29,7 +29,7 @@ jobs:
       - name: テスト
         run: make test
         env:
-          SNIPTUCK_FRAMES: ${{ runner.temp }}/frames
+          SNIPSHOT_FRAMES: ${{ runner.temp }}/frames
       # テストがプロセスごと落ちると、どこで落ちたかはこの記録にしか残らない（書かれるまで数秒かかる）
       - name: 落ちた場所の記録を集める
         if: failure()
