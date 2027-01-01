@@ -697,6 +697,25 @@ import Testing
         #expect(returned.count == 2)
     }
 
+    /// メニューが出ている間は戻さない。1枚を選んで閉じたときは、閉じる動きの途中でも戻す（すぐ押した ⌘V が届くように）
+    @Test func returnsWithoutWaitingForTheMenuToFinishClosing() async throws {
+        let (focus, other) = try make()
+        var returned: [NSRunningApplication] = []
+        focus.activate = { returned.append($0) }
+        focus.isMenuShown = { true }
+        focus.giveBack(pastWindows: true)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(returned.isEmpty)
+        focus.giveBack(closingMenu: true)
+        try await eventually { returned == [other] }
+        focus.hasWindows = { true }
+        focus.giveBack(closingMenu: true)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(returned.count == 1)
+        focus.giveBack(pastWindows: true, closingMenu: true)
+        try await eventually { returned == [other, other] }
+    }
+
     @Test func neverReturnsToTheLockScreen() async throws {
         let (focus, other) = try make()
         guard let lock = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.loginwindow" }) else { return }
