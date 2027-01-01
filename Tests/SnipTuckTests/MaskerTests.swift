@@ -277,7 +277,7 @@ private func blankPicture(_ width: Int, _ height: Int) throws -> ShotFiles.Pictu
 }
 
 /// 本物の文字認識で、描いた文字を見つけて塗りつぶせる。最初の1回は準備に時間がかかるので、ほかのテストを止めないように裏で走らせる
-@Suite struct SecretReaderTests {
+@Suite(.serialized) struct SecretReaderTests {
     private static func picture() -> CGImage? {
         NSImage(size: CGSize(width: 1200, height: 240), flipped: true) { rect in
             NSColor.white.setFill()

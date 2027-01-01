@@ -35,6 +35,9 @@ enum SecretReader {
         return Reading(found: found, words: words)
     }
 
+    /// 1つずつ読む。読んでいる途中でやめて別の1枚を開くと、前の分がまだ動いていることがある
+    private static let turn = NSLock()
+
     private static func recognize(_ image: CGImage, in area: CGRect, isSmall: Bool) throws -> [Text] {
         guard let part = image.cropping(to: area) else { return [] }
         let request = VNRecognizeTextRequest()
@@ -42,7 +45,8 @@ enum SecretReader {
         request.recognitionLanguages = ["ja-JP", "en-US"]
         // 直されると、番号や鍵の文字が変わる
         request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: isSmall ? enlarged(part) ?? part : part).perform([request])
+        let handler = VNImageRequestHandler(cgImage: isSmall ? enlarged(part) ?? part : part)
+        try turn.withLock { try handler.perform([request]) }
         return (request.results ?? []).compactMap { $0.topCandidates(1).first }.map { Text(text: $0, area: area) }
     }
 
