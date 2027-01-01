@@ -31,7 +31,7 @@ final class TraceShade {
         dim.fillRule = .evenOdd
         dim.fillColor = NSColor.black.withAlphaComponent(0.3).cgColor
         edge.fillColor = nil
-        edge.strokeColor = NSColor(Style.accent).cgColor
+        edge.strokeColor = NSColor.controlAccentColor.cgColor
         edge.lineWidth = 1.5
         label.backgroundColor = NSColor.black.withAlphaComponent(0.75).cgColor
         label.cornerRadius = 4

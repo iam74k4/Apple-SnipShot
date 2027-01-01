@@ -135,8 +135,9 @@ struct ShelfView: View {
                 .monospacedDigit()
                 .foregroundStyle(Style.onAccent)
                 .frame(width: size, height: size)
-                .background(Style.accent, in: Circle())
-                .overlay(Circle().strokeBorder(.white, lineWidth: size * 0.075))
+                .background(Style.accentFill, in: Circle())
+                .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
         }
@@ -202,13 +203,13 @@ struct ShelfView: View {
         Text(ScreenshotLabel.text(for: item, now: store.now))
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
-            .foregroundStyle(.white.opacity(0.88))
+            .foregroundStyle(Style.onChip)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 9)
             .frame(height: Layout.captionHeight)
             .background(Style.chip, in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.5))
+            .overlay(Capsule().strokeBorder(Style.chipEdge, lineWidth: 0.5))
             // 絵より広くしない（絵の端が、ほかの1枚とずれる）
             .frame(maxWidth: store.fit.thumbnailSize.width)
             .accessibilityHidden(true)
@@ -260,12 +261,12 @@ struct ShelfView: View {
                     if isHovered {
                         Text(tr("クリックでコピー"))
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Style.onAccent)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 3)
-                            .background(.black.opacity(0.78), in: Capsule())
+                            .background(Style.accentFill, in: Capsule())
                             .padding(.bottom, 7)
                             .transition(.opacity)
                             .accessibilityHidden(true)
@@ -404,18 +405,16 @@ struct CloseBadge: View {
     let action: () -> Void
 
     var body: some View {
-        CornerBadge(symbol: isDestructive ? "trash.fill" : "xmark", size: isDestructive ? 9.5 : 8.5, color: isDestructive ? Style.destructive : CornerBadge.plain, help: help, action: action)
+        CornerBadge(symbol: isDestructive ? "trash.fill" : "xmark", size: isDestructive ? 9.5 : 8.5, isDestructive: isDestructive, help: help, action: action)
             .offset(x: -7, y: -7)
     }
 }
 
 /// 乗せた1枚の角に出す、丸い印
 struct CornerBadge: View {
-    static let plain = Color(white: 0.24)
-
     let symbol: String
     var size: CGFloat = 9
-    var color = Self.plain
+    var isDestructive = false
     let help: String
     let action: () -> Void
 
@@ -423,10 +422,10 @@ struct CornerBadge: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(isDestructive ? .white : Style.onChip)
                 .frame(width: 20, height: 20)
-                .background(color, in: Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 0.5))
+                .background(isDestructive ? Style.destructive : Style.chip, in: Circle())
+                .overlay(Circle().strokeBorder(isDestructive ? .white.opacity(0.3) : Style.chipEdge, lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                 .contentShape(Circle())
         }
@@ -435,7 +434,7 @@ struct CornerBadge: View {
     }
 }
 
-/// 画像を枠いっぱいに見せる。縦横の比が違う画像は、余りを同じ画像をぼかしたもので埋める（空いた帯を作らない）
+/// 画像を枠に収めて見せる。縦横の比が違う画像の余りは、無地にする
 struct ShotThumbnail: View {
     let image: NSImage?
     let isVideo: Bool
@@ -454,20 +453,9 @@ struct ShotFace: View {
     let radius: CGFloat
 
     var body: some View {
-        Color(white: 0.16)
+        Style.mat
             .overlay {
-                if let image {
-                    Image(nsImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                        .blur(radius: 12, opaque: true)
-                        .opacity(0.55)
-                        .clipped()
-                    Image(nsImage: image)
-                        .resizable()
-                        .scaledToFit()
-                }
+                if let image { Image(nsImage: image).resizable().scaledToFit() }
             }
             .overlay {
                 if isVideo { GeometryReader { proxy in PlayMark(size: max(proxy.size.height * 0.2, 11)).frame(width: proxy.size.width, height: proxy.size.height) } }
@@ -498,16 +486,16 @@ struct ShelfFrameReader: View {
     }
 }
 
-/// 暗い地の札の形（「○枚まとめて」「すべて外す」）
+/// 札の形（「○枚まとめて」「すべて外す」）
 struct ShelfChip: ViewModifier {
     var isHovered = false
     var isPressed = false
 
     func body(content: Content) -> some View {
         content
-            .foregroundStyle(.white.opacity(isPressed ? 0.65 : 0.92))
-            .background(Capsule().fill(isHovered ? Color(white: 0.22) : Style.chip))
-            .overlay(Capsule().strokeBorder(.white.opacity(isHovered ? 0.24 : 0.14), lineWidth: 0.5))
+            .foregroundStyle(Style.onChip.opacity(isPressed ? 0.65 : 1))
+            .background(Capsule().fill(isHovered ? Style.chipHovered : Style.chip))
+            .overlay(Capsule().strokeBorder(Style.chipEdge, lineWidth: 0.5))
             .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
             .contentShape(Capsule())
             .scaleEffect(isPressed ? 0.97 : 1)

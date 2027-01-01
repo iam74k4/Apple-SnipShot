@@ -131,7 +131,8 @@ import Testing
         // なぞって撮る設定を入れて、まだ許可していないとき
         preferences.tracesToCapture = true
         try await save("settings-permission", SettingsView(preferences: preferences, access: access(chosen: true), recent: RecentShots(), launchAtLogin: LaunchAtLogin(), permission: ScreenPermission(check: { false }), onChooseFolder: {}))
-        try await save("toast", ToastView(text: tr("スクリーンショットをコピーしました")))
+        try await save("toast", ToastView(text: tr("スクリーンショットをコピーしました"), isCopy: true))
+        try await save("toast-light", ToastView(text: tr("スクリーンショットをコピーしました"), isCopy: true), dark: false)
     }
 
     @Test func mask() async throws {

@@ -9,8 +9,9 @@ final class Toast {
     static let duration: TimeInterval = 1.8
     static let bottomInset: CGFloat = 80
 
-    func show(_ text: String) {
-        let hosting = NSHostingView(rootView: ToastView(text: text))
+    /// isCopy: コピーできたときは、差し色の印を付ける
+    func show(_ text: String, isCopy: Bool = false) {
+        let hosting = NSHostingView(rootView: ToastView(text: text, isCopy: isCopy))
         let size = hosting.fittingSize
         let panel = self.panel ?? NSPanel.passive()
         self.panel = panel
@@ -40,17 +41,21 @@ enum VoiceOver {
 
 struct ToastView: View {
     let text: String
+    var isCopy = false
 
     var body: some View {
-        Text(text)
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .frame(height: 42)
-            .background(Color(white: 0.07).opacity(0.95), in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.24), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.3), radius: 8, y: 3)
-            .padding(14)
-            .fixedSize()
+        HStack(spacing: 8) {
+            if isCopy { Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(Style.accent) }
+            Text(text)
+        }
+        .font(.system(size: 14, weight: .medium))
+        .foregroundStyle(Style.onChip)
+        .padding(.horizontal, 20)
+        .frame(height: 42)
+        .background(Style.chip, in: Capsule())
+        .overlay(Capsule().strokeBorder(Style.chipEdge, lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.3), radius: 8, y: 3)
+        .padding(14)
+        .fixedSize()
     }
 }
