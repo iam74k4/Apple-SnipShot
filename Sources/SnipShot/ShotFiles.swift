@@ -3,14 +3,14 @@ import ImageIO
 import QuickLookThumbnailing
 import UniformTypeIdentifiers
 
-/// 裏で読んだサムネイルをメインスレッドへ渡す箱（CGImage は読んだ後に変えない）
+/// 裏で読んだサムネールをメインスレッドへ渡す箱（CGImage は読んだ後に変えない）
 struct ThumbnailBox: @unchecked Sendable {
     let image: CGImage?
 }
 
 /// スクリーンショットのファイルを扱う（小さく読む・クリップボードに入れる）
 enum ShotFiles {
-    /// サムネイルの長い辺の画素数（Retina で 184pt を描ける大きさ）
+    /// サムネールの長い辺の画素数（Retina で 184pt を描ける大きさ）
     static let thumbnailPixels = 420
 
     /// 中身が変わった時刻

@@ -1,4 +1,4 @@
-/* 英語の訳。キーは画面の日本語の原文そのもの（Sources/SnipTuck の tr("…")）。抜けは LocalizationTests が見つける */
+/* 英語の訳。キーは画面の日本語の原文そのもの（Sources/SnipShot の tr("…")）。抜けは LocalizationTests が見つける */
 
 /* トレイ */
 "スクリーンショットのトレイ" = "Screenshot Tray";
@@ -53,7 +53,7 @@
 "option + command でなぞって撮る" = "Hold option + command to capture";
 "押したままクリックせずになぞり、離すと撮れます。" = "Hold both keys, move the pointer without clicking, and let go.";
 "画面収録の許可が必要です" = "Needs Screen Recording permission";
-"システム設定で SnipTuck をオンにしてください。始まらないときは、開き直してください。" = "Turn on SnipTuck in System Settings. If it doesn’t start, reopen SnipTuck.";
+"システム設定で SnipShot をオンにしてください。始まらないときは、開き直してください。" = "Turn on SnipShot in System Settings. If it doesn’t start, reopen SnipShot.";
 "システム設定を開く" = "Open System Settings";
 "クリックでやめる" = "Click to cancel";
 "スクリーンショット %@" = "Screenshot %@";
@@ -72,7 +72,7 @@
 "このフォルダを使う" = "Use This Folder";
 
 /* メニューバー */
-"SnipTuck のメニュー" = "SnipTuck menu";
+"SnipShot のメニュー" = "SnipShot menu";
 "最近のスクショ" = "Recent Screenshots";
 "スクショの保存先を選んでください。" = "Choose where your screenshots are saved.";
 "スクリーンショットはまだありません" = "No screenshots yet";
@@ -81,7 +81,7 @@
 "新しい%lld枚をトレイに並べる" = "Put the Latest %lld in the Tray";
 "フォルダを開く" = "Open Folder";
 "設定…" = "Settings…";
-"SnipTuck を終了" = "Quit SnipTuck";
+"SnipShot を終了" = "Quit SnipShot";
 "編集" = "Edit";
 "カット" = "Cut";
 "ペースト" = "Paste";
@@ -91,12 +91,12 @@
 "ウインドウを閉じる" = "Close Window";
 
 /* 初回の設定 */
-"SnipTuck へようこそ" = "Welcome to SnipTuck";
+"SnipShot へようこそ" = "Welcome to SnipShot";
 "撮ったスクショを画面の隅に残す" = "Keep your screenshots within reach";
 "スクショの保存先を選ぶ" = "Choose your screenshots folder";
 "通常はデスクトップです。" = "It’s usually the Desktop.";
 "変更…" = "Change…";
-"macOS のサムネイルをオフにする" = "Turn off the macOS thumbnail";
+"macOS のサムネールをオフにする" = "Turn off the macOS thumbnail";
 "⇧⌘5 の「オプション」でこの項目のチェックを外すと、撮ってすぐトレイに出ます。" = "Press ⇧⌘5, open Options, and uncheck Show Floating Thumbnail. Screenshots then reach the tray right away.";
 "オプション" = "Options";
 "フローティングサムネールを表示" = "Show Floating Thumbnail";
@@ -111,7 +111,7 @@
 "はじめる" = "Get Started";
 
 /* 設定 */
-"SnipTuck の設定" = "SnipTuck Settings";
+"SnipShot の設定" = "SnipShot Settings";
 "トレイ" = "Tray";
 "撮ったスクショをトレイに残す" = "Keep screenshots in the tray";
 "オフにするとトレイが空になります。" = "Turning this off empties the tray.";
@@ -133,7 +133,7 @@
 "まだ届いていません。⇧⌘4 で1枚撮って確かめてください。" = "Nothing has arrived yet. Press ⇧⌘4 to take one and check.";
 "未選択" = "Not chosen";
 "手順を見る" = "Show How";
-"macOS のサムネイル" = "macOS thumbnail";
+"macOS のサムネール" = "macOS thumbnail";
 "オフにすると、撮ってすぐトレイに出ます。" = "Turn it off so screenshots reach the tray right away.";
 "起動" = "Startup";
 "ログイン時に開く" = "Open at login";

@@ -8,7 +8,7 @@ App Store Connect の欄に、そのまま貼る文案です。動きが変わ�
 
 | 欄 | 上限 | 日本語 | 英語 |
 |---|---|---|---|
-| 名前 | 30文字 | 8 | 8 |
+| 名前 | 30文字 | 25 | 25 |
 | 副題 | 30文字 | 15 | 28 |
 | 宣伝文 | 170文字 | 45 | 91 |
 | 説明文 | 4000文字 | 636 | 1387 |
@@ -21,7 +21,7 @@ App Store Connect の欄に、そのまま貼る文案です。動きが変わ�
 ### 名前
 
 ```text
-SnipTuck
+SnipShot: Screenshot Tray
 ```
 
 ### 副題
@@ -89,7 +89,7 @@ SnipTuck
 ### 名前
 
 ```text
-SnipTuck
+SnipShot: Screenshot Tray
 ```
 
 ### 副題
@@ -133,7 +133,7 @@ BEFORE YOU START
 1. Choose where your screenshots are saved (usually the Desktop)
 2. Press Shift-Command-5, open Options, and turn off Show Floating Thumbnail. With it on, screenshots reach the tray a few seconds late
 
-SnipTuck makes no network connections.
+SnipShot makes no network connections.
 ```
 
 ### キーワード
@@ -150,7 +150,7 @@ This is the first version.
 
 ## 動画と画像
 
-2027-01-01 に、新しい配色の版を macOS の既定の壁紙の上で撮り直した。App Store Connect に入っているのは 2026-12-28 の前のもので、差し替えはまだ。撮り方の決まりは skill `app-promo-media`。
+2027-01-01 に、新しい配色の版を macOS の既定の壁紙の上で撮り直した。`4-menu` と `5-settings` には前の名前（SnipTuck）が写っているので、撮り直してから App Store Connect に入れる。撮り方の決まりは skill `app-promo-media`。
 
 - 置き場は `marketing/app-store/ja` と `en`。動画は大きいので git に入れない
 - トレイは撮影に写らない。デバッグ版を `--capturable` で開いて撮る

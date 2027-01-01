@@ -1,5 +1,5 @@
 import Foundation
-@testable import SnipTuck
+@testable import SnipShot
 import Testing
 
 /// 画面の文言（tr("…")）と英語の訳がそろっているか
@@ -7,7 +7,7 @@ import Testing
     private static let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
     private func keysInSource() throws -> Set<String> {
-        let folder = Self.root.appending(path: "Sources/SnipTuck")
+        let folder = Self.root.appending(path: "Sources/SnipShot")
         var keys: Set<String> = []
         for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where file.pathExtension == "swift" {
             let source = try String(contentsOf: file, encoding: .utf8)
@@ -46,7 +46,7 @@ import Testing
     /// 画面に出す日本語が、tr を通らずに書かれていないか
     /// （隠したいものを見分けるための言葉は、画面に出ない）
     @Test func noJapaneseIsShownWithoutTranslation() throws {
-        let folder = Self.root.appending(path: "Sources/SnipTuck")
+        let folder = Self.root.appending(path: "Sources/SnipShot")
         for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where file.pathExtension == "swift" && !["SecretRules.swift", "SecretWords.swift"].contains(file.lastPathComponent) {
             for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") {
                 let code = line.replacing(#/\/\/.*$/#, with: "").replacing(#/\btr\("(?:[^"\\]|\\.)*"/#, with: "")

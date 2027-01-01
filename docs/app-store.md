@@ -2,14 +2,14 @@
 
 ## サンドボックスで確かめたこと（2026-12-26、macOS 27.2.1）
 
-App Store のアプリはサンドボックスが必須なので、開発中もいつも同じ条件（`bundle/SnipTuck.entitlements`）で動かす。
+App Store のアプリはサンドボックスが必須なので、開発中もいつも同じ条件（`bundle/SnipShot.entitlements`）で動かす。
 
 | こと | 結果 |
 |---|---|
 | macOS の撮影の設定（`com.apple.screencapture`）を読む | できない。保存先は利用者に選んでもらう |
 | 選ぶ前にフォルダを読む | できない |
 | 選んだフォルダの許可を覚え、起動し直しても使う | できる |
-| 一覧・スクショの印（拡張属性）・画像・QuickLook のサムネイル | できる |
+| 一覧・スクショの印（拡張属性）・画像・QuickLook のサムネール | できる |
 | フォルダの変化を見張る | できる（ファイルが保存されてから約0.4秒でトレイに出る） |
 | ゴミ箱に入れる | できる（確認用の小さなアプリで試した） |
 | フォルダの名前を変えた・完全に消した | 名前を変えたら動いた先で続ける。消したら選び直しの知らせを出し、15秒ごとに確かめ直す |
@@ -29,32 +29,34 @@ App Store のアプリはサンドボックスが必須なので、開発中も�
 - なぞって撮る（2026-12-27 に足した）: 本物の許可の画面、本物のポインタとキー、本物の撮影。確かめたのは、始める・やめる決まり（自動テスト）と、サンドボックスの中で画像を選んだフォルダに保存し、印を付け、トレイに積むところまで（見本の画像を使った）
 - 何枚かをまとめて引っ張り、サンドボックスの中で動くほかのアプリ（メールなど）に渡すこと
 
-macOS のサムネイルは、アプリからは切れない見込み（設定を読めないことは確かめた。書けないことは試していない）。出ている間はファイルが保存されないので、初回の設定と設定画面で切り方を見せている。
+macOS のサムネールは、アプリからは切れない見込み（設定を読めないことは確かめた。書けないことは試していない）。出ている間はファイルが保存されないので、初回の設定と設定画面で切り方を見せている。
 
 ## 出すまでに要るもの
 
 1. App Store Connect とデベロッパサイトで
-   - 済み（2026-12-28）: App ID `com.iam74k4.SnipTuck`（足した機能は無い）、アプリの登録（Apple ID `6852795574`）、日英の文・画像・動画、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（中国本土を除く 174 の国と地域）、プライバシーの回答（「データを収集しない」。公開済み）、審査の連絡先と審査メモ、手動での公開、作品のページ（下の「公開ページ」）
-   - プロビジョニングプロファイル「SnipTuck Mac App Store」は作成済み（2027-08-22 まで。証明書は AppMixer と同じ Apple Distribution）。デベロッパサイトからダウンロードして、`SnipTuck.provisionprofile` の名前でこのフォルダに置く（git には入れない）
-   - 名前は登録できた。日米の App Store・J-PlatPat・USPTO に同じ名前が無いことも見た（2026-12-28）。似た名前の商標までは調べていない。名前を変えるなら、バンドル ID も先に変える（1つでもアップロードすると変えられない）
+   - 2027-01-01 に、名前を SnipTuck から SnipShot に変えた。バンドル ID は変えられないので、`com.iam74k4.SnipShot` で登録し直した。前の登録（Apple ID `6852795574`）は使わない
+   - 済み（2027-01-01）: App ID `com.iam74k4.SnipShot`（足した機能は無い）、アプリの登録（Apple ID `6855128173`、SKU `SnipShot`、主な言語は英語）、作品のページ（下の「公開ページ」）
+   - まだ: プロビジョニングプロファイルと、登録の中身。前の登録と同じ答えを入れる: 日英の文・画像・動画、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（中国本土を除く 174 の国と地域）、プライバシーの回答（「データを収集しない」）、審査の連絡先と審査メモ、手動での公開
+   - プロビジョニングプロファイルは、デベロッパサイトからダウンロードして、`SnipShot.provisionprofile` の名前でこのフォルダに置く（git には入れない）。証明書は AppMixer と同じ Apple Distribution
+   - 名前は「SnipShot: Screenshot Tray」で登録した。「SnipShot」だけでは「すでに使用されています」と断られた。同じ名前の iPhone のアプリが App Store に2つある（[スクショの整理](https://apps.apple.com/us/app/snipshot/id6748581822)と、[写真の傾きを直すもの](https://apps.apple.com/us/app/snipshot-crop-straighten/id6823190713)。2027-01-01 に日米英で確認）。アプリの中の名前は SnipShot のまま。商標は調べていない
 2. `develop` を `main` へマージする（Create a merge commit）。`auto-release.yml` が審査に出す版のタグを打つ
    - 版（`bundle/Info.plist`）と CHANGELOG の先頭の見出しが違うときや、番号が飛んだときは、プルリクエストの `version` のチェックで止まる
    - `develop` を通さずに `main` へ入れた直しは、`make check-tag` で確かめて `make tag` で打つ
    - TestFlight で試すだけなら、版もタグも変えない。ビルド番号だけが変わる
 3. 審査に出すビルドを決める
-   - TestFlight で確かめたビルドのあと、`Sources`・`bundle`・`Package.swift` と組み立ての手順が変わっていなければ、作り直さずにそれを出す（4 は要らない）。1.0.0 は 29974042（`8aa16d1` から作成）
+   - TestFlight で確かめたビルドのあと、`Sources`・`bundle`・`Package.swift` と組み立ての手順が変わっていなければ、作り直さずにそれを出す（4 は要らない）
    - 変わっていれば、タグを打ったコミットで作り直し、TestFlight で確かめ直す
 
    ```bash
-   make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=SnipTuck.provisionprofile
+   make mas MAS_IDENTITY="Apple Distribution: 名前 (TEAMID)" MAS_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 名前 (TEAMID)" PROVISION_PROFILE=SnipShot.provisionprofile
    ```
 
    - 証明書・プロファイルが無いか、公開ページが2つとも開けないと、足りないものを全部言って止まる
-   - `dist/mas/SnipTuck.app` に組み立てる。ふだん使っている `dist/SnipTuck.app` には触らない
+   - `dist/mas/SnipShot.app` に組み立てる。ふだん使っている `dist/SnipShot.app` には触らない
    - 出来上がりを `scripts/check-app.sh` で調べ、違うところがあれば `.pkg` を作らない。CI も同じ検査をする
    - ビルド番号は、いまの時刻（1970 年からの分）から付く。同じ版を出し直しても重ならない
-4. `dist/SnipTuck-<版>.pkg` を Transporter で送る。自動で送る仕組みは、AppMixer の `release.yml` と `scripts/asc.py` を持ってこられる
-5. `dist/SnipTuck-<版>-<ビルド番号>.dSYM.zip` を、`dist` の外に移して取っておく。クラッシュの記録を関数名に直すのに要る。`make clean` で消える
+4. `dist/SnipShot-<版>.pkg` を Transporter で送る。自動で送る仕組みは、AppMixer の `release.yml` と `scripts/asc.py` を持ってこられる
+5. `dist/SnipShot-<版>-<ビルド番号>.dSYM.zip` を、`dist` の外に移して取っておく。クラッシュの記録を関数名に直すのに要る。`make clean` で消える
 6. 出したら、配信を待たずに `develop` の版と CHANGELOG の見出しを次に上げる。配信が始まったら、そのタグに GitHub Release を作る
 
 リジェクトされて直すときは、版を1つ上げて、新しいタグで出し直す。前のタグは動かさない。版とタグの決まりは、全リポジトリで同じ `scripts/version.sh` が守る（設定は `scripts/version.conf`）。
@@ -71,15 +73,15 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
 
 | 欄 | 答え | 決まり |
 |---|---|---|
-| 名前 | SnipTuck | 30文字まで |
-| バンドル ID | `com.iam74k4.SnipTuck` | 1つでもアップロードすると変えられない |
+| 名前 | SnipShot: Screenshot Tray | 30文字まで。審査に出すまで変えられる |
+| バンドル ID | `com.iam74k4.SnipShot` | 1つでもアップロードすると変えられない |
 | 主な言語 | 英語。日本語を足す | 訳の無い国では、主な言語の文が出る。アプリの画面も、日本語以外は英語 |
 | カテゴリ | 主: 仕事効率化、副: ユーティリティ | 主は `Info.plist` とそろえる |
 | 年齢区分 | すべて「なし」「いいえ」。4+ になった | 必須 |
 | コンテンツの権利 | ほかの人のコンテンツは含まない | |
 | アプリのプライバシー | 「いいえ、このアプリからデータを収集しません」 | Mac の中だけで使うものは、収集にあたらない |
-| プライバシーポリシーの URL | `https://opusmeum.dev/apps/item/sniptuck/privacy`（英語は末尾に `?lang=en`） | 必須。アプリの中からも開けること（5.1.1(i)） |
-| サポート URL | `https://opusmeum.dev/apps/item/sniptuck/support`（英語は末尾に `?lang=en`） | 必須。本物の連絡先が載っていること（1.5） |
+| プライバシーポリシーの URL | `https://opusmeum.dev/apps/item/snipshot/privacy`（英語は末尾に `?lang=en`） | 必須。アプリの中からも開けること（5.1.1(i)） |
+| サポート URL | `https://opusmeum.dev/apps/item/snipshot/support`（英語は末尾に `?lang=en`） | 必須。本物の連絡先が載っていること（1.5） |
 | EU の事業者（トレーダー）の申告 | アカウントの申告（ノントレーダー）が、そのまま効いている | 事業者なら、住所か私書箱・電話・メールが EU の製品ページに出る |
 | アクセシビリティ | 初めは空のままにする。VoiceOver などを確かめてから入れる | 今は任意 |
 | 価格 | 無料（2026-12-28 に所有者が決めた） | |
@@ -93,15 +95,15 @@ macOS のサムネイルは、アプリからは切れない見込み（設定�
 | 公開の方法 | 手動。通った後に製品ページを見てから出す | |
 | 暗号 | 答えは要らない見込み（`ITSAppUsesNonExemptEncryption` で申告してある） | |
 
-2つの URL は `Sources/SnipTuck/AppInfo.swift` にも入れてあり、設定の「情報」から、画面と同じ言語で開く。
+2つの URL は `Sources/SnipShot/AppInfo.swift` にも入れてあり、設定の「情報」から、画面と同じ言語で開く。
 
 ## 公開ページ
 
-OpusMeum の SnipTuck の作品に載せる。2026-12-28 に公開した。作品を非公開に戻すと、2つのページは 404 になる。[support.md](support.md) と [PRIVACY.md](../PRIVACY.md) を直したら、サイトにも貼り直す。書き込みは管理画面（<https://opusmeum.dev/admin>）から行う。
+OpusMeum の SnipShot の作品に載せる。2026-12-28 に公開した。作品を非公開に戻すと、2つのページは 404 になる。[support.md](support.md) と [PRIVACY.md](../PRIVACY.md) を直したら、サイトにも貼り直す。書き込みは管理画面（<https://opusmeum.dev/admin>）から行う。
 
 | 欄 | 入れるもの |
 |---|---|
-| 名前・区分・slug | SnipTuck、個人開発、`sniptuck`（App Store とアプリから指すので、変えない） |
+| 名前・区分・slug | SnipShot、個人開発、`snipshot`（App Store とアプリから指すので、変えない） |
 | プラットフォーム・年・状態 | macOS、2026、準備中。配信が始まったら「公開中」にし、App Store へのリンクを足す |
 | 説明 | 撮ったスクリーンショットを画面の隅のトレイに残す、メニューバーのアプリ。クリックでコピー、ドラッグで添付する。 |
 | タグ | Swift、SwiftUI、AppKit |
@@ -135,7 +137,7 @@ OpusMeum の SnipTuck の作品に載せる。2026-12-28 に公開した。作�
 提出の直前に、出来上がった版でこのとおりに操作して、違うところを直す。
 
 ```text
-SnipTuck keeps the screenshots taken with macOS in a small tray in the corner of the screen. It is a menu bar app, so it has no Dock icon. It starts working after you choose a folder in step 1.
+SnipShot keeps the screenshots taken with macOS in a small tray in the corner of the screen. It is a menu bar app, so it has no Dock icon. It starts working after you choose a folder in step 1.
 
 HOW TO TEST
 1. Open the app. In the welcome window, click "Choose Folder…". The Desktop, where macOS saves screenshots by default, is already open in the panel. Click "Use This Folder".

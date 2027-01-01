@@ -1,5 +1,5 @@
 import AppKit
-@testable import SnipTuck
+@testable import SnipShot
 import Testing
 
 /// 小さい画像: 保存し直されたら読み直す・書いている途中なら試し直す・要らなくなったら捨てる

@@ -3,9 +3,9 @@ import Foundation
 /// アプリの版と、公開しているページの場所
 enum AppInfo {
     /// 使い方と問い合わせのページ
-    static let supportURL = "https://opusmeum.dev/apps/item/sniptuck/support"
+    static let supportURL = "https://opusmeum.dev/apps/item/snipshot/support"
     /// プライバシーポリシーのページ
-    static let privacyURL = "https://opusmeum.dev/apps/item/sniptuck/privacy"
+    static let privacyURL = "https://opusmeum.dev/apps/item/snipshot/privacy"
 
     /// 「1.0.0 (10000)」
     static var version: String {

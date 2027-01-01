@@ -1,9 +1,9 @@
-<!-- https://opusmeum.dev/apps/item/sniptuck/privacy に載せる文。次の行から最後までを、管理画面の「規約とサポート」のプライバシーポリシーの欄に貼る。使える書き方は docs/support.md の頭 -->
+<!-- https://opusmeum.dev/apps/item/snipshot/privacy に載せる文。次の行から最後までを、管理画面の「規約とサポート」のプライバシーポリシーの欄に貼る。使える書き方は docs/support.md の頭 -->
 最終更新日 / Last updated: 2027-01-01
 
 ## 日本語
 
-SnipTuck は個人情報を収集しません。通信・解析・広告の機能はなく、スクリーンショットも設定も Mac の外へ送りません。
+SnipShot は個人情報を収集しません。通信・解析・広告の機能はなく、スクリーンショットも設定も Mac の外へ送りません。
 
 ### 読むもの
 
@@ -37,17 +37,17 @@ SnipTuck は個人情報を収集しません。通信・解析・広告の機�
 ### 消し方
 
 - ファイルの名前: 「トレイから外す」か「すべて外す」で消えます
-- 全部: アプリを消してから、~/Library/Containers の SnipTuck（com.iam74k4.SnipTuck）のフォルダをゴミ箱に入れます
+- 全部: アプリを消してから、~/Library/Containers の SnipShot（com.iam74k4.SnipShot）のフォルダをゴミ箱に入れます
 
 ### 問い合わせ
 
-[SnipTuck のサポート](https://opusmeum.dev/apps/item/sniptuck/support)の連絡先へ送ってください。
+[SnipShot のサポート](https://opusmeum.dev/apps/item/snipshot/support)の連絡先へ送ってください。
 
 アプリの配布で Apple が扱う情報には、Apple のプライバシーポリシーが適用されます。
 
 ## English
 
-SnipTuck does not collect any personal information. It has no network, analytics, or advertising features, and does not send your screenshots or settings off your Mac.
+SnipShot does not collect any personal information. It has no network, analytics, or advertising features, and does not send your screenshots or settings off your Mac.
 
 ### What it reads
 
@@ -57,9 +57,9 @@ SnipTuck does not collect any personal information. It has no network, analytics
 
 ### Screen capture
 
-When you turn on “Hold option + command to capture” in Settings (off by default), hold both keys, and move the pointer, SnipTuck captures that area and saves it in the folder you chose. This needs the macOS Screen Recording permission.
+When you turn on “Hold option + command to capture” in Settings (off by default), hold both keys, and move the pointer, SnipShot captures that area and saves it in the folder you chose. This needs the macOS Screen Recording permission.
 
-While it is on, SnipTuck looks at the pointer’s position, the state of modifier keys such as option, and when a key was last pressed. It does not see which key you pressed, and it stores none of this.
+While it is on, SnipShot looks at the pointer’s position, the state of modifier keys such as option, and when a key was last pressed. It does not see which key you pressed, and it stores none of this.
 
 ### What it stores on your Mac
 
@@ -81,10 +81,10 @@ Items you copy go to the clipboard, and items you drag go to the app you drop th
 ### Deleting your data
 
 - File names: deleted when you choose Remove from Tray or Clear All
-- Everything: delete the app, then move the SnipTuck folder (com.iam74k4.SnipTuck) in ~/Library/Containers to the Trash
+- Everything: delete the app, then move the SnipShot folder (com.iam74k4.SnipShot) in ~/Library/Containers to the Trash
 
 ### Contact
 
-Write to the contact on the [SnipTuck support page](https://opusmeum.dev/apps/item/sniptuck/support?lang=en).
+Write to the contact on the [SnipShot support page](https://opusmeum.dev/apps/item/snipshot/support?lang=en).
 
 Apple’s privacy policy applies to information Apple handles when it distributes the app.

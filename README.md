@@ -1,6 +1,6 @@
 <img src="docs/images/icon.png" width="96" alt="">
 
-# SnipTuck
+# SnipShot
 
 **撮ったスクリーンショットを画面の隅のトレイに残す、macOS のメニューバーアプリ。**
 

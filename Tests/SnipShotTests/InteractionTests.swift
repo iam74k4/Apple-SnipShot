@@ -1,5 +1,5 @@
 import AppKit
-@testable import SnipTuck
+@testable import SnipShot
 import SwiftUI
 import Testing
 
@@ -429,9 +429,9 @@ import Testing
         return rep
     }
 
-    /// 落ちたときに見るためのコマ。SNIPTUCK_FRAMES のフォルダに書く（CI が、落ちたときだけ残す）
+    /// 落ちたときに見るためのコマ。SNIPSHOT_FRAMES のフォルダに書く（CI が、落ちたときだけ残す）
     private func keep(_ frames: [(String, NSBitmapImageRep)], _ name: String) throws {
-        guard let folder = ProcessInfo.processInfo.environment["SNIPTUCK_FRAMES"].map({ URL(filePath: $0).appending(path: name) }) else { return }
+        guard let folder = ProcessInfo.processInfo.environment["SNIPSHOT_FRAMES"].map({ URL(filePath: $0).appending(path: name) }) else { return }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (index, frame) in frames.enumerated() {
             try frame.1.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(index) \(frame.0).png"))
@@ -565,7 +565,7 @@ import Testing
 @MainActor
 @Suite struct WrongFolderTests {
     @Test func noticesAFolderWithoutScreenshots() async throws {
-        let folder = try temporaryFolder("SnipTuckWrong")
+        let folder = try temporaryFolder("SnipShotWrong")
         defer { try? FileManager.default.removeItem(at: folder) }
         let access = FolderAccess(defaults: try temporaryDefaults(in: folder), makeBookmark: { _ in Data([1]) })
         let recent = RecentShots()
@@ -730,7 +730,7 @@ import Testing
     /// 窓は、中身の大きさになってから真ん中に置く
     @Test func windowsOpenInTheMiddle() throws {
         _ = NSApplication.shared
-        let window = Hosted.window(title: "SnipTuck", content: Color.red.frame(width: 760, height: 460))
+        let window = Hosted.window(title: "SnipShot", content: Color.red.frame(width: 760, height: 460))
         #expect(window.contentLayoutRect.size == CGSize(width: 760, height: 460))
         guard let screen = window.screen ?? NSScreen.main else { return }
         #expect(abs(window.frame.midX - screen.visibleFrame.midX) <= 1)

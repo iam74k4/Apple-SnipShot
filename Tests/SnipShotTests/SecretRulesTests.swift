@@ -1,6 +1,6 @@
 import CoreGraphics
 import Foundation
-@testable import SnipTuck
+@testable import SnipShot
 import Testing
 
 /// 隠したいものを、読んだ文字から見分ける（中身はどれも架空）

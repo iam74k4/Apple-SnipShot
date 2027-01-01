@@ -1,6 +1,6 @@
 import AppKit
 import ImageIO
-@testable import SnipTuck
+@testable import SnipShot
 import Testing
 
 /// なぞって範囲を決める決まり。本物と同じ届き方をまねる:
