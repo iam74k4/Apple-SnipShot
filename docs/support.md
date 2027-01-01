@@ -24,7 +24,7 @@ Dock には出ません。メニューバーのアイコンから使います。
 - **撮ったらすぐコピーする**: 設定の「撮ったスクショをすぐコピーする」をオンにする。「スクリーンショットをコピーしました」と出たら貼り付けられる。macOS のサムネイルがオンだと、消えてからコピーされる。画面収録はコピーしない
 - **隠してコピーする**: 並んだ1枚の右上の印を押すか、右クリックして「マスクしてコピー…」を選ぶ。文字はクリックかなぞる、写真は四角で囲む。塗った所を押すと外れる。名前・住所・写真は見落とすことがあるので、目で確かめる。元のファイルはフォルダに残る（メニューバーの一覧には、塗ったほうが出る）
 - **添付する**: 1枚をほかのアプリへドラッグする
-- **まとめて添付する**: 「5枚まとめて」をドラッグする（クリックで全部をコピー）。広がる前の束をドラッグしても同じ
+- **まとめて添付する**: 「5枚まとめて」をドラッグする（クリックで全部をコピー）。広がる前の束をドラッグすると、新しい1枚だけが渡る
 - **なぞって撮る**: 設定の「option + command でなぞって撮る」をオンにする。2つのキーを押したままポインタを動かし、離すと撮れる。クリックで中止
 - **開く、Finderに表示、ゴミ箱に入れる**: 1枚を右クリックする
 - **1枚だけ外す**: 左上の ✕ を押す
@@ -32,12 +32,13 @@ Dock には出ません。メニューバーのアイコンから使います。
 - **全部外す**: 「すべて外す」を押す
 - **トレイを隠す**: 右クリックかメニューバーから「トレイをしまう」を選ぶ。次に撮ったときか、「しまったトレイを戻す」で戻る
 - **前に撮ったものを使う**: メニューバーの一覧でクリックかドラッグする。トレイが空なら「新しい5枚をトレイに並べる」も使える
+- **1日たっても外さない**: 設定の「1日たったら外す」をオフにする。メニューバーの「新しい5枚をトレイに並べる」で並べたものは、並べてから1日で外れる
 - **小さくしない**: 設定の「使わないときは小さくする」をオフにする
 - **置き場所・残す枚数・画面収録を変える**: メニューバーの「設定…」を開く
 - **Mac の起動時に開く**: 設定の「ログイン時に開く」をオンにする
 
 - トレイから外しても、ファイルは残ります
-- アプリや Mac を再起動しても、トレイの中身は残ります
+- アプリや Mac を再起動しても、トレイの中身は残ります（1日たったものは外れます）
 - 「撮ったスクショをトレイに残す」をオフにするとトレイは空になり、オンに戻しても中身は戻りません
 
 ### トレイに出ないとき
@@ -120,7 +121,7 @@ SnipTuck doesn’t appear in the Dock. Use it from its menu bar icon.
 - **Copy right after capturing**: Turn on “Copy screenshots right away” in Settings. You can paste once “Screenshot copied” appears. If the macOS thumbnail is on, the copy happens after it goes away. Screen recordings aren’t copied
 - **Mask and copy**: Click the button at the top right of a screenshot in the expanded tray, or right-click it and choose Mask and Copy…. Click or sweep over text, and draw a box around photos. Click a masked area to remove it. Names, addresses, and photos can be missed, so check them yourself. The original file stays in the folder (the menu bar list shows the masked one)
 - **Attach**: Drag a screenshot into another app
-- **Attach them all**: Drag All 5 (click it to copy them all). Dragging the pile before it expands does the same
+- **Attach them all**: Drag All 5 (click it to copy them all). Dragging the pile before it expands takes only the newest one
 - **Capture an area**: Turn on “Hold option + command to capture” in Settings. Hold both keys, move the pointer, and let go. Click to cancel
 - **Open, Show in Finder, Move to Trash**: Right-click a screenshot
 - **Remove one**: Click ✕ at its top left
@@ -128,12 +129,13 @@ SnipTuck doesn’t appear in the Dock. Use it from its menu bar icon.
 - **Remove all**: Click Clear All
 - **Hide the tray**: Choose Hide Tray from the right-click menu or the menu bar. It comes back with your next screenshot, or when you choose Show Tray
 - **Use earlier screenshots**: Click or drag one in the menu bar list. When the tray is empty, you can also click Put the Latest 5 in the Tray
+- **Keep screenshots longer than a day**: Turn off “Remove after a day” in Settings. Screenshots you put in the tray from the menu bar leave a day after you put them there
 - **Keep the tray full size**: Turn off “Shrink when not in use” in Settings
 - **Change the position, how many to keep, or screen recordings**: Open Settings… from the menu bar
 - **Open SnipTuck when your Mac starts**: Turn on Open at login in Settings
 
 - Removing a screenshot from the tray doesn’t delete the file
-- The tray keeps its contents after you restart the app or your Mac
+- The tray keeps its contents after you restart the app or your Mac (screenshots leave it after a day)
 - Turning off “Keep screenshots in the tray” empties the tray. Turning it back on doesn’t refill it
 
 ### If a screenshot doesn’t appear

@@ -83,6 +83,62 @@ import Testing
         finish(shelf)
     }
 
+    /// 1日たったものは、トレイからだけ外す。広げて見ている間は待つ。設定がオフなら残す
+    @Test func dropsShotsAfterADay() async {
+        let day = ShelfController.lifetime
+        let (shelf, log) = await started(.init(trashesOnClose: true))
+        shelf.receive(.found(shots(1...2)))
+        shelf.now = { [start] in start.addingTimeInterval(day + 1) }
+        shelf.setExpanded(true)
+        shelf.refresh()
+        #expect(shelf.items == shots(1...2))
+        shelf.setExpanded(false)
+        shelf.refresh()
+        #expect(shelf.items == [shot(2)])
+        shelf.apply(.init(dropsOld: false), folder: folder, loss: nil)
+        shelf.now = { [start] in start.addingTimeInterval(day * 3) }
+        shelf.refresh()
+        #expect(shelf.items == [shot(2)])
+        shelf.apply(.init(), folder: folder, loss: nil)
+        #expect(shelf.items.isEmpty && !shelf.isVisible && log.trashed.isEmpty)
+        finish(shelf)
+    }
+
+    /// メニューから並べた古いものは、並べてから1日残す。開き直しても続きから数える
+    @Test func countsADayFromPlacing() async {
+        let day = ShelfController.lifetime, old = shot(-400_000)
+        let (shelf, _) = await started(existing: [old])
+        var saved: TrayMemory?
+        shelf.remember = { saved = $0 }
+        shelf.place([old])
+        shelf.now = { [start] in start.addingTimeInterval(day - 1) }
+        shelf.refresh()
+        #expect(shelf.items == [old] && saved?.placedAt == start)
+        finish(shelf)
+
+        for (seconds, isLeft) in [(day - 1, true), (day + 1, false)] {
+            let (next, _) = makeShelf(existing: [old])
+            next.itemAt = { $0 == old.url ? old : nil }
+            next.memory = TrayMemory(names: [old.url.lastPathComponent], placedAt: start)
+            next.now = { [start] in start.addingTimeInterval(seconds) }
+            next.apply(.init(), folder: folder, loss: nil)
+            await next.waitUntilStarted()
+            #expect(next.items == (isLeft ? [old] : []))
+            finish(next)
+        }
+    }
+
+    /// しまってある間に1日たったら、「しまったトレイを戻す」を出さない
+    @Test func dropsShotsWhileHidden() async {
+        let (shelf, _) = await started()
+        shelf.receive(.found([shot(1)]))
+        shelf.putAway()
+        shelf.now = { [start] in start.addingTimeInterval(ShelfController.lifetime * 2) }
+        shelf.dropOld()
+        #expect(shelf.items.isEmpty && !shelf.store.isPutAway)
+        finish(shelf)
+    }
+
     /// 「撮ったスクショをすぐコピーする」: 新しく撮ったものだけをコピーする。起動したときに戻したもの・メニューから並べたもの・収録は、コピーしない
     @Test func copiesEachNewShotWhenAsked() async {
         let (off, offLog) = await started()

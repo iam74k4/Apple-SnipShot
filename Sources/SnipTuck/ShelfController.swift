@@ -45,6 +45,8 @@ struct TrayMemory: Equatable, Codable {
     /// 積んであるファイルの名前（新しい順）
     var names: [String] = []
     var isPutAway = false
+    /// メニューから並べた時刻（前の版が覚えたものには無い）
+    var placedAt: Date?
 }
 
 /// 撮ったものを画面の隅に積むトレイ。フォルダを見張り、新しく撮ったものだけを上に積む
@@ -59,6 +61,8 @@ final class ShelfController {
         var includesVideos = true
         var corner = ShelfCorner.right
         var limit = 5
+        /// 1日たったものを、トレイから外す
+        var dropsOld = true
         /// ✕ で、ファイルもゴミ箱に入れる
         var trashesOnClose = false
         /// しばらく触らなければ、束を小さくする
@@ -100,6 +104,8 @@ final class ShelfController {
 
     /// ゴミ箱に入れている途中のもの
     private var trashing: Set<URL> = []
+    /// メニューから並べた時刻。前に撮ったものを並べても、そこから1日は残す
+    private var placedAt: Date?
     private var lastOrder: [URL] = []
     /// 並びが最後に変わった時刻（uptime）
     private var lastShift = -TimeInterval.infinity
@@ -107,6 +113,8 @@ final class ShelfController {
     private var lastSpread: TimeInterval = -.infinity
 
     static let refreshInterval: TimeInterval = 15
+    /// トレイに残しておく長さ
+    static let lifetime: TimeInterval = 24 * 60 * 60
     /// 並びが変わってから、✕ でファイルを消せるようになるまで
     static let closeGuard: TimeInterval = 0.4
     /// 外すだけのときに、同じ間（うっかり2度押したぶんで、次の1枚まで外さない）
@@ -204,6 +212,7 @@ final class ShelfController {
             if old.isEnabled { store.items = [] } else if let folder { settle(in: folder) }
         }
         trim()
+        dropOld()
         if needsRestart {
             // フォルダが動いただけなら、もう見たものを引き継ぐ（動いたことに気づくきっかけになった1枚を、見落とさない）
             let isMoved = old.isEnabled && old.includesVideos == options.includesVideos && folderNumber != nil && folderNumber == folder.flatMap(Self.number)
@@ -248,6 +257,7 @@ final class ShelfController {
             store.items = memory.names.compactMap { itemAt(folder.appending(path: $0, directoryHint: .notDirectory)) }
             dropDuplicates()
             store.isPutAway = memory.isPutAway
+            placedAt = memory.placedAt
         } else if let trayFolder, trayFolder != folder {
             store.items = store.items.compactMap { old in
                 guard let new = itemAt(folder.appending(path: old.url.lastPathComponent, directoryHint: .notDirectory)),
@@ -413,6 +423,7 @@ final class ShelfController {
     func place(_ items: [ScreenshotItem]) {
         store.items = items
         store.newestPlaced = items.first?.date ?? .distantPast
+        placedAt = now()
         trim()
         comeToPointer()
         itemsChanged()
@@ -455,6 +466,18 @@ final class ShelfController {
         if store.items.count > options.limit { store.items = Array(store.items.prefix(options.limit)) }
     }
 
+    /// 撮ってから（メニューから並べたものは、並べてから）1日たったものを、トレイから外す（ファイルはそのまま）。
+    /// 広げて見ている間と、引っ張っている間は外さない
+    func dropOld() {
+        let limit = now().addingTimeInterval(-Self.lifetime)
+        guard options.dropsOld, !store.isExpanded, !isMouseDown(), placedAt.map({ $0 <= limit }) ?? true else { return }
+        let left = store.items.filter { $0.date > limit }
+        guard left.count != store.items.count else { return }
+        Log.shelf.debug("1日たったものを外す \(self.store.items.count - left.count)枚")
+        store.items = left
+        itemsChanged()
+    }
+
     /// ファイルが無くなったもの（ゴミ箱に入れた・動かした）をトレイから外す。
     /// フォルダを開けない間は、ファイルが無いのか見えないだけなのかが分からないので、外さない。
     /// 読んだばかりの一覧（listed）にあるものも外さない。読んだ後に名前が変わっただけなら、次の一覧で付け替わる
@@ -478,6 +501,7 @@ final class ShelfController {
 
     /// ファイルの今の様子に合わせ直す
     func refresh() {
+        dropOld()
         if watchesFolder, folder != nil {
             scan()
         } else {
@@ -755,7 +779,7 @@ final class ShelfController {
     /// 次に開いたときのために覚える（前のものを戻す前に、空で上書きしない）
     private func saveMemory() {
         guard memory == nil else { return }
-        let current = TrayMemory(names: store.items.map(\.url.lastPathComponent), isPutAway: store.isPutAway)
+        let current = TrayMemory(names: store.items.map(\.url.lastPathComponent), isPutAway: store.isPutAway, placedAt: store.items.isEmpty ? nil : placedAt)
         guard current != remembered else { return }
         remembered = current
         remember(current)
