@@ -33,6 +33,8 @@ make test    # 自動テスト
 | `Trace`・`TraceShade`・`Tracer` | なぞって撮る（始める・やめる・どこを撮るかの決まり、幕と枠、許可と撮影） |
 | `ShotThumbnails` | トレイとメニューで使うサムネイル。ファイルが変わったら読み直す |
 | `ShotFiles` | ファイルを小さく読む、クリップボードに入れる、なぞって撮ったものを保存する |
+| `Masker`・`MaskEdit`・`MaskView` | マスクしてコピー（流れ、塗る所を選ぶ決まり、選ぶ画面） |
+| `SecretReader`・`SecretRules`・`SecretWords` | 画像の文字を読み、隠したほうがよい所を見つける（読む、見分ける決まり、住所と名前の言葉） |
 | `RecentMenu`・`WelcomeView`・`SettingsView`・`Toast` | ほかの画面 |
 | `ClickOrDrag`・`DragAll` | 押すとコピー、引っ張るとドラッグにする（1枚のとき・何枚かまとめて） |
 | `Hosted` | メニューとウインドウを、中身の大きさに合わせて出す |

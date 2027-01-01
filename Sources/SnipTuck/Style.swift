@@ -27,6 +27,29 @@ struct AccentButtonStyle: ButtonStyle {
     }
 }
 
+extension View {
+    /// 押すもの。macOS 26 からは Liquid Glass にし、それより前は今までの形のまま
+    @ViewBuilder func pressable(isMain: Bool = false) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            if isMain {
+                buttonStyle(.glassProminent).tint(Style.accent).foregroundStyle(Style.onAccent).controlSize(.large)
+            } else {
+                buttonStyle(.glass).controlSize(.large)
+            }
+        } else {
+            plainPressable(isMain: isMain)
+        }
+        #else
+        plainPressable(isMain: isMain)
+        #endif
+    }
+
+    @ViewBuilder private func plainPressable(isMain: Bool) -> some View {
+        if isMain { buttonStyle(AccentButtonStyle(height: 28)) } else { controlSize(.large) }
+    }
+}
+
 /// アプリの印（重なったカード）。メニューバーにも使う
 enum TrayGlyph {
     static let menuBarImage: NSImage = {

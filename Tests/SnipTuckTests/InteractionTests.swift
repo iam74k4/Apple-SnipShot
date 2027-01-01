@@ -87,6 +87,30 @@ import Testing
         shelf.clearAll()
     }
 
+    /// 右上の印は、隠す所を選ぶ画面を開く。コピーはしない。すぐ外を押し損ねても、コピーしない。収録には出さない
+    @Test(arguments: [false, true]) func theMaskBadgeOpensTheEditorWithoutCopying(isVideo: Bool) async throws {
+        let (shelf, log) = makeShelf()
+        var masked: [ScreenshotItem] = []
+        shelf.onMask = { masked.append($0) }
+        let shot = isVideo ? ScreenshotItem(url: URL(filePath: "/tmp/Screen Recording.mov"), date: Date()) : shots[1]
+        shelf.place([shot, shots[0]])
+        shelf.setExpanded(true)
+        try await settle()
+        let panel = try #require(shelf.panel), fit = shelf.store.fit
+        let corner = CGPoint(x: panel.frame.width - ShelfLayout.outer - ShelfLayout.padding, y: ShelfLayout.outer + ShelfLayout.padding + fit.itemHeight - caption)
+        let badge = CGPoint(x: corner.x - 3, y: corner.y - 3)
+        shelf.mouseLocation = { CGPoint(x: panel.frame.minX + badge.x, y: panel.frame.minY + badge.y) }
+        shelf.pointerInside(true)
+        try await settle()
+        try await click(badge, in: panel)
+        #expect(masked == (isVideo ? [] : [shot]))
+        #expect(log.copied == (isVideo ? [shot] : []))
+        log.copied = []
+        for point in [CGPoint(x: corner.x - 24, y: corner.y + 5), CGPoint(x: corner.x + 9, y: corner.y + 9)] { try await click(point, in: panel) }
+        #expect(log.copied.isEmpty && shelf.items.count == 2)
+        shelf.clearAll()
+    }
+
     /// 押している間は広げない（広げると、クリックが取り消される）。離したら広げる
     @Test func pressingWhileThePileIsAboutToSpreadStillCopies() async throws {
         let (shelf, log) = makeShelf()

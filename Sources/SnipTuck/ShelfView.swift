@@ -15,6 +15,8 @@ struct ShelfActions {
     let dragAll: (NSView, NSEvent) -> Void
     /// 乗せている1枚と、その枠（トレイの左上が原点）。どれにも乗っていなければ nil
     let hover: (ScreenshotItem?, CGRect) -> Void
+    /// 隠す所を選んでからコピーする
+    let mask: (ScreenshotItem) -> Void
     /// 小さい束を押した
     let expand: () -> Void
     let clearAll: () -> Void
@@ -271,6 +273,7 @@ struct ShelfView: View {
         })
         .contextMenu {
             Button(tr("コピー")) { actions.copy(item) }
+            if !item.isVideo { Button(tr("マスクしてコピー…")) { actions.mask(item) } }
             Button(tr("開く")) { actions.open(item) }
             Button(tr("Finderに表示")) { actions.reveal(item) }
             Divider()
@@ -283,6 +286,7 @@ struct ShelfView: View {
         .accessibilityAction(named: tr("トレイから外す")) { actions.remove(item) }
         .accessibilityActions {
             if store.trashesOnClose { Button(tr("ゴミ箱に入れる")) { actions.trash(item) } }
+            if !item.isVideo { Button(tr("マスクしてコピー…")) { actions.mask(item) } }
         }
         .accessibilityAction(named: tr("トレイをしまう"), actions.putAway)
         .overlay(alignment: .topLeading) {
@@ -291,6 +295,15 @@ struct ShelfView: View {
                     help: store.trashesOnClose ? tr("ゴミ箱に入れる") : tr("トレイから外す"),
                     isDestructive: store.trashesOnClose
                 ) { actions.close(item) }
+                    .padding(.top, isListed ? Layout.captionHeight + Layout.captionGap : 0)
+                    .transition(.opacity)
+                    .accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isHovered, !item.isVideo {
+                CornerBadge(symbol: "eye.slash.fill", help: tr("マスクしてコピー…")) { actions.mask(item) }
+                    .offset(x: 7, y: -7)
                     .padding(.top, isListed ? Layout.captionHeight + Layout.captionGap : 0)
                     .transition(.opacity)
                     .accessibilityHidden(true)
@@ -321,7 +334,7 @@ struct ShelfView: View {
 }
 
 /// 広げた1枚の、押せる範囲。絵と、その上の時刻の札。
-/// 札の横は外す（左上の ✕ を上に押し損ねたときに、コピーしない）
+/// 札の横は外す（角の印を上に押し損ねたときに、コピーしない）
 struct ListedCardShape: Shape {
     func path(in rect: CGRect) -> Path {
         let above = ShelfLayout.captionHeight + ShelfLayout.captionGap
@@ -390,18 +403,33 @@ struct CloseBadge: View {
     let action: () -> Void
 
     var body: some View {
+        CornerBadge(symbol: isDestructive ? "trash.fill" : "xmark", size: isDestructive ? 9.5 : 8.5, color: isDestructive ? Style.destructive : CornerBadge.plain, help: help, action: action)
+            .offset(x: -7, y: -7)
+    }
+}
+
+/// 乗せた1枚の角に出す、丸い印
+struct CornerBadge: View {
+    static let plain = Color(white: 0.24)
+
+    let symbol: String
+    var size: CGFloat = 9
+    var color = Self.plain
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
-            Image(systemName: isDestructive ? "trash.fill" : "xmark")
-                .font(.system(size: isDestructive ? 9.5 : 8.5, weight: .bold))
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
-                .background(isDestructive ? Style.destructive : Color(white: 0.24), in: Circle())
+                .background(color, in: Circle())
                 .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .offset(x: -7, y: -7)
         .help(help)
     }
 }

@@ -44,9 +44,10 @@ import Testing
     }
 
     /// 画面に出す日本語が、tr を通らずに書かれていないか
+    /// （隠したいものを見分けるための言葉は、画面に出ない）
     @Test func noJapaneseIsShownWithoutTranslation() throws {
         let folder = Self.root.appending(path: "Sources/SnipTuck")
-        for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where file.pathExtension == "swift" {
+        for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where file.pathExtension == "swift" && !["SecretRules.swift", "SecretWords.swift"].contains(file.lastPathComponent) {
             for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") {
                 let code = line.replacing(#/\/\/.*$/#, with: "").replacing(#/\btr\("(?:[^"\\]|\\.)*"/#, with: "")
                 // ファイル名の目印と、開発用の記録は、画面に出ない

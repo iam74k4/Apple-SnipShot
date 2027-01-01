@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private let shelf: ShelfController
     private let recent: RecentShots
     private let toast = Toast()
+    private let masker: Masker
     private let launchAtLogin = LaunchAtLogin()
     private let permission = ScreenPermission()
     private let tracer = Tracer()
@@ -37,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var closedIntoWindow = false
     private var welcomeWindow: NSWindow?
     private var settingsWindow: NSWindow?
+    private var maskWindow: NSWindow?
     /// フォルダを開けない間、また開けるようになったかを確かめる（外付けのディスクをつなぎ直したときなど）
     private var retryTimer: Timer?
     static let retryInterval: TimeInterval = 15
@@ -51,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         thumbnails = ShotThumbnails()
         shelf = ShelfController(thumbnails: thumbnails)
         recent = RecentShots(thumbnails: thumbnails)
+        masker = Masker(shelf: shelf)
         super.init()
     }
 
@@ -108,7 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         recent.onUnreadable = { [weak self] in self?.access.recheck() }
         focus.hasWindows = { [weak self] in
             guard let self else { return false }
-            return [self.settingsWindow, self.welcomeWindow].contains { $0?.isVisible == true }
+            return [self.settingsWindow, self.welcomeWindow, self.maskWindow].contains { $0?.isVisible == true }
         }
         let isActive = focus.isActive
         focus.isActive = { [weak self] in isActive() && self?.popover.isShown != true }
@@ -128,6 +131,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         shelf.onTrashed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れました")) }
         shelf.onTrashFailed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れられませんでした")) }
         shelf.onChooseFolder = { [weak self] in self?.chooseFolder() }
+        shelf.onMask = { [weak self] in self?.masker.edit($0) }
+        masker.present = { [weak self] in self?.showMask($0) }
+        masker.dismiss = { [weak self] in self?.maskWindow?.close() }
+        masker.say = { [weak self] in self?.toast.show($0) }
         permission.onChange = { [weak self] in self?.updateTracing() }
         tracer.onShot = { [weak self] in await self?.save($0, scale: $1) }
         tracer.onFailed = { [weak self] in
@@ -281,6 +288,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func windowWillClose(_ notification: Notification) { focus.giveBack() }
 
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard sender == maskWindow else { return true }
+        masker.cancel()
+        return false
+    }
+
     private func loadRecent() { recent.load(from: access.folder) }
 
     // MARK: - ウインドウ
@@ -307,6 +320,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             onStart: { [weak self] in self?.welcomeWindow?.close() }
         ))
         welcomeWindow = window
+        present(window)
+    }
+
+    /// 隠す所を選んでからコピーする
+    private func showMask(_ editor: MaskEditor) {
+        let screen = (NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main)?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1280, height: 800)
+        let view = MaskView(
+            editor: editor, size: MaskView.imageSize(of: editor.picture, in: screen.size),
+            onCancel: { [weak self] in self?.masker.cancel() }, onFinish: { [weak self] in self?.masker.finish() }
+        ).id(ObjectIdentifier(editor))
+        if let window = maskWindow, window.isVisible, (window.contentViewController?.representedObject as? MaskEditor) === editor {
+            present(window)
+            return
+        }
+        let window = maskWindow ?? makeWindow(title: tr("マスクしてコピー"), content: EmptyView())
+        window.styleMask = [.titled, .closable]
+        window.hideFromCaptures()
+        let controller = Hosted.controller(view)
+        controller.representedObject = editor
+        window.contentViewController = controller
+        let size = controller.view.fittingSize
+        window.setContentSize(size)
+        let frame = window.frame
+        window.setFrameOrigin(CGPoint(x: (screen.midX - frame.width / 2).rounded(), y: (screen.midY - frame.height / 2).rounded()))
+        maskWindow = window
         present(window)
     }
 

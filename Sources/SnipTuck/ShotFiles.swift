@@ -47,8 +47,15 @@ enum ShotFiles {
     /// なぞって撮った画像を、macOS のスクショと同じ印を付けて保存する。名前が重なれば、番号を足す。
     /// 書き終えてから見える名前にする（書きかけのものを、トレイが読まないように）
     static func save(_ image: CGImage, scale: CGFloat, as name: String, in folder: URL) throws -> URL {
-        let hidden = folder.appending(path: ".\(UUID().uuidString).png", directoryHint: .notDirectory)
+        let hidden = hiddenPlace(in: folder)
         defer { try? FileManager.default.removeItem(at: hidden) }
+        try write(image, scale: scale, to: hidden)
+        return try show(hidden, as: name, in: folder)
+    }
+
+    private static func hiddenPlace(in folder: URL) -> URL { folder.appending(path: ".\(UUID().uuidString).png", directoryHint: .notDirectory) }
+
+    private static func write(_ image: CGImage, scale: CGFloat, to hidden: URL) throws {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { throw CocoaError(.fileWriteUnknown) }
         // ほかのアプリで開いたときに、画面で見たのと同じ大きさになる
@@ -56,6 +63,10 @@ enum ShotFiles {
         guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
         try (data as Data).write(to: hidden)
         ScreenshotFolder.addScreenCaptureMark(to: hidden)
+    }
+
+    /// 書き終えたものに、空いている名前を付ける
+    private static func show(_ hidden: URL, as name: String, in folder: URL) throws -> URL {
         for number in 1... {
             let url = folder.appending(path: number == 1 ? "\(name).png" : "\(name) \(number).png", directoryHint: .notDirectory)
             do {
@@ -66,6 +77,46 @@ enum ShotFiles {
             }
         }
         throw CocoaError(.fileWriteUnknown)
+    }
+
+    // MARK: マスク
+
+    /// 元の大きさの画像と、1pt に並ぶ画素の数
+    struct Picture: @unchecked Sendable {
+        let image: CGImage
+        let scale: CGFloat
+    }
+
+    static func picture(at url: URL) -> Picture? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        return Picture(image: image, scale: max(((properties?[kCGImagePropertyDPIWidth] as? Double ?? 72) / 72).rounded(), 1))
+    }
+
+    /// marks（画素。左上から数える）を黒く塗りつぶした画像。下の絵は残らない
+    static func masked(_ image: CGImage, _ marks: [CGRect]) -> CGImage? {
+        let space = image.colorSpace.flatMap { $0.model == .rgb && $0.supportsOutput && !CGColorSpaceUsesITUR_2100TF($0) && !CGColorSpaceUsesExtendedRange($0) ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.displayP3)
+        guard let space, let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        // 端の画素が混ざって、下の色が残らないように、画素の境目にそろえる
+        context.setShouldAntialias(false)
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+        for mark in marks.map(\.integral) { context.fill(CGRect(x: mark.minX, y: CGFloat(image.height) - mark.maxY, width: mark.width, height: mark.height)) }
+        return context.makeImage()
+    }
+
+    /// 隠した写しを、元のファイルの隣に保存する。元のファイルは変えない。
+    /// old は、前に隠した写し（直したら、同じ名前のまま入れ替える）
+    static func saveMasked(_ picture: Picture, _ marks: [CGRect], of original: URL, replacing old: URL?) throws -> URL {
+        guard let image = masked(picture.image, marks) else { throw CocoaError(.fileWriteUnknown) }
+        let folder = original.deletingLastPathComponent(), hidden = hiddenPlace(in: folder)
+        defer { try? FileManager.default.removeItem(at: hidden) }
+        try write(image, scale: picture.scale, to: hidden)
+        // 撮った時刻の順に並ぶように、元の時刻にそろえる
+        if let created = ScreenshotFolder.item(at: original)?.created { try? FileManager.default.setAttributes([.creationDate: created], ofItemAtPath: hidden.path(percentEncoded: false)) }
+        guard let old else { return try show(hidden, as: tr("%@ マスク", original.deletingPathExtension().lastPathComponent), in: folder) }
+        guard rename(hidden.path(percentEncoded: false), old.path(percentEncoded: false)) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        return old
     }
 
     /// 「スクリーンショット 2026-12-27 19.15.34」。macOS が付ける名前にそろえる

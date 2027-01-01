@@ -22,7 +22,7 @@ extension ShelfActions {
     /// 押しても何もしない
     static var none: ShelfActions {
         .init(copy: { _ in }, copyAll: {}, open: { _ in }, close: { _ in }, remove: { _ in }, reveal: { _ in }, trash: { _ in }, dragItem: { _ in NSItemProvider() },
-              dragAll: { _, _ in }, hover: { _, _ in }, expand: {}, clearAll: {}, putAway: {}, dismissProblem: {}, chooseFolder: {})
+              dragAll: { _, _ in }, hover: { _, _ in }, mask: { _ in }, expand: {}, clearAll: {}, putAway: {}, dismissProblem: {}, chooseFolder: {})
     }
 }
 

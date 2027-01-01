@@ -1,5 +1,5 @@
 <!-- https://opusmeum.dev/apps/item/sniptuck/privacy に載せる文。次の行から最後までを、管理画面の「規約とサポート」のプライバシーポリシーの欄に貼る。使える書き方は docs/support.md の頭 -->
-最終更新日 / Last updated: 2026-12-28
+最終更新日 / Last updated: 2027-01-01
 
 ## 日本語
 
@@ -9,6 +9,7 @@ SnipTuck は個人情報を収集しません。通信・解析・広告の機�
 
 - 選んだフォルダのファイルの一覧（名前、日時、macOS が付けた撮影の印）
 - トレイやメニューに表示するスクリーンショットと画面収録
+- 「マスクしてコピー…」を開いたスクリーンショットの文字。Mac の中で読み、保存しません
 
 ### 画面の撮影
 
@@ -21,6 +22,7 @@ SnipTuck は個人情報を収集しません。通信・解析・広告の機�
 - 設定（置き場所、残す枚数など）
 - 選んだフォルダの場所と、そのフォルダを開く許可
 - トレイにあるファイルの名前。画像や動画の中身は含みません
+- マスクした画像。元のファイルと同じフォルダに、別のファイルとして保存します
 - 起動やエラーの番号などの、macOS のログ。ファイルの名前や場所は書きません
 
 ### ゴミ箱に移すもの
@@ -51,6 +53,7 @@ SnipTuck does not collect any personal information. It has no network, analytics
 
 - The list of files in the folder you choose (names, dates, and the mark macOS adds to screenshots)
 - The screenshots and screen recordings shown in the tray or menu
+- The text in a screenshot you open with Mask and Copy. It is read on your Mac and not stored
 
 ### Screen capture
 
@@ -63,6 +66,7 @@ While it is on, SnipTuck looks at the pointer’s position, the state of modifie
 - Settings, such as the tray’s position and how many screenshots to keep
 - The location of the folder you chose and the permission to open it
 - The names of the files in the tray, not the contents of images or videos
+- Masked images, saved as separate files in the same folder as the originals
 - Events such as launching, and error numbers, in the macOS system log. File names and locations are not written
 
 ### What it moves to the Trash
