@@ -125,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             if self.popover.isShown || self.recent.items.isEmpty { self.loadRecent() }
         }
         shelf.onCopied = { [weak self] items in
-            self?.toast.show(items.count > 1 ? tr("%lld枚をコピーしました", items.count) : items.first?.isVideo == true ? tr("画面収録をコピーしました") : tr("スクリーンショットをコピーしました"))
+            self?.toast.show(items.count > 1 ? tr("%lld枚をコピーしました", items.count) : items.first?.isVideo == true ? tr("画面収録をコピーしました") : tr("スクリーンショットをコピーしました"), isCopy: true)
         }
         shelf.onCopyFailed = { [weak self] in self?.toast.show(tr("ファイルを読めませんでした")) }
         shelf.onTrashed = { [weak self] _ in self?.toast.show(tr("ゴミ箱に入れました")) }

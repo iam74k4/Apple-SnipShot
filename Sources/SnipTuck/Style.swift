@@ -1,13 +1,63 @@
 import SwiftUI
 
-/// アプリの色。差し色の上の文字は、どの明るさの画面でも読めるように墨にする
+/// アプリの色。差し色は、システム設定のアクセントカラーに従う
 enum Style {
-    static let accent = Color(red: 1, green: 0.702, blue: 0.251)
-    static let onAccent = Color(red: 0.102, green: 0.102, blue: 0.114)
+    /// 枠や印の線
+    static let accent = Color(nsColor: .controlAccentColor)
+    /// 文字をのせる差し色の地と、その文字
+    static let accentFill = Color(nsColor: NSColor(name: nil) { AccentPair.current(in: $0).fill })
+    static let onAccent = Color(nsColor: NSColor(name: nil) { AccentPair.current(in: $0).text })
     /// ファイルも消すボタンの地。白い印が読める濃さの赤
     static let destructive = Color(red: 0.78, green: 0.16, blue: 0.14)
-    /// 札（時刻・すべて外す）の地。デスクトップの上でも読めるように、暗く敷く
-    static let chip = Color(white: 0.09).opacity(0.92)
+    /// 札（時刻・すべて外す・知らせ）の地と文字。明るい画面では白、暗い画面では灰色。デスクトップの上でも読めるように、ほとんど透かさない
+    static let chip = dynamic(light: NSColor(white: 1, alpha: 0.94), dark: NSColor(white: 0.22, alpha: 0.94))
+    static let chipHovered = dynamic(light: NSColor(white: 0.9, alpha: 1), dark: NSColor(white: 0.32, alpha: 1))
+    static let chipEdge = dynamic(light: NSColor(white: 0, alpha: 0.16), dark: NSColor(white: 1, alpha: 0.24))
+    static let onChip = dynamic(light: NSColor(white: 0.11, alpha: 1), dark: NSColor(white: 1, alpha: 0.92))
+    /// 枠と形の違う絵の、余った所
+    static let mat = dynamic(light: NSColor(white: 0.89, alpha: 1), dark: NSColor(white: 0.17, alpha: 1))
+
+    private static func dynamic(light: NSColor, dark: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light })
+    }
+}
+
+/// 差し色の地と、その上の文字。明るい差し色（黄・橙・緑など）には墨、ほかには白をのせる。
+/// 白が読みにくい差し色は、読める濃さ（4.5:1）まで地を暗くする
+struct AccentPair: Equatable {
+    static let ink = NSColor(srgbRed: 0.102, green: 0.102, blue: 0.114, alpha: 1)
+
+    let fill: NSColor
+    let text: NSColor
+
+    init(_ accent: NSColor) {
+        let accent = accent.usingColorSpace(.sRGB) ?? .black
+        guard Self.luminance(accent) < 0.34 else { (fill, text) = (accent, Self.ink); return }
+        var fill = accent
+        for step in 1...20 where Self.contrast(fill, .white) < 4.5 {
+            fill = accent.blended(withFraction: CGFloat(step) * 0.03, of: .black) ?? accent
+        }
+        (self.fill, text) = (fill, .white)
+    }
+
+    static func current(in appearance: NSAppearance) -> AccentPair {
+        var accent = NSColor.controlAccentColor
+        appearance.performAsCurrentDrawingAppearance { accent = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? accent }
+        return AccentPair(accent)
+    }
+
+    static func contrast(_ a: NSColor, _ b: NSColor) -> CGFloat {
+        let (a, b) = (luminance(a), luminance(b))
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    private static func luminance(_ color: NSColor) -> CGFloat {
+        guard let color = color.usingColorSpace(.sRGB) else { return 0 }
+        func linear(_ value: CGFloat) -> CGFloat { value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4) }
+        let red = linear(color.redComponent) * 0.2126
+        let green = linear(color.greenComponent) * 0.7152
+        return red + green + linear(color.blueComponent) * 0.0722
+    }
 }
 
 /// 差し色の、押すと進むボタン
@@ -21,7 +71,7 @@ struct AccentButtonStyle: ButtonStyle {
             .foregroundStyle(isEnabled ? AnyShapeStyle(Style.onAccent) : AnyShapeStyle(.secondary))
             .padding(.horizontal, 16)
             .frame(height: height)
-            .background(isEnabled ? AnyShapeStyle(Style.accent) : AnyShapeStyle(.quaternary), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(isEnabled ? AnyShapeStyle(Style.accentFill) : AnyShapeStyle(.quaternary), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .opacity(configuration.isPressed ? 0.75 : 1)
             .contentShape(Rectangle())
     }
@@ -33,7 +83,7 @@ extension View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
             if isMain {
-                buttonStyle(.glassProminent).tint(Style.accent).foregroundStyle(Style.onAccent).controlSize(.large)
+                buttonStyle(.glassProminent).tint(Style.accentFill).foregroundStyle(Style.onAccent).controlSize(.large)
             } else {
                 buttonStyle(.glass).controlSize(.large)
             }
