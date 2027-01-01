@@ -42,21 +42,20 @@ import Testing
         shelf.place(shots.reversed())
         try await settle()
         let panel = try #require(shelf.panel)
-        let center = CGPoint(x: panel.frame.width / 2, y: 70)
-        try send(.leftMouseDown, at: center, to: panel)
-        try await settle(60)
-        try send(.leftMouseUp, at: center, to: panel)
-        try await settle()
+        try await click(CGPoint(x: panel.frame.width / 2, y: 70), in: panel)
         #expect(log.copied == [shots[1]])
         #expect(log.dragged.isEmpty)
         #expect(shelf.items.count == 2)
         shelf.clearAll()
     }
 
-    private func click(_ point: CGPoint, in panel: NSWindow, whilePressed: () async throws -> Void = {}) async throws {
+    /// 押している間に待つと、ほかのテストで混んだときに長押しになり、クリックとみなされない。用が無ければ、待たずに離す
+    private func click(_ point: CGPoint, in panel: NSWindow, whilePressed: (() async throws -> Void)? = nil) async throws {
         try send(.leftMouseDown, at: point, to: panel)
-        try await settle(60)
-        try await whilePressed()
+        if let whilePressed {
+            try await settle(60)
+            try await whilePressed()
+        }
         try send(.leftMouseUp, at: point, to: panel)
         try await settle()
     }
