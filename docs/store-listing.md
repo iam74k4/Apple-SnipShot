@@ -11,7 +11,7 @@ App Store Connect の欄に、そのまま貼る文案です。動きが変わ�
 | 名前 | 30文字 | 8 | 8 |
 | 副題 | 30文字 | 15 | 28 |
 | 宣伝文 | 170文字 | 45 | 91 |
-| 説明文 | 4000文字 | 582 | 1249 |
+| 説明文 | 4000文字 | 604 | 1322 |
 | キーワード | 100バイト（UTF-8。漢字とかなは1字3バイト） | 88 | 89 |
 
 キーワードは、3文字以上の語を `,` だけで区切る。名前・副題・カテゴリにある語は繰り返さない（副題に「スクショ」と screenshots があるので、入れていない）。
@@ -48,6 +48,7 @@ SnipTuck
 ・画面の左下か右下に、最大5枚
 ・ポインタを乗せると1枚ずつ並び、並んだ1枚に乗せると大きく見えます
 ・まとめてコピー、まとめて添付
+・撮ると同時にコピー（設定でオンにします）
 ・名前や連絡先などを黒く塗ってコピー（塗る所は、コピーする前に確かめて直せます）
 ・メニューバーから、最近の6枚をコピー・添付
 ・option と command を押したままなぞると、その範囲を撮影（設定でオンにします。macOS の画面収録の許可が必要です）
@@ -112,6 +113,7 @@ FEATURES
 - Up to 5 screenshots at the bottom left or bottom right
 - Point at the tray to spread them out, and at one of them to see it larger
 - Copy or attach them all at once
+- Copy each screenshot as soon as you take it (turn this on in Settings)
 - Mask names, contact details, and more, then copy (check and change what's masked first)
 - Copy or attach your 6 most recent screenshots from the menu bar
 - Hold option and command and move the pointer to capture an area (turn this on in Settings; needs the macOS Screen Recording permission)

@@ -48,6 +48,12 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
             }
             Section(tr("撮る")) {
+                Toggle(isOn: $preferences.copiesOnCapture) {
+                    Text(tr("撮ったスクショをすぐコピーする"))
+                    Text(tr("撮るたびに、クリップボードの中身が入れ替わります。"))
+                }
+                // トレイに届いたことをきっかけにコピーするので、残さない設定では働かない
+                .disabled(!preferences.keepsShots)
                 Toggle(isOn: Binding(get: { preferences.tracesToCapture }, set: {
                     preferences.tracesToCapture = $0
                     if $0 { permission.ask() }

@@ -28,6 +28,9 @@ final class Preferences {
     /// option と command を押したままなぞって撮る（画面収録の許可が要るので、初めはオフ）
     var tracesToCapture: Bool { didSet { save(tracesToCapture, "tracesToCapture", oldValue) } }
 
+    /// 撮ったスクショを、トレイに積むと同時にコピーする（クリップボードの中身が入れ替わるので、初めはオフ）
+    var copiesOnCapture: Bool { didSet { save(copiesOnCapture, "copiesOnCapture", oldValue) } }
+
     @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -41,6 +44,7 @@ final class Preferences {
         trashesOnClose = defaults.bool(forKey: "trashesOnClose")
         shrinksWhenIdle = defaults.object(forKey: "shrinksWhenIdle") as? Bool ?? true
         tracesToCapture = defaults.bool(forKey: "tracesToCapture")
+        copiesOnCapture = defaults.bool(forKey: "copiesOnCapture")
     }
 
     /// トレイに積んであったもの。次に開いたときに戻す（設定ではないので、変わっても onChange は呼ばない）

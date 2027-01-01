@@ -151,7 +151,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             corner: preferences.corner,
             limit: preferences.limit,
             trashesOnClose: preferences.trashesOnClose,
-            shrinksWhenIdle: preferences.shrinksWhenIdle
+            shrinksWhenIdle: preferences.shrinksWhenIdle,
+            copiesOnCapture: preferences.copiesOnCapture
         )
     }
 
