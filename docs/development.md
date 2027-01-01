@@ -36,7 +36,7 @@ make test    # 自動テスト
 | `Masker`・`MaskEdit`・`MaskView` | マスクしてコピー（流れ、塗る所を選ぶ決まり、選ぶ画面） |
 | `SecretReader`・`SecretRules`・`SecretWords` | 画像の文字を読み、隠したほうがよい所を見つける（読む、見分ける決まり、住所と名前の言葉） |
 | `RecentMenu`・`WelcomeView`・`SettingsView`・`Toast` | ほかの画面 |
-| `ClickOrDrag`・`DragAll` | 押すとコピー、引っ張るとドラッグにする（1枚のとき・何枚かまとめて） |
+| `ClickOrDrag`・`FileDrag` | 押すとコピー、引っ張るとドラッグにする（押し方の見分け・ファイルの渡し方） |
 | `Hosted` | メニューとウインドウを、中身の大きさに合わせて出す |
 | `FocusReturn` | 画面を閉じたら、前に使っていたアプリに戻す |
 | `LaunchAtLogin`・`Preferences` | ログイン時に開く、設定 |

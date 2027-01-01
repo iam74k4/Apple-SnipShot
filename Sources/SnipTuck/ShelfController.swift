@@ -801,8 +801,10 @@ final class ShelfController {
         refreshTimer = nil
     }
 
-    /// ドラッグで渡すもの（テストで差し替える）
-    var dragItem: (ScreenshotItem) -> NSItemProvider = { NSItemProvider(contentsOf: $0.url) ?? NSItemProvider() }
+    /// 1枚を引っ張り始める（テストで差し替える）
+    lazy var dragItem: (ScreenshotItem, CGRect, NSView, NSEvent) -> Void = { [weak self] item, frame, view, event in
+        FileDrag.begin((item, self?.thumbnails.images[item.url]), at: frame, radius: ShelfView.cardRadius, from: view, event: event)
+    }
 
     /// まとめて引っ張り始める（テストで差し替える）
     lazy var beginDrag: ([ScreenshotItem], NSView, NSEvent) -> Void = { [weak self] items, view, event in
@@ -821,7 +823,7 @@ final class ShelfController {
             remove: { [weak self] in self?.remove($0) },
             reveal: { [weak self] in self?.reveal($0) },
             trash: { [weak self] item in Task { await self?.trash(item) } },
-            dragItem: { [weak self] in self?.dragItem($0) ?? NSItemProvider() },
+            dragItem: { [weak self] in self?.dragItem($0, $1, $2, $3) },
             dragAll: { [weak self] view, event in
                 guard let self else { return }
                 self.beginDrag(self.inOrderTaken, view, event)

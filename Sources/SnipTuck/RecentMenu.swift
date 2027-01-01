@@ -160,12 +160,10 @@ struct RecentMenuView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .clickOrDrag(label: ScreenshotLabel.spoken(for: item, now: recent.now)) {
+                    .clickOrDrag(label: ScreenshotLabel.spoken(for: item, now: recent.now), help: item.url.lastPathComponent) {
                         actions.copy(item)
-                    } provider: {
-                        NSItemProvider(contentsOf: item.url) ?? NSItemProvider()
-                    } preview: {
-                        thumbnail
+                    } begin: { view, event in
+                        FileDrag.begin((item, recent.thumbnails.images[item.url]), at: CGRect(origin: .zero, size: Self.cell), radius: 7, from: view, event: event)
                     }
                     .onHover { isInside in
                         if isInside { hovered = item.id } else if hovered == item.id { hovered = nil }
