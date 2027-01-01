@@ -105,6 +105,14 @@ enum ShotFiles {
         return context.makeImage()
     }
 
+    private static func maskedName(of original: URL) -> String { tr("%@ マスク", original.deletingPathExtension().lastPathComponent) }
+
+    /// 塗った写しがあるものの、元のほうを外す（メニューから、塗る前のほうを間違えてコピーしないように）。トレイでも、元と入れ替えてある
+    static func withoutMaskedOriginals(_ items: [ScreenshotItem]) -> [ScreenshotItem] {
+        let names = Set(items.map { $0.url.deletingPathExtension().lastPathComponent })
+        return items.filter { !names.contains(maskedName(of: $0.url)) }
+    }
+
     /// 隠した写しを、元のファイルの隣に保存する。元のファイルは変えない。
     /// old は、前に隠した写し（直したら、同じ名前のまま入れ替える）
     static func saveMasked(_ picture: Picture, _ marks: [CGRect], of original: URL, replacing old: URL?) throws -> URL {
@@ -114,7 +122,7 @@ enum ShotFiles {
         try write(image, scale: picture.scale, to: hidden)
         // 撮った時刻の順に並ぶように、元の時刻にそろえる
         if let created = ScreenshotFolder.item(at: original)?.created { try? FileManager.default.setAttributes([.creationDate: created], ofItemAtPath: hidden.path(percentEncoded: false)) }
-        guard let old else { return try show(hidden, as: tr("%@ マスク", original.deletingPathExtension().lastPathComponent), in: folder) }
+        guard let old else { return try show(hidden, as: maskedName(of: original), in: folder) }
         guard rename(hidden.path(percentEncoded: false), old.path(percentEncoded: false)) == 0 else { throw CocoaError(.fileWriteUnknown) }
         return old
     }

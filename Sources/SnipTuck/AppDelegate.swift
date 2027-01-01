@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var returnsFocus = true
     /// メニューを開く前から、SnipTuck が前面だった（設定の窓を使っていた）
     private var wasActive = false
-    /// 設定か初回の窓を押して、メニューを閉じた（その窓を使うつもり）
+    /// 自分のウインドウ（設定・初回・マスク）を押して、メニューを閉じた（そこを使うつもり）
     private var closedIntoWindow = false
     private var welcomeWindow: NSWindow?
     private var settingsWindow: NSWindow?
@@ -279,7 +279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func popoverWillClose(_ notification: Notification) {
         let window = NSApp.currentEvent?.window
-        closedIntoWindow = window != nil && [settingsWindow, welcomeWindow].contains(window)
+        closedIntoWindow = window != nil && [settingsWindow, welcomeWindow, maskWindow].contains(window)
     }
 
     func popoverDidClose(_ notification: Notification) {
@@ -327,7 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func showMask(_ editor: MaskEditor) {
         let screen = (NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main)?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1280, height: 800)
         let view = MaskView(
-            editor: editor, size: MaskView.imageSize(of: editor.picture, in: screen.size),
+            editor: editor, fit: .init(editor.picture, in: screen.size),
             onCancel: { [weak self] in self?.masker.cancel() }, onFinish: { [weak self] in self?.masker.finish() }
         ).id(ObjectIdentifier(editor))
         if let window = maskWindow, window.isVisible, (window.contentViewController?.representedObject as? MaskEditor) === editor {

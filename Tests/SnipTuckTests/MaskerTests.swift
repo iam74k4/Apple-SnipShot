@@ -1,5 +1,6 @@
 import AppKit
 @testable import SnipTuck
+import SwiftUI
 import Testing
 
 /// マスクしてコピー: 塗る所を選び、隠した写しと入れ替えてコピーする
@@ -186,9 +187,15 @@ import Testing
     }
 }
 
+/// 画面を2倍で撮った、何も写っていない画像
+private func blankPicture(_ width: Int, _ height: Int) throws -> ShotFiles.Picture {
+    let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+    return .init(image: try #require(context.makeImage()), scale: 2)
+}
+
 /// 塗る面を、本物のクリックとドラッグで動かす
 @MainActor
-@Suite struct MaskCanvasTests {
+@Suite(.serialized) struct MaskCanvasTests {
     @Test func clickingAndDraggingPaint() async throws {
         let image = try #require(NSImage(size: CGSize(width: 400, height: 200), flipped: true) { NSColor.white.setFill(); $0.fill(); return true }.cgImage(forProposedRect: nil, context: nil, hints: nil))
         let words: [SecretReader.Word] = [.init(rect: CGRect(x: 20, y: 20, width: 80, height: 20), line: 0), .init(rect: CGRect(x: 110, y: 20, width: 80, height: 20), line: 0)]
@@ -221,10 +228,56 @@ import Testing
         try await stroke(CGPoint(x: 40, y: 30))
         #expect(editor.edit.marks.count == 2)
     }
+
+    /// 送った先でも、押した所の単語が塗れる
+    @Test func paintsAfterScrolling() async throws {
+        let picture = try blankPicture(1000, 6000), word = SecretReader.Word(rect: CGRect(x: 100, y: 5800, width: 400, height: 60), line: 0)
+        let item = ScreenshotItem(url: URL(filePath: "/tmp/Screenshot.png"), date: Date())
+        let editor = MaskEditor(item: item, picture: picture, edit: MaskEdit(size: CGSize(width: 1000, height: 6000), words: [word]))
+        let hosting = NSHostingView(rootView: MaskView(editor: editor, fit: .init(picture, in: CGSize(width: 1200, height: 800)), onCancel: {}, onFinish: {}))
+        let window = NSPanel(contentRect: CGRect(origin: hiddenScreen.frame.origin, size: hosting.fittingSize), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFrontRegardless()
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(200))
+        func scroller(in view: NSView) -> NSScrollView? { view as? NSScrollView ?? view.subviews.lazy.compactMap(scroller).first }
+        let scroll = try #require(scroller(in: hosting)), document = try #require(scroll.documentView)
+        #expect(document.frame.height == 3000)
+        document.scroll(CGPoint(x: 0, y: document.isFlipped ? 3000 : 0))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await Task.sleep(for: .milliseconds(200))
+        let left = (document.frame.width - 500) / 2, y = 5830.0 / 2
+        let point = document.convert(CGPoint(x: left + 100, y: document.isFlipped ? y : 3000 - y), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSApp.sendEvent(try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        #expect(editor.edit.marks == [word.rect])
+    }
+}
+
+/// 画像を見せる大きさ
+@MainActor
+@Suite struct MaskFitTests {
+    private let screen = CGSize(width: 1710, height: 1070)
+
+    /// ふつうの画面は全体を見せ、縦に長いものは、字が読める大きさのまま送って見せる
+    @Test func keepsTallPicturesReadable() throws {
+        for (width, height) in [(3420, 2224), (2400, 1600), (5120, 2880), (300, 200)] {
+            let fit = MaskView.Fit(try blankPicture(width, height), in: screen)
+            #expect(!fit.scrolls && fit.size.width <= screen.width && fit.size.height <= screen.height)
+        }
+        let tall = MaskView.Fit(try blankPicture(1500, 6000), in: screen)
+        #expect(tall.scrolls && tall.size == CGSize(width: 750, height: 3000) && tall.height < screen.height)
+        // 描ける高さを超えない
+        #expect(MaskView.Fit(try blankPicture(600, 30000), in: screen).size.height <= 8000)
+    }
 }
 
 /// 本物の文字認識で、描いた文字を見つけて塗りつぶせる。最初の1回は準備に時間がかかるので、ほかのテストを止めないように裏で走らせる
-@Suite struct SecretReaderTests {
+@Suite(.serialized) struct SecretReaderTests {
     private static func picture() -> CGImage? {
         NSImage(size: CGSize(width: 1200, height: 240), flipped: true) { rect in
             NSColor.white.setFill()
@@ -242,5 +295,44 @@ import Testing
             return (reading.found.map(\.kind), reading.words.count, try SecretReader.read(masked).found.count)
         }.value
         #expect(kinds == [.email] && words > 0 && left == 0)
+    }
+
+    /// 縦に長い画像も、文字の少ない大きな画面も、いちばん下まで読む
+    @Test(.timeLimit(.minutes(3)), arguments: [CGSize(width: 1500, height: 6000), CGSize(width: 2880, height: 1800)]) func readsToTheBottom(_ size: CGSize) async throws {
+        let found = try await Task.detached(priority: .utility) {
+            let context = try #require(CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            context.setFillColor(.white)
+            context.fill(CGRect(origin: .zero, size: size))
+            let text = NSAttributedString(string: "Email: taro.mihon@example.com", attributes: [.font: NSFont.systemFont(ofSize: 26), .foregroundColor: NSColor.black])
+            for y in stride(from: 50, to: size.height - 50, by: 250) {
+                context.textPosition = CGPoint(x: 60, y: size.height - y)
+                CTLineDraw(CTLineCreateWithAttributedString(text), context)
+            }
+            return try SecretReader.read(try #require(context.makeImage())).found.map(\.rect.midY).sorted()
+        }.value
+        let lines = stride(from: 50, to: size.height - 50, by: 250).map { $0 - 8 }
+        #expect(found.count == lines.count && zip(found, lines).allSatisfy { abs($0 - $1) < 20 })
+    }
+
+    /// 大きな画像は、行が切れないだけ重ねて分ける。どの高さの行も、どれかが受け持つ
+    @Test(arguments: [CGSize(width: 1700, height: 1500), CGSize(width: 3456, height: 2234), CGSize(width: 1500, height: 20001), CGSize(width: 5120, height: 2880)], [false, true])
+    func tilesCoverEverything(_ size: CGSize, _ isSmall: Bool) throws {
+        let tiles = SecretReader.tiles(size, isSmall: isSmall), limit: CGSize = isSmall ? CGSize(width: 900, height: 900) : CGSize(width: 1800, height: 1600)
+        if size.width <= limit.width, size.height <= limit.height { #expect(tiles == [.init(area: CGRect(origin: .zero, size: size), from: -.infinity, to: .infinity)]) }
+        for tile in tiles {
+            #expect(CGRect(origin: .zero, size: size).contains(tile.area) && tile.area.height <= limit.height)
+            #expect(tile.area.width <= limit.width || tile.area.width == size.width)
+        }
+        for y in stride(from: 0, through: size.height, by: 7) {
+            let owners = tiles.filter { $0.owns(y) }
+            #expect(owners.contains { $0.area.width == size.width })
+            for area in owners.map(\.area) {
+                #expect(y - area.minY >= 30 || area.minY == 0)
+                #expect(area.maxY - y >= 30 || area.maxY == size.height)
+            }
+        }
+        let columns = SecretReader.spans(size.width, limit: limit.width, overlap: 200)
+        #expect(columns.first?.lowerBound == 0 && columns.last?.upperBound == size.width)
+        #expect(zip(columns, columns.dropFirst()).allSatisfy { $0.upperBound - $1.lowerBound == 200 })
     }
 }
