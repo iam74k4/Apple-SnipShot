@@ -150,6 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             includesVideos: preferences.includesVideos,
             corner: preferences.corner,
             limit: preferences.limit,
+            dropsOld: preferences.dropsOld,
             trashesOnClose: preferences.trashesOnClose,
             shrinksWhenIdle: preferences.shrinksWhenIdle,
             copiesOnCapture: preferences.copiesOnCapture
@@ -266,6 +267,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             return
         }
         restoreIfLost()
+        // しまってある間は確かめていないので、「しまったトレイを戻す」を出す前に外しておく
+        shelf.dropOld()
         loadRecent()
         (returnsFocus, wasActive) = (true, NSApp.isActive)
         NSApp.activate(ignoringOtherApps: true)

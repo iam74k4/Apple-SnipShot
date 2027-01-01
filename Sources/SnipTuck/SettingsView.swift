@@ -34,6 +34,10 @@ struct SettingsView: View {
                     Text(tr("古いものから外れます。"))
                 }
                 .pickerStyle(.segmented)
+                Toggle(isOn: $preferences.dropsOld) {
+                    Text(tr("1日たったら外す"))
+                    Text(tr("ファイルは残ります。"))
+                }
                 Toggle(isOn: $preferences.shrinksWhenIdle) {
                     Text(tr("使わないときは小さくする"))
                     Text(tr("約10秒で縮み、ポインタを乗せると戻ります。"))

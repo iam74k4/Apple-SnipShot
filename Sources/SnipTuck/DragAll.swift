@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// 何枚かをまとめて渡すところ（束・「○枚まとめて」）。押すと action、引っ張ると begin。
+/// 何枚かをまとめて渡すところ（「○枚まとめて」）。押すと action、引っ張ると begin。
 /// SwiftUI の onDrag は1つしか渡せないので、AppKit で受ける
 struct DragAllArea: NSViewRepresentable {
     let help: String
@@ -25,16 +25,6 @@ final class DragAllView: NSView {
     static let threshold: CGFloat = 4
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    /// 右クリックのメニューは、下の SwiftUI が持っている
-    override func menu(for event: NSEvent) -> NSMenu? {
-        var parent = superview
-        while let view = parent {
-            if let menu = view.menu(for: event) { return menu }
-            parent = view.superview
-        }
-        return nil
-    }
 
     override func mouseDown(with event: NSEvent) { pressed = event.locationInWindow }
 

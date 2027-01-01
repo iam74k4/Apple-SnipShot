@@ -224,8 +224,8 @@ import Testing
         shelf.clearAll()
     }
 
-    /// 束を引っ張ると、全部をまとめて渡す（撮った順）。小さい束も同じ
-    @Test(arguments: [false, true]) func pullingThePileTakesEverything(_ isShrunk: Bool) async throws {
+    /// 束を引っ張ると、新しい1枚だけを渡す（後ろの古いものまで渡さない）。小さい束も同じ
+    @Test(arguments: [false, true]) func pullingThePileTakesTheNewest(_ isShrunk: Bool) async throws {
         let (shelf, log) = makeShelf()
         if isShrunk { shelf.shrinkDelay = 0.05 }
         shelf.place(shots.reversed())
@@ -233,8 +233,8 @@ import Testing
         #expect(shelf.store.isShrunk == isShrunk)
         let panel = try #require(shelf.panel)
         try await pull(from: CGPoint(x: panel.frame.width / 2, y: isShrunk ? 28 : 70), in: panel)
-        #expect(log.draggedTogether == [shots])
-        #expect(log.copied.isEmpty && log.dragged.isEmpty)
+        #expect(log.dragged == [shots[1]])
+        #expect(log.copied.isEmpty && log.draggedTogether.isEmpty)
         shelf.clearAll()
     }
 
@@ -274,7 +274,7 @@ import Testing
         shelf.clearAll()
     }
 
-    /// 束の上に AppKit の受け口を重ねても、右クリックのメニューが出る
+    /// 束でも、右クリックのメニューが出る
     @Test func keepsTheRightClickMenuOnThePile() async throws {
         let (shelf, _) = makeShelf()
         shelf.place(shots.reversed())
@@ -283,7 +283,6 @@ import Testing
         let event = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                     windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         let hit = try #require(panel.contentView?.hitTest(point))
-        #expect(hit is DragAllView)
         #expect(hit.menu(for: event)?.items.isEmpty == false)
         shelf.clearAll()
     }

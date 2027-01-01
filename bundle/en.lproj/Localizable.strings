@@ -121,6 +121,7 @@
 "右下" = "Bottom Right";
 "残す枚数" = "Screenshots to keep";
 "%lld枚" = "%lld";
+"1日たったら外す" = "Remove after a day";
 "使わないときは小さくする" = "Shrink when not in use";
 "約10秒で縮み、ポインタを乗せると戻ります。" = "Shrinks after about 10 seconds. Point at it to bring it back.";
 "✕ を押したとき" = "Clicking ✕";

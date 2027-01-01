@@ -90,7 +90,7 @@ struct ShelfView: View {
     private var pile: some View {
         stack(peek: Layout.peek) { depth, item in
             if depth == 0 {
-                card(item, dragsAll: store.items.count > 1)
+                card(item)
             } else {
                 face(item).carried(item.id, in: cards, size: Layout.thumbnailSize).accessibilityHidden(true)
             }
@@ -105,7 +105,11 @@ struct ShelfView: View {
             face(item, radius: 6).carried(item.id, in: cards, size: Layout.shrunkSize)
         }
         .overlay(alignment: .topTrailing) { countBadge(size: 16).offset(x: 6, y: -6).swapped(.fading) }
-        .clickOrDragAll(label: tr("スクリーンショットのトレイ"), help: "", action: actions.expand, begin: actions.dragAll)
+        .clickOrDrag(label: tr("スクリーンショットのトレイ"), action: actions.expand) {
+            store.items.first.map(actions.dragItem) ?? NSItemProvider()
+        } preview: {
+            dragged(store.items.first)
+        }
         .contextMenu { Button(tr("トレイをしまう"), action: actions.putAway) }
     }
 
@@ -242,9 +246,9 @@ struct ShelfView: View {
     /// 1枚。クリックでコピー、ドラッグで添付、右クリックでほかの操作。
     /// ポインタを乗せた1枚は、少し大きくして縁に差し色を付け、左上に ✕、下に「クリックでコピー」を出す。
     /// 広げたときは、絵の上に時刻の札も付け、札まで押せるようにする（下に付けると、束の1枚目がポインタの下から上へずれる）
-    /// 束の1枚目（dragsAll）は、引っ張ると束の全部を渡す
-    private func card(_ item: ScreenshotItem, isListed: Bool = false, isHovered: Bool = false, dragsAll: Bool = false, size: CGSize = Layout.thumbnailSize) -> some View {
-        clickOrDrag(item, dragsAll: dragsAll, size: size, VStack(spacing: Layout.captionGap) {
+    /// 束も、引っ張ると渡すのは1枚目だけ（見えていない古いものまで、相手に渡さない）
+    private func card(_ item: ScreenshotItem, isListed: Bool = false, isHovered: Bool = false, size: CGSize = Layout.thumbnailSize) -> some View {
+        VStack(spacing: Layout.captionGap) {
             if isListed { caption(item).swapped(.fading) }
             face(item)
                 .overlay {
@@ -270,7 +274,14 @@ struct ShelfView: View {
                 .scaleEffect(isHovered && !reducesMotion ? 1.04 : 1)
                 .carried(item.id, in: cards, size: size)
                 .shadow(color: .black.opacity(isListed ? 0.32 : 0), radius: 6, y: 3)
-        })
+        }
+        .clickOrDrag(label: ScreenshotLabel.spoken(for: item, now: store.now), shape: isListed ? AnyShape(ListedCardShape()) : AnyShape(Rectangle())) {
+            actions.copy(item)
+        } provider: {
+            actions.dragItem(item)
+        } preview: {
+            dragged(item, size: size)
+        }
         .contextMenu {
             Button(tr("コピー")) { actions.copy(item) }
             if !item.isVideo { Button(tr("マスクしてコピー…")) { actions.mask(item) } }
@@ -313,19 +324,9 @@ struct ShelfView: View {
         .animation(motion(.snappy(duration: 0.18)), value: isHovered)
     }
 
-    @ViewBuilder private func clickOrDrag(_ item: ScreenshotItem, dragsAll: Bool, size: CGSize, _ content: some View) -> some View {
-        let label = ScreenshotLabel.spoken(for: item, now: store.now)
-        if dragsAll {
-            content.clickOrDragAll(label: label, help: "", action: { actions.copy(item) }, begin: actions.dragAll)
-        } else {
-            content.clickOrDrag(label: label, shape: ListedCardShape()) {
-                actions.copy(item)
-            } provider: {
-                actions.dragItem(item)
-            } preview: {
-                face(item).frame(width: size.width, height: size.height)
-            }
-        }
+    /// 引っ張っている間の絵
+    @ViewBuilder private func dragged(_ item: ScreenshotItem?, size: CGSize = Layout.thumbnailSize) -> some View {
+        if let item { face(item).frame(width: size.width, height: size.height) }
     }
 
     private func face(_ item: ScreenshotItem, radius: CGFloat = ShelfView.cardRadius) -> some View {

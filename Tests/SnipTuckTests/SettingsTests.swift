@@ -15,20 +15,21 @@ import Testing
     @Test func remembersPreferences() throws {
         try withDefaults { defaults in
             let first = Preferences(defaults: defaults)
-            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.trashesOnClose && first.shrinksWhenIdle && !first.tracesToCapture && !first.copiesOnCapture)
+            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && first.dropsOld && !first.trashesOnClose && first.shrinksWhenIdle && !first.tracesToCapture && !first.copiesOnCapture)
             var changes = 0
             first.onChange = { changes += 1 }
             first.corner = .left
             first.limit = 3
+            first.dropsOld = false
             first.trashesOnClose = true
             first.shrinksWhenIdle = false
             first.tracesToCapture = true
             first.copiesOnCapture = true
             first.keepsShots = false
             first.keepsShots = false
-            #expect(changes == 7)
+            #expect(changes == 8)
             let second = Preferences(defaults: defaults)
-            #expect(!second.keepsShots && second.corner == .left && second.limit == 3 && second.trashesOnClose && !second.shrinksWhenIdle && second.tracesToCapture && second.copiesOnCapture)
+            #expect(!second.keepsShots && second.corner == .left && second.limit == 3 && !second.dropsOld && second.trashesOnClose && !second.shrinksWhenIdle && second.tracesToCapture && second.copiesOnCapture)
         }
     }
 

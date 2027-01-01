@@ -11,7 +11,7 @@ App Store Connect の欄に、そのまま貼る文案です。動きが変わ�
 | 名前 | 30文字 | 8 | 8 |
 | 副題 | 30文字 | 15 | 28 |
 | 宣伝文 | 170文字 | 45 | 91 |
-| 説明文 | 4000文字 | 604 | 1322 |
+| 説明文 | 4000文字 | 636 | 1387 |
 | キーワード | 100バイト（UTF-8。漢字とかなは1字3バイト） | 88 | 89 |
 
 キーワードは、3文字以上の語を `,` だけで区切る。名前・副題・カテゴリにある語は繰り返さない（副題に「スクショ」と screenshots があるので、入れていない）。
@@ -57,6 +57,7 @@ SnipTuck
 ・開く、Finderに表示、ゴミ箱に入れる
 ・トレイから外しても、ファイルは残ります
 ・アプリや Mac を再起動しても、トレイの中身は残ります
+・1日たったものは、トレイから外れます（設定でオフにできます）
 
 ■ 対象
 ・macOS の撮影（shift + command + 3、4、5）でファイルに保存したもの
@@ -122,6 +123,7 @@ FEATURES
 - Open, Show in Finder, Move to Trash
 - Removing a screenshot from the tray doesn't delete the file
 - The tray keeps its contents after you restart the app or your Mac
+- Screenshots leave the tray after a day (you can turn this off)
 
 WORKS WITH
 - Files saved by macOS screenshots (Shift-Command-3, 4, or 5)
