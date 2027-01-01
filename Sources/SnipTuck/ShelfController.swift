@@ -148,6 +148,8 @@ final class ShelfController {
     var remember: (TrayMemory) -> Void = { _ in }
     private var remembered: TrayMemory?
 
+    /// 隠す所を選んでからコピーする
+    var onMask: ((ScreenshotItem) -> Void)?
     /// 新しく撮ったものを積んだ
     var onArrived: (() -> Void)?
     var onCopied: (([ScreenshotItem]) -> Void)?
@@ -327,7 +329,7 @@ final class ShelfController {
     /// フォルダの中身が変わったので、もう一度読む
     private func scan() {
         guard let folder else { return }
-        guard !isScanning else {
+        guard !isScanning, !holdsScans else {
             rescanPending = true
             return
         }
@@ -417,6 +419,30 @@ final class ShelfController {
         store.isPutAway = false
         wake()
         if !store.isExpanded, !isMouseDown() { screen = nil }
+    }
+
+    /// 1枚を、隠した写し（か、元のファイル）と入れ替える。場所と順番はそのまま。新しく撮ったものとはみなさない
+    func replace(_ old: ScreenshotItem, with url: URL) -> ScreenshotItem? {
+        guard let new = itemAt(url) else { return nil }
+        arrivals?.remember(new)
+        store.items.removeAll { $0.url == new.url && $0.url != old.url }
+        if let index = store.items.firstIndex(where: { $0.url == old.url }) {
+            store.items[index] = new
+        } else {
+            store.items.insert(new, at: 0)
+            trim()
+        }
+        itemsChanged()
+        return new
+    }
+
+    /// 隠した写しを作っている間は、一覧を読まない（入れ替える前に、新しく撮ったものとして積まないように）
+    var holdsScans = false {
+        didSet {
+            guard !holdsScans, rescanPending, !isScanning else { return }
+            rescanPending = false
+            scan()
+        }
     }
 
     /// 残さない設定の収録と、残す数を超えた古いものを、トレイから外す（ファイルはそのまま）
@@ -773,6 +799,10 @@ final class ShelfController {
                 self.beginDrag(self.inOrderTaken, view, event)
             },
             hover: { [weak self] in self?.hover($0, $1) },
+            mask: { [weak self] in
+                self?.preview.hide()
+                self?.onMask?($0)
+            },
             expand: { [weak self] in self?.setExpanded(true) },
             clearAll: { [weak self] in self?.clearAll() },
             putAway: { [weak self] in self?.putAway(); self?.onPutAway?() },

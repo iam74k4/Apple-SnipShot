@@ -134,6 +134,16 @@ import Testing
         try await save("toast", ToastView(text: tr("スクリーンショットをコピーしました")))
     }
 
+    @Test func mask() async throws {
+        let image = try #require(samples().1.values.first { $0.size.width == 900 }?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let picture = ShotFiles.Picture(image: image, scale: 2)
+        let edit = MaskEdit(size: CGSize(width: image.width, height: image.height), marks: [CGRect(x: 80, y: 380, width: 420, height: 50), CGRect(x: 80, y: 560, width: 300, height: 50)])
+        let editor = MaskEditor(item: ScreenshotItem(url: URL(filePath: "/tmp/Screenshot 1.png"), date: now), picture: picture, edit: edit)
+        for (name, dark) in [("mask", true), ("mask-light", false)] {
+            try await save(name, MaskView(editor: editor, size: MaskView.imageSize(of: picture, in: CGSize(width: 1440, height: 805)), onCancel: {}, onFinish: {}), dark: dark)
+        }
+    }
+
     /// なぞっている間の幕（明るい地の上。窓は出さない）
     @Test func shade() throws {
         let folder = URL(filePath: ProcessInfo.processInfo.environment["SNIPTUCK_PREVIEWS"] ?? "/tmp")

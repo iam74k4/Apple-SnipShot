@@ -115,7 +115,7 @@ OpusMeum の SnipTuck の作品に載せる。2026-12-28 に公開した。作�
 | エンタイトルメント | 何のために | 外すと | 使うところ |
 |---|---|---|---|
 | `app-sandbox` | Mac App Store の必須の条件（2.4.5 (i)） | 出せない | アプリ全体 |
-| `files.user-selected.read-write` | 利用者が選んだフォルダの一覧とスクショを読む。書く許可は、ファイルをゴミ箱に入れる（右クリックの「ゴミ箱に入れる」と、設定で選んだときの ✕）のと、なぞって撮ったものを保存するため | フォルダを読めない。読むだけにすると、ゴミ箱に入れられず、撮ったものを保存できない | `FolderAccess`、`ShelfController`、`ShotFiles` |
+| `files.user-selected.read-write` | 利用者が選んだフォルダの一覧とスクショを読む。書く許可は、ファイルをゴミ箱に入れる（右クリックの「ゴミ箱に入れる」と、設定で選んだときの ✕）のと、なぞって撮ったものと、マスクした写しを保存するため | フォルダを読めない。読むだけにすると、ゴミ箱に入れられず、撮ったものを保存できない | `FolderAccess`、`ShelfController`、`ShotFiles` |
 | `files.bookmarks.app-scope` | 選んだフォルダの許可を覚えて、次に開いたときも使う | 開くたびに、フォルダを選び直してもらうことになる | `FolderAccess` |
 
 「外すと」は、Apple の説明から書いた。1つずつ外して試してはいない。
@@ -144,7 +144,7 @@ HOW TO TEST
 5. Move the pointer over the tray. The screenshots spread out. Click one to copy it, then paste it into TextEdit or Mail. Drag one into a Mail message to attach it.
 6. Point at one screenshot in the spread-out tray to see it larger. Drag "All 3" at the top to attach all of them at once, or click it to copy them all.
 7. Leave the tray alone for about 10 seconds. It shrinks into the corner. Point at it to bring it back.
-8. Right-click a screenshot for Copy, Open, Show in Finder, Remove from Tray, Hide Tray, and Move to Trash.
+8. Right-click a screenshot for Copy, Mask and Copy…, Open, Show in Finder, Remove from Tray, Hide Tray, and Move to Trash.
 9. Click the menu bar icon to see the 6 most recent screenshots and Settings.
 10. Optional: in Settings, turn on "Hold option + command to capture" and allow Screen Recording when macOS asks. If macOS asks you to quit and reopen the app, do so. Then hold Option and Command, move the pointer without clicking, and let go. The selected area is saved in the folder you chose and appears in the tray. Click to cancel.
 
@@ -152,11 +152,12 @@ If you closed the welcome window before choosing a folder, open the app again to
 
 GOOD TO KNOW
 - The tray is excluded from screen captures (NSWindow.sharingType = .none), so that it does not cover the user's next screenshot. It may be missing from your own screenshots, recordings, or screen sharing. It is visible on the Mac's display.
+- "Mask and Copy…" (right-click, or the button at the top right of a screenshot you point at) reads the text in that one image on the Mac with the Vision framework and covers details such as email addresses and phone numbers. The user checks and edits the covered areas before copying. A new image is saved next to the original, which is not changed.
 - The tray shows the files macOS saves, and it works without the Screen Recording permission. The app captures the screen itself only when the user turns on "Hold option + command to capture" (off by default) and makes the gesture in step 10. While selecting, the screen dims and the area is outlined.
 - Only screenshots and screen recordings that macOS saves as files appear in the tray. Those copied only to the clipboard with the Control key do not.
 
 PERMISSIONS
-- The app reads only the folder the user chooses (user-selected files). Write access is used to move a file to the Trash (when the user chooses Move to Trash, or clicks ✕ after setting "Clicking ✕" to "Move to Trash" in Settings, off by default) and to save images captured with the gesture in step 10.
+- The app reads only the folder the user chooses (user-selected files). Write access is used to move a file to the Trash (when the user chooses Move to Trash, or clicks ✕ after setting "Clicking ✕" to "Move to Trash" in Settings, off by default) and to save images captured with the gesture in step 10 or made with "Mask and Copy…".
 - Screen Recording is requested only when the user turns on "Hold option + command to capture". The app does not use the Accessibility or Input Monitoring permissions. It reads the pointer position, the state of the modifier keys, and the time of the last key press, never which key was pressed.
 - A security-scoped bookmark keeps access to that folder after a relaunch.
 - "Open at login" is off until the user turns it on.
@@ -170,6 +171,7 @@ PERMISSIONS
 - ログイン時に開くのは、利用者がオンにしたときだけ。初回の設定のチェックも、初めはオフ（ガイドライン 2.4.5 (iii)）
 - 画面を撮るのは、使う人がオンにして、なぞったときだけ。撮っている間は幕と枠で分かるようにしてある（2.5.14）。許可は、使う人がオンにしたときに求める
 - 更新は App Store だけ。ライセンスキーは使わない（2.4.5 (vi)(vii)）
+- マスクの文字を読むのは、使う人が「マスクしてコピー…」を開いたときの1枚だけ。Mac の中で読み、読んだ文字は残さない。見落としがあることは、選ぶ画面にいつも出している（2.3.1 の言いすぎにならないように、説明文でも「すべて隠す」とは書かない）
 - Dock に出ず、フォルダを選ぶまで何も起きない。「動かない」と受け取られないように、審査メモに手順を書く（2.1）
 - トレイが審査する人の画面の写しに写らない。審査メモに理由を書く
 - 仮の文や、開けない URL を残さない（2.1）

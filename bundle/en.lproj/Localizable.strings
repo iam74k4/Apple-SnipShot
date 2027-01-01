@@ -34,6 +34,18 @@
 "ゴミ箱に入れられませんでした" = "Couldn’t move it to the Trash";
 "トレイをしまいました。メニューバーから戻せます" = "Tray hidden. Bring it back from the menu bar";
 
+/* マスクしてコピー */
+"文字はクリックかなぞる、写真は四角で囲む" = "Click or sweep over text. Draw a box around photos.";
+"名前・住所・写真は見落とすことがあります。目で確かめてください" = "Names, addresses, and photos can be missed. Check them yourself.";
+"%lldか所" = "%lld masked";
+"%lldか所をマスク" = "%lld masked areas";
+"元に戻す" = "Undo";
+"キャンセル" = "Cancel";
+"マスクしてコピー" = "Mask and Copy";
+"マスクしてコピー…" = "Mask and Copy…";
+"文字を読んでいます…" = "Reading text…";
+"%@ マスク" = "%@ masked";
+
 /* なぞって撮る */
 "撮る" = "Capture";
 "option + command でなぞって撮る" = "Hold option + command to capture";
