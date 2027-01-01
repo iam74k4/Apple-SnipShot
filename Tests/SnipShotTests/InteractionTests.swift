@@ -49,7 +49,7 @@ import Testing
         shelf.clearAll()
     }
 
-    /// 角の印は、出てくる動きが終わるまで押せない（その間は、下の絵に当たる）
+    /// 角の印が押せるようになるのを待つ。pointerInside で入ったことにすると、ポインタの位置は、広げるまでの待ち（0.2 秒）の後に伝わる
     private func waitForBadge(at point: CGPoint, in panel: NSWindow) async throws {
         try await eventually { panel.contentView?.hitTest(point).map { !($0 is ClickOrDragView) } == true }
     }
@@ -163,6 +163,27 @@ import Testing
         log.copied = []
         for point in [CGPoint(x: corner.x - 24, y: corner.y + 5), CGPoint(x: corner.x + 9, y: corner.y + 9)] { try await click(point, in: panel) }
         #expect(log.copied.isEmpty && shelf.items.count == 2)
+        shelf.clearAll()
+    }
+
+    /// 絵に乗せてすぐ押しても、角の印が効く（印が出てくる動きの間に、下の絵のクリックにならない）
+    @Test(arguments: [true, false]) func theBadgesWorkAsSoonAsThePointerArrives(_ isClose: Bool) async throws {
+        let (shelf, log) = makeShelf()
+        var masked: [ScreenshotItem] = []
+        shelf.onMask = { masked.append($0) }
+        shelf.place(shots.reversed())
+        shelf.setExpanded(true)
+        try await settle(500)
+        let panel = try #require(shelf.panel), edge = ShelfLayout.outer + ShelfLayout.padding
+        let badge = CGPoint(x: isClose ? edge + 3 : panel.frame.width - edge - 3, y: edge + shelf.store.fit.itemHeight - caption - 3)
+        let hosting = try #require(panel.contentView?.subviews.first as? ShelfHostingView<ShelfView>)
+        hosting.mouseMoved(with: try #require(NSEvent.mouseEvent(with: .mouseMoved, location: badge, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                                 windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)))
+        try await settle(50)
+        try await click(badge, in: panel)
+        #expect(log.copied.isEmpty)
+        #expect(masked == (isClose ? [] : [shots[1]]))
+        #expect(shelf.items == (isClose ? [shots[0]] : [shots[1], shots[0]]))
         shelf.clearAll()
     }
 
