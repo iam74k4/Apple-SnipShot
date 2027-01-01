@@ -319,11 +319,17 @@ private func blankPicture(_ width: Int, _ height: Int) throws -> ShotFiles.Pictu
     func tilesCoverEverything(_ size: CGSize, _ isSmall: Bool) throws {
         let tiles = SecretReader.tiles(size, isSmall: isSmall), limit: CGSize = isSmall ? CGSize(width: 900, height: 900) : CGSize(width: 1800, height: 1600)
         if size.width <= limit.width, size.height <= limit.height { #expect(tiles == [.init(area: CGRect(origin: .zero, size: size), from: -.infinity, to: .infinity)]) }
-        #expect(tiles.allSatisfy { $0.area.height <= limit.height && ($0.area.width <= limit.width || $0.area.width == size.width) && CGRect(origin: .zero, size: size).contains($0.area) })
+        for tile in tiles {
+            #expect(CGRect(origin: .zero, size: size).contains(tile.area) && tile.area.height <= limit.height)
+            #expect(tile.area.width <= limit.width || tile.area.width == size.width)
+        }
         for y in stride(from: 0, through: size.height, by: 7) {
             let owners = tiles.filter { $0.owns(y) }
             #expect(owners.contains { $0.area.width == size.width })
-            #expect(owners.allSatisfy { (y - $0.area.minY >= 30 || $0.area.minY == 0) && ($0.area.maxY - y >= 30 || $0.area.maxY == size.height) })
+            for area in owners.map(\.area) {
+                #expect(y - area.minY >= 30 || area.minY == 0)
+                #expect(area.maxY - y >= 30 || area.maxY == size.height)
+            }
         }
         let columns = SecretReader.spans(size.width, limit: limit.width, overlap: 200)
         #expect(columns.first?.lowerBound == 0 && columns.last?.upperBound == size.width)

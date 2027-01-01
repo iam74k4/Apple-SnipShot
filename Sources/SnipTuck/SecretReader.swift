@@ -62,25 +62,35 @@ enum SecretReader {
 
     /// 上から帯に分け、幅が広ければ、帯の全体と、横に分けたものの両方を読む（全体だけでは抜け、分けるだけでは長い行が切れる）
     static func tiles(_ size: CGSize, isSmall: Bool) -> [Tile] {
-        let (height, above, width, beside): (CGFloat, CGFloat, CGFloat, CGFloat) = isSmall ? (900, 80, 900, 200) : (1600, 160, 1800, 400)
-        let rows = spans(size.height, limit: height, overlap: above), columns = spans(size.width, limit: width, overlap: beside)
-        return rows.enumerated().flatMap { index, row in
-            ([0...size.width] + (columns.count > 1 ? columns : [])).map { column in
-                Tile(
-                    area: CGRect(x: column.lowerBound, y: row.lowerBound, width: column.upperBound - column.lowerBound, height: row.upperBound - row.lowerBound),
-                    from: index == 0 ? -.infinity : row.lowerBound + above / 2, to: index == rows.count - 1 ? .infinity : row.upperBound - above / 2
-                )
+        let limit = isSmall ? CGSize(width: 900, height: 900) : CGSize(width: 1800, height: 1600)
+        let overlap = isSmall ? CGSize(width: 200, height: 80) : CGSize(width: 400, height: 160)
+        let rows = spans(size.height, limit: limit.height, overlap: overlap.height)
+        var columns = spans(size.width, limit: limit.width, overlap: overlap.width)
+        if columns.count > 1 { columns.insert(0...size.width, at: 0) }
+        var tiles: [Tile] = []
+        for (index, row) in rows.enumerated() {
+            let from: CGFloat = index == 0 ? -.infinity : row.lowerBound + overlap.height / 2
+            let to: CGFloat = index == rows.count - 1 ? .infinity : row.upperBound - overlap.height / 2
+            for column in columns {
+                let area = CGRect(x: column.lowerBound, y: row.lowerBound, width: column.upperBound - column.lowerBound, height: row.upperBound - row.lowerBound)
+                tiles.append(Tile(area: area, from: from, to: to))
             }
         }
+        return tiles
     }
 
     /// 0 から length までを、limit 以下の長さで、overlap ずつ重ねて分ける
     static func spans(_ length: CGFloat, limit: CGFloat, overlap: CGFloat) -> [ClosedRange<CGFloat>] {
         guard length > limit else { return [0...length] }
-        let count = Int(((length - overlap) / (limit - overlap)).rounded(.up)), step = (length - overlap) / CGFloat(count)
-        return (0..<count).map { index in
-            (step * CGFloat(index)).rounded(.down)...(index == count - 1 ? length : (step * CGFloat(index + 1)).rounded(.down) + overlap)
+        let count = Int(((length - overlap) / (limit - overlap)).rounded(.up))
+        let step: CGFloat = (length - overlap) / CGFloat(count)
+        var spans: [ClosedRange<CGFloat>] = []
+        for index in 0..<count {
+            let start: CGFloat = (step * CGFloat(index)).rounded(.down)
+            let next: CGFloat = (step * CGFloat(index + 1)).rounded(.down)
+            spans.append(start...(index == count - 1 ? length : next + overlap))
         }
+        return spans
     }
 
     /// 2回読んだ行は、長く読めたほうを残す
