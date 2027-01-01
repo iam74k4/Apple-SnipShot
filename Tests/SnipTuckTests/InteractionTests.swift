@@ -19,8 +19,8 @@ import Testing
         shelf.fileExists = { _ in true }
         shelf.isVoiceOverOn = { false }
         shelf.writeToPasteboard = { log.copied += $0; return true }
-        // 空のものを渡すので、何も落とされない
-        shelf.dragItem = { log.dragged.append($0); return NSItemProvider() }
+        let drag = shelf.dragItem
+        shelf.dragItem = { log.dragged.append($0); drag($0, $1, $2, $3) }
         shelf.beginDrag = { items, _, _ in log.draggedTogether.append(items) }
         return (shelf, log)
     }
@@ -49,7 +49,11 @@ import Testing
         shelf.clearAll()
     }
 
-    /// 押している間に待つと、ほかのテストで混んだときに長押しになり、クリックとみなされない。用が無ければ、待たずに離す
+    /// 角の印は、出てくる動きが終わるまで押せない（その間は、下の絵に当たる）
+    private func waitForBadge(at point: CGPoint, in panel: NSWindow) async throws {
+        try await eventually { panel.contentView?.hitTest(point).map { !($0 is ClickOrDragView) } == true }
+    }
+
     private func click(_ point: CGPoint, in panel: NSWindow, whilePressed: (() async throws -> Void)? = nil) async throws {
         try send(.leftMouseDown, at: point, to: panel)
         if let whilePressed {
@@ -58,6 +62,58 @@ import Testing
         }
         try send(.leftMouseUp, at: point, to: panel)
         try await settle()
+    }
+
+    /// 長く押してから離しても、コピーする。押している間に少しぶれても、ドラッグにしない
+    @Test(arguments: [(false, 0), (true, 0), (true, 2), (true, 4)] as [(Bool, CGFloat)]) func aLongPressStillCopies(_ isListed: Bool, _ shake: CGFloat) async throws {
+        let (shelf, log) = makeShelf(), started = SystemDrag.count
+        shelf.place(shots.reversed())
+        shelf.setExpanded(isListed)
+        try await settle()
+        let panel = try #require(shelf.panel), point = CGPoint(x: 114, y: 70), end = CGPoint(x: point.x - shake, y: point.y)
+        try send(.leftMouseDown, at: point, to: panel)
+        if shake > 0 { try send(.leftMouseDragged, at: end, to: panel) }
+        try await settle(1200)
+        #expect(log.copied.isEmpty)
+        try send(.leftMouseUp, at: end, to: panel)
+        try await settle(100)
+        #expect(log.copied == [shots[1]])
+        #expect(log.dragged.isEmpty && SystemDrag.count == started)
+        shelf.clearAll()
+    }
+
+    /// 押したまま、角の印の上や絵の外へずらして離したら、コピーしない（印の動きも起きない）。
+    /// 印は絵に重なるので、ドラッグにならないほどわずかにずれただけでも乗る
+    @Test func slidingOffThePictureDoesNotCopy() async throws {
+        let (shelf, log) = makeShelf()
+        var masked: [ScreenshotItem] = []
+        shelf.onMask = { masked.append($0) }
+        shelf.place(shots.reversed())
+        shelf.setExpanded(true)
+        try await settle()
+        let panel = try #require(shelf.panel), edge = ShelfLayout.outer + ShelfLayout.padding
+        let top = edge + shelf.store.fit.itemHeight - caption, right = panel.frame.width - edge
+        shelf.mouseLocation = { CGPoint(x: panel.frame.minX + 114, y: panel.frame.minY + 70) }
+        shelf.pointerInside(true)
+        for x in [edge + 3, right - 3] { try await waitForBadge(at: CGPoint(x: x, y: top - 3), in: panel) }
+        // ✕・目の印・絵の横
+        for (from, to) in [
+            (CGPoint(x: edge + 14, y: top - 4), CGPoint(x: edge + 11, y: top - 4)),
+            (CGPoint(x: right - 14, y: top - 4), CGPoint(x: right - 11, y: top - 4)),
+            (CGPoint(x: edge + 1, y: 70), CGPoint(x: edge - 2, y: 70))
+        ] {
+            try send(.leftMouseDown, at: from, to: panel)
+            try send(.leftMouseDragged, at: to, to: panel)
+            try send(.leftMouseUp, at: to, to: panel)
+            try await settle(100)
+            #expect(log.copied.isEmpty && log.dragged.isEmpty, "\(from) → \(to)")
+            // 押し始めた所は、絵の上だった
+            try await click(from, in: panel)
+            #expect(log.copied == [shots[1]], "\(from)")
+            log.copied = []
+        }
+        #expect(masked.isEmpty && shelf.items.count == 2)
+        shelf.clearAll()
     }
 
     /// 絵の端でも、絵の上の時刻の札でもコピーする
@@ -100,7 +156,7 @@ import Testing
         let badge = CGPoint(x: corner.x - 3, y: corner.y - 3)
         shelf.mouseLocation = { CGPoint(x: panel.frame.minX + badge.x, y: panel.frame.minY + badge.y) }
         shelf.pointerInside(true)
-        try await settle()
+        if isVideo { try await settle() } else { try await waitForBadge(at: badge, in: panel) }
         try await click(badge, in: panel)
         #expect(masked == (isVideo ? [] : [shot]))
         #expect(log.copied == (isVideo ? [shot] : []))
@@ -195,9 +251,10 @@ import Testing
     }
 
     /// point を押したまま、左上へ引っ張って離す
-    private func pull(from point: CGPoint, in panel: NSWindow) async throws {
+    private func pull(from point: CGPoint, in panel: NSWindow, afterHolding hold: Int = 0) async throws {
         var point = point
         try send(.leftMouseDown, at: point, to: panel)
+        if hold > 0 { try await settle(hold) }
         for _ in 0..<8 {
             try await settle(25)
             point.x -= 8
@@ -209,14 +266,14 @@ import Testing
         try await settle()
     }
 
-    /// 広げた1枚を引っ張ると、その1枚のドラッグが始まる（クリックとは数えない）。1枚だけの束も同じ
-    @Test(arguments: [true, false]) func pullingACardStartsADrag(_ isListed: Bool) async throws {
+    /// 広げた1枚を引っ張ると、その1枚のドラッグが始まる（クリックとは数えない）。1枚だけの束も、長く押してからでも同じ
+    @Test(arguments: [(true, 0), (false, 0), (true, 1200)]) func pullingACardStartsADrag(_ isListed: Bool, _ hold: Int) async throws {
         let (shelf, log) = makeShelf(), started = SystemDrag.count
         shelf.place(isListed ? shots.reversed() : [shots[1]])
         shelf.setExpanded(isListed)
         try await settle()
         let panel = try #require(shelf.panel)
-        try await pull(from: CGPoint(x: panel.frame.width / 2, y: 70), in: panel)
+        try await pull(from: CGPoint(x: panel.frame.width / 2, y: 70), in: panel, afterHolding: hold)
         #expect(log.dragged == [shots[1]])
         #expect(SystemDrag.count == started + 1)
         #expect(log.copied.isEmpty && log.draggedTogether.isEmpty)
@@ -282,8 +339,52 @@ import Testing
         let event = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                                     windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         let hit = try #require(panel.contentView?.hitTest(point))
-        #expect(hit.menu(for: event)?.items.isEmpty == false)
+        #expect(hit.menu(for: event)?.items.contains { $0.title == tr("コピー") } == true)
         shelf.clearAll()
+    }
+
+    /// 引っ張った1枚は、ファイルとしても画像としても受け取れる
+    @Test func draggingHandsOverTheFileAndThePicture() async throws {
+        let (shelf, _) = makeShelf(), folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "Screenshot 1.png")
+        try pngData(width: 160, height: 100).write(to: url)
+        shelf.place([ScreenshotItem(url: url, date: Date())])
+        try await settle()
+        let panel = try #require(shelf.panel)
+        try await pull(from: CGPoint(x: panel.frame.width / 2, y: 70), in: panel)
+        #expect(SystemDrag.types.count == 1 && SystemDrag.types[0].contains(.fileURL) && SystemDrag.types[0].contains(.png))
+        shelf.clearAll()
+    }
+
+    /// メニューの1枚も、長く押して離すとコピー、引っ張るとドラッグになる
+    @Test func theMenuCopiesOnALongPressAndDragsOnAPull() async throws {
+        _ = NSApplication.shared
+        SystemDrag.stub
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try temporaryDefaults(in: folder), access = FolderAccess(defaults: defaults, makeBookmark: { _ in Data([1]) })
+        access.adopt(folder)
+        let recent = RecentShots(), started = SystemDrag.count
+        recent.preview(items: shots.reversed(), now: .now)
+        var copied: [ScreenshotItem] = []
+        let none = RecentMenuActions.none
+        let actions = RecentMenuActions(copy: { copied.append($0) }, place: none.place, toggleTray: none.toggleTray, chooseFolder: none.chooseFolder,
+                                        openFolder: none.openFolder, openSettings: none.openSettings, quit: none.quit)
+        let content = NSHostingView(rootView: RecentMenuView(recent: recent, access: access, tray: ShelfStore(), preferences: Preferences(defaults: defaults), actions: actions))
+        let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: hiddenScreen.frame.minX, y: 0), size: content.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = content
+        window.orderFrontRegardless()
+        defer { window.close() }
+        try await settle()
+        let point = CGPoint(x: 60, y: window.frame.height - 75)
+        try send(.leftMouseDown, at: point, to: window)
+        try await settle(1200)
+        try send(.leftMouseUp, at: point, to: window)
+        #expect(copied == [shots[1]])
+        try await pull(from: point, in: window)
+        #expect(copied.count == 1 && SystemDrag.count == started + 1)
     }
 
     /// 中身を置く面は窓より大きいが、ポインタを見張るのは窓の中だけ。束でも、広げても、束に戻しても

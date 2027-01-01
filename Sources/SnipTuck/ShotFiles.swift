@@ -147,7 +147,7 @@ enum ShotFiles {
 
     /// 画像は元のデータをそのまま渡す。PNG と TIFF 以外は、受け取れないアプリのために、求められたときだけ TIFF に直して渡す。
     /// 動画はファイルの場所だけ（チャットやメールの入力欄では添付になる）
-    private static func entry(for item: ScreenshotItem) -> NSPasteboardItem? {
+    static func entry(for item: ScreenshotItem) -> NSPasteboardItem? {
         let entry = NSPasteboardItem()
         entry.setString(item.url.absoluteString, forType: .fileURL)
         if item.isVideo {

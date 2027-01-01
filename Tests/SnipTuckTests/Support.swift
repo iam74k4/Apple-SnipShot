@@ -21,7 +21,7 @@ func temporaryDefaults(in folder: URL) throws -> UserDefaults {
 extension ShelfActions {
     /// 押しても何もしない
     static var none: ShelfActions {
-        .init(copy: { _ in }, copyAll: {}, open: { _ in }, close: { _ in }, remove: { _ in }, reveal: { _ in }, trash: { _ in }, dragItem: { _ in NSItemProvider() },
+        .init(copy: { _ in }, copyAll: {}, open: { _ in }, close: { _ in }, remove: { _ in }, reveal: { _ in }, trash: { _ in }, dragItem: { _, _, _, _ in },
               dragAll: { _, _ in }, hover: { _, _ in }, mask: { _ in }, expand: {}, clearAll: {}, putAway: {}, dismissProblem: {}, chooseFolder: {})
     }
 }
@@ -49,22 +49,25 @@ func pngData(width: Int = 8, height: Int = 4, color: NSColor = .red) throws -> D
     return try #require(rep.representation(using: .png, properties: [:]))
 }
 
-/// SwiftUI の onDrag が始める、macOS のドラッグの代わり。始まった回数だけを数える。
+/// macOS のドラッグの代わり。始まった回数と、渡すものの種類だけを覚える。
 /// 本物を始めると、テストの「離す」は窓にだけ送るので終わらず、残りのテストがドラッグの待ちの中で動く。そこへ人がマウスを
 /// 動かすと、ドラッグの終わりにメインの RunLoop まで止まり、残りのテストを飛ばして終了コード 0 で終わる
 @MainActor
 enum SystemDrag {
     private(set) static var count = 0
+    /// 最後に始まったドラッグが渡すもの（1つずつ）
+    private(set) static var types: [[NSPasteboard.PasteboardType]] = []
 
-    /// 触れると、このプロセスの間ずっと置き換わる。SwiftUI が使う入口は macOS の版で違うので、あるものをすべて置き換える
+    /// 触れると、このプロセスの間ずっと置き換わる
     static let stub: Void = {
-        let begin: @convention(block) (NSView, NSArray, AnyObject, AnyObject) -> NSDraggingSession = { _, _, _, _ in
-            MainActor.assumeIsolated { count += 1 }
+        let begin: @convention(block) (NSView, NSArray, AnyObject, AnyObject) -> NSDraggingSession = { _, items, _, _ in
+            MainActor.assumeIsolated {
+                count += 1
+                types = items.compactMap { ($0 as? NSDraggingItem)?.item as? NSPasteboardWriting }.map { $0.writableTypes(for: .general) }
+            }
             return NSDraggingSession()
         }
-        for name in ["beginDraggingSessionWithItems:event:source:", "beginDraggingSessionWithItems:gesture:source:"] {
-            guard let method = class_getInstanceMethod(NSView.self, NSSelectorFromString(name)) else { continue }
-            method_setImplementation(method, imp_implementationWithBlock(begin))
-        }
+        guard let method = class_getInstanceMethod(NSView.self, #selector(NSView.beginDraggingSession(with:event:source:))) else { return }
+        method_setImplementation(method, imp_implementationWithBlock(begin))
     }()
 }

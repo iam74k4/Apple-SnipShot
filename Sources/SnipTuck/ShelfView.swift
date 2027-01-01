@@ -10,7 +10,8 @@ struct ShelfActions {
     let remove: (ScreenshotItem) -> Void
     let reveal: (ScreenshotItem) -> Void
     let trash: (ScreenshotItem) -> Void
-    let dragItem: (ScreenshotItem) -> NSItemProvider
+    /// 1枚を、絵の枠（押した面の左上が原点）から引っ張り始める
+    let dragItem: (ScreenshotItem, CGRect, NSView, NSEvent) -> Void
     /// 全部をまとめて引っ張り始める
     let dragAll: (NSView, NSEvent) -> Void
     /// 乗せている1枚と、その枠（トレイの左上が原点）。どれにも乗っていなければ nil
@@ -105,10 +106,8 @@ struct ShelfView: View {
             face(item, radius: 6).carried(item.id, in: cards, size: Layout.shrunkSize)
         }
         .overlay(alignment: .topTrailing) { countBadge(size: 16).offset(x: 6, y: -6).swapped(.fading) }
-        .clickOrDrag(label: tr("スクリーンショットのトレイ"), action: actions.expand) {
-            store.items.first.map(actions.dragItem) ?? NSItemProvider()
-        } preview: {
-            dragged(store.items.first)
+        .clickOrDrag(label: tr("スクリーンショットのトレイ"), action: actions.expand) { view, event in
+            if let newest = store.items.first { drag(newest, size: Layout.shrunkSize, view, event) }
         }
         .contextMenu { Button(tr("トレイをしまう"), action: actions.putAway) }
     }
@@ -191,7 +190,7 @@ struct ShelfView: View {
         .padding(.horizontal, Layout.chipPadding)
         .frame(height: Layout.clearButtonHeight)
         .modifier(ShelfChip(isHovered: isHovered))
-        .clickOrDragAll(
+        .clickOrDrag(
             label: tr("%lld枚をまとめてコピー", store.items.count), help: tr("クリックでコピー、ドラッグで添付"),
             action: actions.copyAll, begin: actions.dragAll
         )
@@ -276,12 +275,13 @@ struct ShelfView: View {
                 .carried(item.id, in: cards, size: size)
                 .shadow(color: .black.opacity(isListed ? 0.32 : 0), radius: 6, y: 3)
         }
-        .clickOrDrag(label: ScreenshotLabel.spoken(for: item, now: store.now), shape: isListed ? AnyShape(ListedCardShape()) : AnyShape(Rectangle())) {
+        .clickOrDrag(
+            label: ScreenshotLabel.spoken(for: item, now: store.now), help: item.url.lastPathComponent,
+            shape: isListed ? AnyShape(ListedCardShape()) : AnyShape(Rectangle())
+        ) {
             actions.copy(item)
-        } provider: {
-            actions.dragItem(item)
-        } preview: {
-            dragged(item, size: size)
+        } begin: { view, event in
+            drag(item, size: size, view, event)
         }
         .contextMenu {
             Button(tr("コピー")) { actions.copy(item) }
@@ -325,9 +325,9 @@ struct ShelfView: View {
         .animation(motion(.snappy(duration: 0.18)), value: isHovered)
     }
 
-    /// 引っ張っている間の絵
-    @ViewBuilder private func dragged(_ item: ScreenshotItem?, size: CGSize = Layout.thumbnailSize) -> some View {
-        if let item { face(item).frame(width: size.width, height: size.height) }
+    /// 新しい1枚の絵は、面の下の端にある（広げたときは上に札、束では上に古いものがのぞく）
+    private func drag(_ item: ScreenshotItem, size: CGSize, _ view: NSView, _ event: NSEvent) {
+        actions.dragItem(item, CGRect(origin: CGPoint(x: view.bounds.midX - size.width / 2, y: view.bounds.maxY - size.height), size: size), view, event)
     }
 
     private func face(_ item: ScreenshotItem, radius: CGFloat = ShelfView.cardRadius) -> some View {
