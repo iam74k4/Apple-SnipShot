@@ -32,7 +32,7 @@ elif [ ! -s "$PROVISION_PROFILE" ]; then
 fi
 
 # 提出に要る2つのページが、公開されているか
-app_info=Sources/SnipTuck/AppInfo.swift
+app_info=Sources/SnipShot/AppInfo.swift
 for name in supportURL privacyURL; do
     url=$(sed -n "s/^ *static let $name = \"\(https:[^\"]*\)\".*/\1/p" "$app_info")
     if [ -z "$url" ]; then

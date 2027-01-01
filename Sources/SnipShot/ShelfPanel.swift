@@ -61,7 +61,7 @@ extension NSWindow {
     /// macOS 27 の撮影では写らないことを確かめた。撮り方によっては写ることがあるので、確かな逃げ道として「トレイをしまう」もある
     func hideFromCaptures() {
         #if DEBUG
-        // 紹介の画像や動画を撮るとき: open SnipTuck.app --args --capturable
+        // 紹介の画像や動画を撮るとき: open SnipShot.app --args --capturable
         if CommandLine.arguments.contains("--capturable") { return }
         #endif
         sharingType = .none

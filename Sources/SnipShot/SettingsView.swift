@@ -70,7 +70,7 @@ struct SettingsView: View {
                         Button(tr("システム設定を開く"), action: permission.openSystemSettings)
                     } label: {
                         Text(tr("画面収録の許可が必要です"))
-                        Text(tr("システム設定で SnipTuck をオンにしてください。始まらないときは、開き直してください。"))
+                        Text(tr("システム設定で SnipShot をオンにしてください。始まらないときは、開き直してください。"))
                     }
                 }
             }
@@ -102,7 +102,7 @@ struct SettingsView: View {
                             .padding(16)
                         }
                 } label: {
-                    Text(tr("macOS のサムネイル"))
+                    Text(tr("macOS のサムネール"))
                     Text(tr("オフにすると、撮ってすぐトレイに出ます。"))
                 }
             }

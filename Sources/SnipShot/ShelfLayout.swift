@@ -59,7 +59,7 @@ enum ShelfLayout {
     /// しばらく触らないときの、小さい束の絵と、後ろの1枚がのぞく高さ
     static let shrunkSize = CGSize(width: 56, height: 35)
     static let shrunkPeek: CGFloat = 3
-    /// 画面の使える範囲の隅から、見える面までの間（macOS のサムネイルと同じくらい）
+    /// 画面の使える範囲の隅から、見える面までの間（macOS のサムネールと同じくらい）
     static let margin: CGFloat = 16
     /// フォルダを読めないときの知らせの大きさ（見える面）
     static let problemSize = CGSize(width: 264, height: 150)

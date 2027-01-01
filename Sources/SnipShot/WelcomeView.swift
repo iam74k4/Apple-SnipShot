@@ -9,7 +9,7 @@ final class WelcomeProgress {
     var hasArrived = false
 }
 
-/// 初回の設定。フォルダを選んでもらい、macOS のサムネイルの切り方を見せる。下の帯で、撮ったものが届くことを確かめてもらう
+/// 初回の設定。フォルダを選んでもらい、macOS のサムネールの切り方を見せる。下の帯で、撮ったものが届くことを確かめてもらう
 struct WelcomeView: View {
     let access: FolderAccess
     let recent: RecentShots
@@ -51,7 +51,7 @@ struct WelcomeView: View {
                 }
             }
             Divider()
-            step(2, title: tr("macOS のサムネイルをオフにする"), detail: ThumbnailHint.text) { ThumbnailHint() }
+            step(2, title: tr("macOS のサムネールをオフにする"), detail: ThumbnailHint.text) { ThumbnailHint() }
             Divider()
             HStack(spacing: 20) {
                 status.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).accessibilityElement(children: .combine)
