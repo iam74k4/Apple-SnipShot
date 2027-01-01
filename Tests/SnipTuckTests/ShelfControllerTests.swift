@@ -559,6 +559,8 @@ import Testing
     /// 前に開いていたときのトレイを、フォルダを開けたときに1回だけ戻す
     @Test func restoresTheTrayOnce() async {
         let (shelf, log) = makeShelf(existing: shots(1...2))
+        // 一覧を読むのに1秒を超えても、前からある2枚を「読んでいる間に撮ったもの」と数えないように、時計を離す
+        shelf.now = { [start] in start.addingTimeInterval(-60) }
         var saved: [TrayMemory] = []
         let folder = self.folder
         shelf.remember = { saved.append($0) }
