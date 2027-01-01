@@ -63,6 +63,8 @@ final class ShelfController {
         var trashesOnClose = false
         /// しばらく触らなければ、束を小さくする
         var shrinksWhenIdle = true
+        /// 撮ったスクショを、積むと同時にコピーする
+        var copiesOnCapture = false
     }
 
     let store = ShelfStore()
@@ -383,6 +385,8 @@ final class ShelfController {
             VoiceOver.announce(arrived.count == 1 ? tr("スクリーンショットをトレイに置きました") : tr("スクリーンショット %lld 枚をトレイに置きました", arrived.count))
         }
         itemsChanged()
+        // 一度に何枚か届いたら、最後に撮ったもの。収録は入れない（長いファイルで、クリップボードの中身を入れ替えない）
+        if options.copiesOnCapture, let newest = arrived.last(where: { !$0.isVideo }) { copy([newest]) }
     }
 
     /// トレイにあるものの名前が変わった・保存し直されたら、場所と順番を保って付け替える

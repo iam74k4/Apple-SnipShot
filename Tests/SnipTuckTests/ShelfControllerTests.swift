@@ -83,6 +83,35 @@ import Testing
         finish(shelf)
     }
 
+    /// 「撮ったスクショをすぐコピーする」: 新しく撮ったものだけをコピーする。起動したときに戻したもの・メニューから並べたもの・収録は、コピーしない
+    @Test func copiesEachNewShotWhenAsked() async {
+        let (off, offLog) = await started()
+        off.receive(.found([shot(1)]))
+        #expect(offLog.written.isEmpty)
+        finish(off)
+
+        let (shelf, log) = makeShelf(existing: [shot(-900)])
+        shelf.itemAt = { [shot] in $0 == shot(-900).url ? shot(-900) : nil }
+        shelf.memory = TrayMemory(names: [shot(-900).url.lastPathComponent])
+        shelf.apply(.init(copiesOnCapture: true), folder: folder, loss: nil)
+        await shelf.waitUntilStarted()
+        #expect(shelf.items == [shot(-900)] && log.written.isEmpty)
+        shelf.receive(.found([shot(1), shot(-900)]))
+        #expect(log.written == [shot(1)])
+        // 変わりの無い一覧を読み直しても、もう一度はコピーしない（その間にコピーしたほかのものを消さない）
+        shelf.receive(.found([shot(1), shot(-900)]))
+        #expect(log.written == [shot(1)])
+        // 一度に届いたら、最後に撮ったもの
+        shelf.receive(.found(shots(1...3)))
+        #expect(log.written == [shot(1), shot(3)] && shelf.items.prefix(3) == shots(1...3)[...])
+        let video = ScreenshotItem(url: folder.appending(path: "Screen Recording 4.mov"), date: start.addingTimeInterval(4))
+        shelf.receive(.found([video] + shots(1...3)))
+        #expect(shelf.items.first == video && log.written.count == 2)
+        shelf.place([shot(2)])
+        #expect(log.written.count == 2)
+        finish(shelf)
+    }
+
     @Test func copyingKeepsItAndRemovingNeverTouchesTheFile() async {
         let (shelf, log) = await started()
         shelf.receive(.found(shots(1...2)))

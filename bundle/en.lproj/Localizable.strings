@@ -48,6 +48,8 @@
 
 /* なぞって撮る */
 "撮る" = "Capture";
+"撮ったスクショをすぐコピーする" = "Copy screenshots right away";
+"撮るたびに、クリップボードの中身が入れ替わります。" = "Each screenshot replaces what’s on the clipboard.";
 "option + command でなぞって撮る" = "Hold option + command to capture";
 "押したままクリックせずになぞり、離すと撮れます。" = "Hold both keys, move the pointer without clicking, and let go.";
 "画面収録の許可が必要です" = "Needs Screen Recording permission";

@@ -15,7 +15,7 @@ import Testing
     @Test func remembersPreferences() throws {
         try withDefaults { defaults in
             let first = Preferences(defaults: defaults)
-            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.trashesOnClose && first.shrinksWhenIdle && !first.tracesToCapture)
+            #expect(first.keepsShots && first.includesVideos && first.corner == .right && first.limit == 5 && !first.trashesOnClose && first.shrinksWhenIdle && !first.tracesToCapture && !first.copiesOnCapture)
             var changes = 0
             first.onChange = { changes += 1 }
             first.corner = .left
@@ -23,11 +23,12 @@ import Testing
             first.trashesOnClose = true
             first.shrinksWhenIdle = false
             first.tracesToCapture = true
+            first.copiesOnCapture = true
             first.keepsShots = false
             first.keepsShots = false
-            #expect(changes == 6)
+            #expect(changes == 7)
             let second = Preferences(defaults: defaults)
-            #expect(!second.keepsShots && second.corner == .left && second.limit == 3 && second.trashesOnClose && !second.shrinksWhenIdle && second.tracesToCapture)
+            #expect(!second.keepsShots && second.corner == .left && second.limit == 3 && second.trashesOnClose && !second.shrinksWhenIdle && second.tracesToCapture && second.copiesOnCapture)
         }
     }
 

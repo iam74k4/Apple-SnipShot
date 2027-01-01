@@ -21,6 +21,7 @@ Dock には出ません。メニューバーのアイコンから使います。
 - **並べて見る**: トレイにポインタを乗せる
 - **大きく見る**: 並んだ1枚にポインタを乗せて待つ
 - **コピーする**: 1枚をクリックする
+- **撮ったらすぐコピーする**: 設定の「撮ったスクショをすぐコピーする」をオンにする。「スクリーンショットをコピーしました」と出たら貼り付けられる。macOS のサムネイルがオンだと、消えてからコピーされる。画面収録はコピーしない
 - **隠してコピーする**: 並んだ1枚の右上の印を押すか、右クリックして「マスクしてコピー…」を選ぶ。文字はクリックかなぞる、写真は四角で囲む。塗った所を押すと外れる。名前・住所・写真は見落とすことがあるので、目で確かめる。元のファイルはフォルダに残る（メニューバーの一覧には、塗ったほうが出る）
 - **添付する**: 1枚をほかのアプリへドラッグする
 - **まとめて添付する**: 「5枚まとめて」をドラッグする（クリックで全部をコピー）。広がる前の束をドラッグしても同じ
@@ -116,6 +117,7 @@ SnipTuck doesn’t appear in the Dock. Use it from its menu bar icon.
 - **Spread your screenshots out**: Point at the tray
 - **See one larger**: Point at it in the expanded tray and wait
 - **Copy**: Click a screenshot
+- **Copy right after capturing**: Turn on “Copy screenshots right away” in Settings. You can paste once “Screenshot copied” appears. If the macOS thumbnail is on, the copy happens after it goes away. Screen recordings aren’t copied
 - **Mask and copy**: Click the button at the top right of a screenshot in the expanded tray, or right-click it and choose Mask and Copy…. Click or sweep over text, and draw a box around photos. Click a masked area to remove it. Names, addresses, and photos can be missed, so check them yourself. The original file stays in the folder (the menu bar list shows the masked one)
 - **Attach**: Drag a screenshot into another app
 - **Attach them all**: Drag All 5 (click it to copy them all). Dragging the pile before it expands does the same
