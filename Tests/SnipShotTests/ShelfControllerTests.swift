@@ -310,6 +310,47 @@ import Testing
         finish(shelf)
     }
 
+    /// 見張り直したときに遅れて届く「出た」では閉じず、乗せている1枚もそのまま。本当に出たら閉じる
+    @Test func aLateExitDoesNotCloseTheTray() async throws {
+        let (shelf, _) = await started()
+        shelf.receive(.found(shots(1...3)))
+        let pile = try #require(shelf.panelFrame)
+        shelf.pointerInside(true)
+        let list = try #require(shelf.panelFrame)
+        let hosting = try #require(shelf.panel?.contentView?.subviews.first as? ShelfHostingView<ShelfView>)
+        shelf.mouseLocation = { CGPoint(x: list.midX, y: list.midY) }
+        hosting.onPointerInside?(false)
+        hosting.onPointerMoved?(nil)
+        #expect(shelf.store.pointer != nil)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(shelf.store.isExpanded)
+        shelf.mouseLocation = { CGPoint(x: list.minX - 300, y: list.midY) }
+        try await eventually { shelf.panelFrame == pile }
+        #expect(shelf.store.pointer == nil)
+        finish(shelf)
+    }
+
+    /// 並べ直しても、枠が同じならポインタを見張り直さない（見張り直すと「入った」が届き、乗せている間ずっと並べ直し続ける）
+    @Test(arguments: ShelfCorner.allCases) func watchesThePointerAgainOnlyWhenTheFrameChanges(_ corner: ShelfCorner) {
+        final class Counter: NSView {
+            var count = 0
+            override func updateTrackingAreas() {
+                super.updateTrackingAreas()
+                count += 1
+            }
+        }
+        let content = Counter(), canvas = ShelfCanvas(content), size = CGSize(width: 288, height: 1000)
+        canvas.setFrameSize(CGSize(width: 228, height: 600))
+        canvas.fit(size: size, corner: corner)
+        let count = content.count
+        #expect(count > 0)
+        canvas.fit(size: size, corner: corner)
+        canvas.setFrameSize(CGSize(width: 228, height: 600))
+        #expect(content.count == count)
+        canvas.setFrameSize(CGSize(width: 228, height: 170))
+        #expect(content.count > count)
+    }
+
     @Test func staysOpenWhileDragging() async {
         let (shelf, _) = await started()
         shelf.receive(.found(shots(1...2)))

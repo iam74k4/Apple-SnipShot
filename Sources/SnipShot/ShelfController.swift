@@ -627,8 +627,15 @@ final class ShelfController {
             settleHover(inside, after: max(inside ? expandDelay : collapseDelay, 0.05), afterPress: true)
             return
         }
+        let isOver = panel?.frame.contains(mouseLocation()) == true
+        // 見張り直したときに、前の見張りの「出た」が遅れて届くことがある。まだ上にあるなら閉じず、本当に出るまで確かめ直す
+        if !inside, isOver, store.isExpanded {
+            canvas?.watchPointer()
+            settleHover(false, after: max(collapseDelay, 0.05))
+            return
+        }
         // 引っ張ってよそで離したなら、出たという知らせがまだでも広げない
-        setExpanded(inside && (!afterPress || panel?.frame.contains(mouseLocation()) == true))
+        setExpanded(inside && (!afterPress || isOver))
     }
 
     /// 広げる（先にパネルを大きくしてから並べる）・束に戻す（重ねる動きを見せてからパネルを小さくする）
@@ -842,8 +849,13 @@ final class ShelfController {
         hosting.sizingOptions = []
         hosting.onPointerInside = { [weak self] in self?.pointerInside($0) }
         hosting.onPointerMoved = { [weak self] point in
-            guard self?.store.pointer != point else { return }
-            self?.store.pointer = point
+            guard let self else { return }
+            guard let point else {
+                // 「出た」が遅れて届いただけなら、乗せている1枚をそのままにする
+                if let panel = self.panel { locatePointer(in: panel.frame) }
+                return
+            }
+            if store.pointer != point { store.pointer = point }
         }
         let canvas = ShelfCanvas(hosting)
         panel.contentView = canvas

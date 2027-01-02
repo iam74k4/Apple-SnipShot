@@ -756,3 +756,24 @@ import Testing
         #expect(screen.visibleFrame.contains(window.frame))
     }
 }
+
+/// SwiftUI からの知らせを、どのスレッドで受けても落ちないようにする
+@Suite struct OnMainTests {
+    @MainActor final class Log { var values: [String] = [] }
+
+    /// メインから呼ばれたら、その場で流す（広げたトレイの枠が、1コマ遅れない）
+    @Test @MainActor func runsAtOnceOnTheMainThread() {
+        let log = Log()
+        onMain { log.values.append("中") }
+        log.values.append("後")
+        #expect(log.values == ["中", "後"])
+    }
+
+    /// 裏のスレッドから呼ばれたら、メインに渡して流す
+    @Test @MainActor func movesToTheMainThread() async throws {
+        let log = Log()
+        Thread.detachNewThread { onMain { log.values.append(Thread.isMainThread ? "メイン" : "裏") } }
+        try await eventually { !log.values.isEmpty }
+        #expect(log.values == ["メイン"])
+    }
+}
