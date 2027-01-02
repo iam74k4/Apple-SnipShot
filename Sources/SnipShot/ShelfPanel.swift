@@ -75,6 +75,8 @@ final class ShelfCanvas: NSView {
     /// 面の大きさ（いちばん大きく広げても収まる）と、そろえる側
     private(set) var size = CGSize.zero
     private(set) var corner = ShelfCorner.right
+    /// 最後に見張り直したときの、見える範囲
+    private var watched: CGRect?
 
     init(_ content: NSView) {
         self.content = content
@@ -98,8 +100,17 @@ final class ShelfCanvas: NSView {
     }
 
     private func place() {
-        content.frame = Self.frame(size: size, corner: corner, in: bounds)
+        let frame = Self.frame(size: size, corner: corner, in: bounds)
+        // 見張り直すたびに「入った」が届き、並べ直しからまたここに来る。変わったときだけにしないと、乗せている間ずっと回り続ける
+        guard content.frame != frame || watched != bounds else { return }
+        content.frame = frame
         // 左の隅では、窓が伸び縮みしても面の枠は変わらない。見える範囲に合わせて、見張り直す
+        watchPointer()
+    }
+
+    /// ポインタの出入りを見張り直す。上にあれば、もう一度「入った」が届く
+    func watchPointer() {
+        watched = bounds
         content.updateTrackingAreas()
     }
 
