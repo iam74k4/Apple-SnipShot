@@ -5,10 +5,9 @@ count=$1; shift; lib=$PWD/.build/where.dylib; log=$PWD/.build/where.log
 mkdir -p .build
 clang -arch arm64 -arch arm64e -dynamiclib -O0 -o "$lib" scripts/ci-crash/where.c || exit 1
 codesign -f -s - "$lib" 2>/dev/null
-swift build --build-tests > /dev/null || exit 1
 swift=$(xcrun --find swift); bad=0
 for i in $(seq 1 "$count"); do
-  DYLD_INSERT_LIBRARIES="$lib" "$swift" test --skip-build "$@" > "$log" 2>&1; code=$?
+  DYLD_INSERT_LIBRARIES="$lib" "$swift" test "$@" > "$log" 2>&1; code=$?
   echo "== $i 回目 終わり方 $code $(grep -c 'WHERE ready' "$log") $(grep -E 'Test run with|signal code' "$log" | tail -1 | cut -c1-140)"
   [ $code = 0 ] && continue
   bad=$((bad + 1)); grep -aE 'recorded an issue|Fatal error|WHERE signal' "$log" | cut -c1-400 | head -20
