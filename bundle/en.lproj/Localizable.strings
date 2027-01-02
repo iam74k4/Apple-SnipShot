@@ -1,0 +1,146 @@
+/* 英語の訳。キーは画面の日本語の原文そのもの（Sources/SnipShot の tr("…")）。抜けは LocalizationTests が見つける */
+
+/* トレイ */
+"スクリーンショットのトレイ" = "Screenshot Tray";
+"スクリーンショットをトレイに置きました" = "Placed the screenshot in the tray";
+"スクリーンショット %lld 枚をトレイに置きました" = "Placed %lld screenshots in the tray";
+"すべて外す" = "Clear All";
+"ファイルは消えません" = "Files aren’t deleted";
+"クリックでコピー" = "Click to Copy";
+"%lld枚まとめて" = "All %lld";
+"%lld枚をまとめてコピー" = "Copy all %lld";
+"クリックでコピー、ドラッグで添付" = "Click to copy, drag to attach";
+"コピー" = "Copy";
+"開く" = "Open";
+"Finderに表示" = "Show in Finder";
+"トレイから外す" = "Remove from Tray";
+"トレイをしまう" = "Hide Tray";
+"しまったトレイを戻す" = "Show Tray";
+"ゴミ箱に入れる" = "Move to Trash";
+"たった今" = "Just now";
+"%@ · 収録" = "%@ · Video";
+"%@のスクリーンショットをコピー" = "Copy screenshot, %@";
+"%@の画面収録をコピー" = "Copy screen recording, %@";
+
+/* 知らせ */
+"スクリーンショットをコピーしました" = "Screenshot copied";
+"画面収録をコピーしました" = "Screen recording copied";
+"%lld枚をコピーしました" = "%lld items copied";
+"ファイルを読めませんでした" = "Couldn’t read the file";
+"スクリーンショットを保存しました" = "Screenshot saved";
+"保存できませんでした" = "Couldn’t save the screenshot";
+"撮れませんでした" = "Couldn’t capture the screen";
+"ゴミ箱に入れました" = "Moved to the Trash";
+"ゴミ箱に入れられませんでした" = "Couldn’t move it to the Trash";
+"トレイをしまいました。メニューバーから戻せます" = "Tray hidden. Bring it back from the menu bar";
+
+/* マスクしてコピー */
+"文字はクリックかなぞる、写真は四角で囲む" = "Click or sweep over text. Draw a box around photos.";
+"名前・住所・写真は見落とすことがあります。目で確かめてください" = "Names, addresses, and photos can be missed. Check them yourself.";
+"%lldか所" = "%lld masked";
+"%lldか所をマスク" = "%lld masked areas";
+"元に戻す" = "Undo";
+"キャンセル" = "Cancel";
+"マスクしてコピー" = "Mask and Copy";
+"マスクしてコピー…" = "Mask and Copy…";
+"文字を読んでいます…" = "Reading text…";
+"%@ マスク" = "%@ masked";
+
+/* なぞって撮る */
+"撮る" = "Capture";
+"撮ったスクショをすぐコピーする" = "Copy screenshots right away";
+"撮るたびに、クリップボードの中身が入れ替わります。" = "Each screenshot replaces what’s on the clipboard.";
+"option + command でなぞって撮る" = "Hold option + command to capture";
+"押したままクリックせずになぞり、離すと撮れます。" = "Hold both keys, move the pointer without clicking, and let go.";
+"画面収録の許可が必要です" = "Needs Screen Recording permission";
+"システム設定で SnipShot をオンにしてください。始まらないときは、開き直してください。" = "Turn on SnipShot in System Settings. If it doesn’t start, reopen SnipShot.";
+"システム設定を開く" = "Open System Settings";
+"クリックでやめる" = "Click to cancel";
+"スクリーンショット %@" = "Screenshot %@";
+
+/* 保存先のフォルダ */
+"保存先のフォルダを開けません" = "Can’t open the screenshots folder";
+"フォルダを選び直してください。" = "Choose the folder again.";
+"「%@」がつながっていません" = "“%@” isn’t connected";
+"ディスクをつなぐと再開します。" = "Connect the disk to continue.";
+"閉じる" = "Close";
+"このフォルダを使えませんでした。もう一度選んでください。" = "Couldn’t use this folder. Choose it again.";
+"フォルダを選ぶ…" = "Choose Folder…";
+"フォルダを選び直す…" = "Choose Another Folder…";
+"このフォルダにスクショがありません。通常はデスクトップにあります。" = "There are no screenshots in this folder. They’re usually on the Desktop.";
+"macOS の保存先（⇧⌘5 →「オプション」）と同じフォルダを選んでください。通常はデスクトップです。" = "Choose the same folder as Save to in ⇧⌘5 > Options. It’s usually the Desktop.";
+"このフォルダを使う" = "Use This Folder";
+
+/* メニューバー */
+"SnipShot のメニュー" = "SnipShot menu";
+"最近のスクショ" = "Recent Screenshots";
+"スクショの保存先を選んでください。" = "Choose where your screenshots are saved.";
+"スクリーンショットはまだありません" = "No screenshots yet";
+"探しています…" = "Looking…";
+"新しい1枚をトレイに並べる" = "Put the Latest One in the Tray";
+"新しい%lld枚をトレイに並べる" = "Put the Latest %lld in the Tray";
+"フォルダを開く" = "Open Folder";
+"設定…" = "Settings…";
+"SnipShot を終了" = "Quit SnipShot";
+"編集" = "Edit";
+"カット" = "Cut";
+"ペースト" = "Paste";
+"すべてを選択" = "Select All";
+"ウインドウ" = "Window";
+"しまう" = "Minimize";
+"ウインドウを閉じる" = "Close Window";
+
+/* 初回の設定 */
+"SnipShot へようこそ" = "Welcome to SnipShot";
+"撮ったスクショを画面の隅に残す" = "Keep your screenshots within reach";
+"スクショの保存先を選ぶ" = "Choose your screenshots folder";
+"通常はデスクトップです。" = "It’s usually the Desktop.";
+"変更…" = "Change…";
+"macOS のサムネールをオフにする" = "Turn off the macOS thumbnail";
+"⇧⌘5 の「オプション」でこの項目のチェックを外すと、撮ってすぐトレイに出ます。" = "Press ⇧⌘5, open Options, and uncheck Show Floating Thumbnail. Screenshots then reach the tray right away.";
+"オプション" = "Options";
+"フローティングサムネールを表示" = "Show Floating Thumbnail";
+"最後の選択部分を記憶" = "Remember Last Selection";
+"マウスポインタを表示" = "Show Mouse Pointer";
+"⇧⌘4 で1枚撮ってみてください" = "Press ⇧⌘4 to take a test screenshot";
+"前に撮ったもの: %@" = "Last one: %@";
+"出てこないときは、⇧⌘5 の「オプション」で保存先を確認してください。" = "If it doesn’t appear, press ⇧⌘5, open Options, and check Save to.";
+"トレイに届きました" = "It’s in the tray";
+"クリックでコピー、ドラッグで添付。設定はメニューバーから" = "Click to copy, drag to attach. Settings are in the menu bar";
+"システム設定で許可…" = "Allow in System Settings…";
+"はじめる" = "Get Started";
+
+/* 設定 */
+"SnipShot の設定" = "SnipShot Settings";
+"トレイ" = "Tray";
+"撮ったスクショをトレイに残す" = "Keep screenshots in the tray";
+"オフにするとトレイが空になります。" = "Turning this off empties the tray.";
+"画面収録も残す" = "Include screen recordings";
+"置き場所" = "Position";
+"左下" = "Bottom Left";
+"右下" = "Bottom Right";
+"残す枚数" = "Screenshots to keep";
+"%lld枚" = "%lld";
+"1日たったら外す" = "Remove after a day";
+"使わないときは小さくする" = "Shrink when not in use";
+"約10秒で縮み、ポインタを乗せると戻ります。" = "Shrinks after about 10 seconds. Point at it to bring it back.";
+"✕ を押したとき" = "Clicking ✕";
+"ファイルは残ります。" = "The file stays.";
+"ファイルもゴミ箱に入ります。" = "The file moves to the Trash, too.";
+"古いものから外れます。" = "Older ones leave the tray.";
+"スクショの保存先" = "Screenshots Folder";
+"macOS の保存先（⇧⌘5 →「オプション」）と同じフォルダにします。" = "Use the same folder as Save to in ⇧⌘5 > Options.";
+"まだ届いていません。⇧⌘4 で1枚撮って確かめてください。" = "Nothing has arrived yet. Press ⇧⌘4 to take one and check.";
+"未選択" = "Not chosen";
+"手順を見る" = "Show How";
+"macOS のサムネール" = "macOS thumbnail";
+"オフにすると、撮ってすぐトレイに出ます。" = "Turn it off so screenshots reach the tray right away.";
+"起動" = "Startup";
+"ログイン時に開く" = "Open at login";
+"変更できませんでした。システム設定のログイン項目を確認してください。" = "Couldn’t change this. Check Login Items in System Settings.";
+"システム設定で許可してください" = "Allow it in System Settings";
+"ログイン項目を開く" = "Open Login Items";
+"情報" = "About";
+"バージョン" = "Version";
+"使い方と問い合わせ" = "Help and Contact";
+"プライバシーポリシー" = "Privacy Policy";
