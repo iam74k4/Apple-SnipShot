@@ -19,8 +19,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+        patience: [1, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: 落ちるまで繰り返す
+      - name: 1回流す
         run: scripts/ci-crash/run.sh 1
+        env:
+          PATIENCE: ${{ matrix.patience }}
+      - name: 説明が空の失敗と、説明の無い失敗を比べる
+        if: always() && matrix.part == 1
+        run: |
+          for name in emptyComment noComment; do
+            echo "== $name"; PROBE=1 swift test --skip-build --filter "ProbeTests/$name" 2>&1 | grep -E "recorded an issue|signal code|Test run with" || true
+          done

@@ -33,8 +33,8 @@ extension RecentMenuActions {
 }
 
 @MainActor
-func eventually(_ what: Comment = "", within seconds: Double = 4, _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
-    let limit = Date().addingTimeInterval(seconds)
+func eventually(_ what: Comment? = nil, within seconds: Double = 4, _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+    let limit = Date().addingTimeInterval(seconds * (Double(ProcessInfo.processInfo.environment["PATIENCE"] ?? "") ?? 1))
     while !condition(), Date() < limit { try await Task.sleep(for: .milliseconds(30)) }
     #expect(condition(), what, sourceLocation: sourceLocation)
 }
