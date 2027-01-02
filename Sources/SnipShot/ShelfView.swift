@@ -63,7 +63,7 @@ struct ShelfView: View {
         // パネルは下の端を動かさずに上へ伸び縮みするので、下に寄せる
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: edge, vertical: .bottom))
         .coordinateSpace(name: Self.space)
-        .onPreferenceChange(ShelfFrames.self) { value in MainActor.assumeIsolated { frames = value } }
+        .onPreferenceChange(ShelfFrames.self) { value in onMain { frames = value } }
         .animation(motion(.snappy(duration: ShelfController.collapseAnimation)), value: store.showsList)
         .animation(motion(.snappy(duration: ShelfController.collapseAnimation)), value: store.items)
         .animation(motion(.snappy(duration: ShelfController.collapseAnimation)), value: store.isShrunk)
@@ -464,6 +464,16 @@ struct ShotFace: View {
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
             // 白いスクショが、明るい地に溶けないように、外側に細い暗い縁を足す
             .background(RoundedRectangle(cornerRadius: radius + 0.5, style: .continuous).fill(.black.opacity(0.18)).padding(-0.5))
+    }
+}
+
+/// メインスレッドならその場で、裏のスレッドならメインに渡して流す。
+/// SwiftUI の onPreferenceChange は、メインから呼ばれるとは決まっていない。決めつけると（MainActor.assumeIsolated）、違ったときにアプリごと落ちる
+func onMain(_ body: @escaping @MainActor @Sendable () -> Void) {
+    if Thread.isMainThread {
+        MainActor.assumeIsolated { body() }
+    } else {
+        DispatchQueue.main.async { MainActor.assumeIsolated { body() } }
     }
 }
 
