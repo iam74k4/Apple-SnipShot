@@ -1,12 +1,9 @@
 name: build
 
-# 走らせるのはプルリクエストだけ。マージの前に通したものを、マージの後（main / develop への push）で
-# もう一度走らせない
 on:
   pull_request:
     branches: [main, develop]
 
-# 同じプルリクエストの古い実行は取り消す
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -14,38 +11,16 @@ concurrency:
 permissions:
   contents: read
 
+# 調査用の枝だけの中身。マージしない
 jobs:
-  build:
-    # Xcode が勝手に上がって急に落ちないよう、版を決めておく。手元の Xcode と同じでなくてよい
+  crash:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: 道具の版
-        run: |
-          xcodebuild -version
-          swift --version
-          echo "macOS SDK $(xcrun --sdk macosx --show-sdk-version)"
-      - name: テスト
-        run: make test
-        env:
-          SNIPSHOT_FRAMES: ${{ runner.temp }}/frames
-      # テストがプロセスごと落ちると、どこで落ちたかはこの記録にしか残らない（書かれるまで数秒かかる）
-      - name: 落ちた場所の記録を集める
-        if: failure()
-        run: |
-          sleep 10
-          mkdir -p "$RUNNER_TEMP/frames"
-          cp ~/Library/Logs/DiagnosticReports/*.ips "$RUNNER_TEMP/frames/" 2>/dev/null || echo "記録は無い"
-      # 動きの途中のコマ。macOS の版で見え方が違うので、落ちたときに見られるようにする
-      - name: 落ちたときのコマを残す
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: frames
-          path: ${{ runner.temp }}/frames
-          retention-days: 7
-          if-no-files-found: ignore
-      # 証明書が無いので ad-hoc で署名する。最後に scripts/check-app.sh が、make mas と同じ検査をする
-      - name: リリース版を組み立てて、出来上がりを調べる
-        run: make sign CONFIG=release
+      - name: 落ちるまで繰り返す
+        run: scripts/ci-crash/run.sh 10
