@@ -36,7 +36,7 @@ macOS のサムネールは、アプリからは切れない見込み（設定�
 1. App Store Connect とデベロッパサイトで
    - 2027-01-01 に、名前を SnipTuck から SnipShot に変えた。バンドル ID は変えられないので、`com.iam74k4.SnipShot` で登録し直した。前の登録（Apple ID `6852795574`）は使わない
    - 済み（2027-01-02）: App ID `com.iam74k4.SnipShot`（足した機能は無い）、プロビジョニングプロファイル（2027-08-22 まで）、アプリの登録（Apple ID `6855128173`、SKU `SnipShot`、主な言語は英語）、作品のページ（下の「公開ページ」）、日英の文、画像（日英5枚ずつ）、日本語の動画2本、カテゴリ、年齢区分（4+）、コンテンツの権利、価格（無料）、配信する国（174）、審査の連絡先（AppMixer と同じ）、審査メモ、手動での公開、プライバシーの回答（「データを収集しない」で公開した）、ビルド（29980706。TestFlight に出した）
-   - まだ: 審査への提出（版の画面でビルドを選び、審査の下書きに入れてある）。[確認表](release-check.md)は済んだ
+   - 審査: 2027-01-02 に 1.0.0（29980706、タグ `v1.0.0`）を出した。公開は手動で、通ったら版の画面の「このバージョンをリリース」を押す。[確認表](release-check.md)の 1.0.0 の分は済んだ
    - プロビジョニングプロファイルは、デベロッパサイトからダウンロードして、`SnipShot.provisionprofile` の名前でこのフォルダに置く（git には入れない）。証明書は AppMixer と同じ Apple Distribution
    - 名前は「SnipShot: Snap, Copy, Paste」で登録した。「SnipShot」だけでは「すでに使用されています」と断られた。同じ名前の iPhone のアプリが App Store に2つある（[スクショの整理](https://apps.apple.com/us/app/snipshot/id6748581822)と、[写真の傾きを直すもの](https://apps.apple.com/us/app/snipshot-crop-straighten/id6823190713)。2027-01-01 に日米英で確認）。アプリの中の名前は SnipShot のまま。商標は調べていない
 2. `develop` を `main` へマージする（Create a merge commit）。`auto-release.yml` が審査に出す版のタグを打つ
