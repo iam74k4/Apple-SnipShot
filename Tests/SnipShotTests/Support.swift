@@ -32,8 +32,10 @@ extension RecentMenuActions {
     }
 }
 
+/// そうなるまで待つ。CI の起動したての Mac では、文字を読むテストが裏のスレッドを使い切り、4秒では順番が回ってこないことがある。
+/// 説明に空の文字を渡さない。Xcode 16.4 では、失敗を書き出すところでプロセスごと落ち、どのテストの失敗か分からなくなる
 @MainActor
-func eventually(_ what: Comment = "", within seconds: Double = 4, _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+func eventually(_ what: Comment? = nil, within seconds: Double = 15, _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
     let limit = Date().addingTimeInterval(seconds)
     while !condition(), Date() < limit { try await Task.sleep(for: .milliseconds(30)) }
     #expect(condition(), what, sourceLocation: sourceLocation)
