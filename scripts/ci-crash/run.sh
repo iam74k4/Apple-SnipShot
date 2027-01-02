@@ -2,6 +2,7 @@
 # 調査用: テストを何度も流し、落ちたら場所を名前に直して出す。引数は回数と、swift test に渡すもの
 set -uo pipefail
 count=$1; shift; lib=$PWD/.build/where.dylib; log=$PWD/.build/where.log
+mkdir -p .build
 clang -arch arm64 -arch arm64e -dynamiclib -O0 -o "$lib" scripts/ci-crash/where.c || exit 1
 codesign -f -s - "$lib" 2>/dev/null
 swift build --build-tests > /dev/null || exit 1
